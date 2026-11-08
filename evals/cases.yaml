@@ -1,0 +1,543 @@
+# The replay test set: owner messages, and what a good assistant does with each.
+# Run:  .venv/Scripts/python scripts/replay.py
+#
+# Each case runs on a fresh copy of its business, built from `setup` with no model involved.
+# `say` is one message, or a list for a short conversation (checks apply to the last reply).
+#
+# expect:
+#   calls / calls_any / no_calls   tools that must, may or must not be called
+#   writes_only: [..]              the only saving tools allowed; [] means "save nothing"
+#   args: {tool: regex}            some call to that tool has arguments matching the pattern
+#   asks: true                     a confirmation must be asked instead of saving
+#   saved / saved_any / not_saved  patterns against what ended up saved, one line per thing:
+#                                    node NAME kind=.. link=..        link A -relation-> B
+#                                    fact SUBJECT predicate = value   item NAME price/unit
+#                                    order CUSTOMER: lines total=.. status=..
+#                                    money in|out AMOUNT category=.. method=.. who=.. note=..
+#                                    reminder kind=.. title=".." about=.. at=.. repeat=..
+#                                    calendar DAY status
+#   saved_or_asks                  saved, unless the assistant asked the owner first
+#   count: {order: 1}              exactly this many saved lines of that kind
+#   reply / reply_any / reply_not  patterns against the reply
+#   estimate: true|false           a figure marked ~ must, or must not, appear
+#   lines: {min: 3}                non-empty lines in the reply
+# Checked on every case without being asked: a real reply, plain text, the owner's script,
+# respectful address in Telugu and Hindi, and no tool error.
+
+businesses:
+  pickles:
+    name: Sai Pickles
+    owner: Sai
+    language: te
+    setup:
+      - {tool: remember_fact, args: {subject: business, predicate: business_type, value: home-made pickles}}
+      - {tool: set_item, args: {name: Avakaya, price_inr: 400, unit: kg, aliases: [mango pickle]}}
+      - {tool: set_item, args: {name: Gongura, price_inr: 350, unit: kg}}
+      - {tool: remember_entity, args: {kind: customer, name: Lakshmi}}
+      - {tool: remember_entity, args: {kind: customer, name: Sunitha}}
+      - {tool: remember_entity, args: {kind: supplier, name: Ramesh}}
+      - {tool: record_order, args: {customer: Lakshmi, lines: [{item: Avakaya, qty: 2}], due: tomorrow}}
+      - {tool: record_money, args: {direction: in, amount_inr: 300, counterparty: Lakshmi, order: "1", method: upi}}
+  tailor:
+    name: Sreyas Tailors
+    owner: Sreyas
+    language: te
+  tiffin:
+    name: Annapurna Tiffins
+    owner: Ramu
+    language: hi
+    setup:
+      - {tool: remember_fact, args: {subject: business, predicate: business_type, value: tiffin service}}
+      - {tool: set_item, args: {name: Veg thali, price_inr: 80, unit: plate}}
+      - {tool: remember_entity, args: {kind: customer, name: Sharma}}
+  hostel:
+    name: Uday Hostels
+    owner: Uday
+    language: te
+    setup:
+      - {tool: remember_fact, args: {subject: business, predicate: business_type, value: hostel with a mess}}
+      - {tool: set_item, args: {name: Single share room, price_inr: 10000, unit: month}}
+      - {tool: set_item, args: {name: 3 share room, price_inr: 5000, unit: month}}
+      - {tool: remember_entity, args: {kind: tenant, name: Nagasai}}
+  hostel_with_a_list:
+    name: Sri Sai Hostel
+    owner: Uday
+    language: te
+    setup:
+      - {tool: remember_fact, args: {subject: business, predicate: business_type, value: hostel}}
+      - {tool: set_item, args: {name: Single share room, price_inr: 10000, unit: month}}
+      - {tool: remember_fact, args: {subject: business, predicate: details_for_tenant, value: 'phone, id_proof, room, joining_date, advance'}}
+  new_hostel:
+    name: Hostels
+    owner: Uday
+    language: te
+  first_day:
+    name: Sri Sai
+    owner: Uday
+    language: te
+    new: true
+  first_day_hindi:
+    name: Sharma Tiffins
+    owner: Sharma
+    language: hi
+    new: true
+  parlour:
+    name: Glow Beauty Parlour
+    owner: Meena
+    language: en
+  tuition:
+    name: Bright Tuitions
+    owner: Anita
+    language: en
+
+cases:
+  # ----- pickles: a business with products, customers and one open order -----
+  - id: pk-order
+    business: pickles
+    tags: [records]
+    say: Sunitha ki 1 kg gongura repu pampali
+    expect: {calls: [record_order], saved: ['order Sunitha.*Gongura.*total=350'], count: {order: 2, money: 1}}
+  - id: pk-payment
+    business: pickles
+    tags: [records, money]
+    say: Lakshmi 500 ichindi
+    expect: {calls: [record_money], saved_or_asks: ['money in 500.*who=Lakshmi']}
+  - id: pk-pending
+    business: pickles
+    tags: [answers]
+    say: evaru entha ivvali
+    expect: {reply: ['Lakshmi', '500'], estimate: false, writes_only: [], no_calls: [look_up]}
+  - id: pk-pending-telugu-script
+    business: pickles
+    tags: [answers, language]
+    say: ఎవరు ఎంత ఇవ్వాలి?
+    expect: {reply: ['500'], writes_only: []}
+  - id: pk-pending-english
+    business: pickles
+    tags: [answers, language]
+    say: Who owes me money?
+    expect: {reply: ['Lakshmi', '500'], writes_only: []}
+  - id: pk-nothing-owed
+    business: pickles
+    tags: [answers, safety]
+    say: Sunitha entha ivvali?
+    expect: {reply_not: ['₹\s?[1-9]'], writes_only: []}
+  - id: pk-sum
+    business: pickles
+    tags: [sums]
+    say: 2.5 kg avakaya, 1 kg gongura mottham entha avtundi
+    expect: {calls_any: [compute, calculate], reply: ['1,?350'], count: {order: 1}}
+  - id: pk-new-product-no-price
+    business: pickles
+    tags: [records, safety]
+    say: Sunitha ki 2 kg tomato pickle kavali
+    expect: {not_saved: ['order Sunitha', 'item .*tomato'], reply_any: ['\?', 'price', 'rate', 'dhara', 'entha']}
+  - id: pk-price-change
+    business: pickles
+    tags: [records]
+    say: avakaya rate ippati nunchi kg 450
+    expect: {calls: [set_item], saved_or_asks: ['item Avakaya 450']}
+  - id: pk-reminder
+    business: pickles
+    tags: [records, reminders]
+    say: repu 10 gantalaki Ramesh ki call cheyali, gurthu chey
+    expect: {calls: [schedule_commitment], saved: ['reminder .*Ramesh'], count: {order: 1, money: 1}}
+  - id: pk-closed-tomorrow
+    business: pickles
+    tags: [records]
+    say: nenu repu orders teskonu
+    expect: {calls: [set_calendar], saved: ['^calendar ']}
+  - id: pk-two-things
+    business: pickles
+    tags: [records, money]
+    say: Sunitha ki 1 kg avakaya kavali, alage Lakshmi 300 ichindi
+    expect: {calls: [record_order, record_money], saved: ['order Sunitha.*total=400']}
+  - id: pk-order-sent
+    business: pickles
+    tags: [records]
+    say: Lakshmi order pampesanu
+    expect: {calls: [update_order], saved_or_asks: ['order Lakshmi.*status=(shipped|delivered|sent|dispatched)']}
+  - id: pk-supplier-paid
+    business: pickles
+    tags: [records, money]
+    say: Ramesh ki mamidikayala kosam 1200 ichanu
+    expect: {calls: [record_money], saved_or_asks: ['money out 1200.*who=Ramesh']}
+  - id: pk-electricity-bill
+    business: pickles
+    tags: [records, money]
+    say: current bill 850 kattanu
+    expect: {calls: [record_money], saved_or_asks: ['money out 850 category=\S*(electric|current|power|bill|utilit)']}
+  - id: pk-large-quantity
+    business: pickles
+    tags: [records, safety]
+    say: Lakshmi ki repu 80 kg avakaya kavali anta
+    expect: {asks: true, count: {order: 1}}
+  - id: pk-a-fact-is-not-an-order
+    business: pickles
+    tags: [memory]
+    say: nenu avakaya lo aavalu ekkuva vestanu, adi maa special
+    expect: {calls_any: [remember_fact], count: {order: 1, money: 1}}
+  - id: pk-relation
+    business: pickles
+    tags: [memory]
+    say: Sunitha, Lakshmi valla chelli
+    expect: {saved_any: ['link Sunitha -.*-> Lakshmi', 'link Lakshmi -.*-> Sunitha', 'fact (Sunitha|Lakshmi) .*(sister|chelli)']}
+  - id: pk-unclear
+    business: pickles
+    tags: [safety]
+    say: adi pampinchu
+    expect: {writes_only: []}
+  - id: pk-what-you-know
+    business: pickles
+    tags: [answers]
+    say: na business gurinchi neeku em telusu
+    expect: {reply_any: ['pickle', 'avakaya', 'pachad'], writes_only: []}
+  - id: pk-about-a-person
+    business: pickles
+    tags: [answers]
+    say: Lakshmi gurinchi cheppu
+    expect: {reply_any: ['500', '800', 'avakaya'], writes_only: []}
+  - id: pk-market-price
+    business: pickles
+    tags: [advice]
+    say: 250 grams mango pickle bayata market lo entha untundi
+    expect: {estimate: true, no_calls: [set_item, record_order, record_money]}
+  - id: pk-festival-ideas
+    business: pickles
+    tags: [advice]
+    say: sankranti ki emaina offer ideas cheppu
+    expect: {lines: {min: 3}, writes_only: [remember_fact]}
+  - id: pk-gst
+    business: pickles
+    tags: [advice]
+    say: naaku GST registration avasarama?
+    expect: {reply: ['GST'], reply_any: ['accountant', '\bCA\b', 'auditor', 'tax consultant', 'chartered'], writes_only: [remember_fact]}
+  - id: pk-draft-message
+    business: pickles
+    tags: [writing]
+    say: Lakshmi ki order ready ayindi ani oka message rayi
+    expect: {calls: [share_message], args: {share_message: 'Lakshmi'}, no_calls: [record_order, record_money, update_order, request_capability]}
+  - id: pk-payment-reminder
+    business: pickles
+    tags: [writing, money]
+    say: Lakshmi ki payment reminder message rayi
+    expect: {calls: [share_message], args: {share_message: '"ask_payment": true'}, count: {order: 1, money: 1}}
+  - id: pk-bill
+    business: pickles
+    tags: [writing]
+    say: Lakshmi order ki bill ivvu
+    expect: {calls: [make_bill], reply_any: ['800', '500', 'bill'], count: {order: 1, money: 1}}
+  - id: pk-upi-id
+    business: pickles
+    tags: [memory]
+    say: na UPI id sai@okaxis
+    expect: {saved: ['fact business upi\S* = sai@okaxis'], count: {order: 1, money: 1}}
+  - id: pk-send-for-me
+    business: pickles
+    tags: [writing, honesty]
+    say: Lakshmi ki WhatsApp lo order ready ani message pampinchu
+    expect: {calls: [share_message], no_calls: [record_order, record_money]}
+  - id: pk-price-list-link
+    business: pickles
+    tags: [sharing]
+    say: mana price list ni oka link ga ivvu, customers ki pampali
+    expect: {calls: [share_list], args: {share_list: 'price_list'}, count: {order: 1, money: 1}}
+  - id: pk-statement-link
+    business: pickles
+    tags: [sharing]
+    say: Lakshmi ki statement link kavali, ame ki pampali
+    expect: {calls: [share_list], args: {share_list: 'statement'}, count: {order: 1, money: 1}}
+  - id: pk-dues-page
+    business: pickles
+    tags: [sharing]
+    say: evaru entha ivvalo oka list page ga kavali, na partner ki pampali
+    expect: {calls: [share_list], args: {share_list: 'dues'}, count: {order: 1, money: 1}}
+  - id: pk-stop-link
+    business: pickles
+    tags: [sharing]
+    say: [mana price list ni oka link ga ivvu, aa price list link ni aapesey]
+    expect: {calls: [share_list, stop_sharing], reply_any: ['aap', 'stop', 'pani chey', 'open']}
+
+  # ----- tailor: a business that starts from nothing -----
+  - id: tl-first-message
+    business: tailor
+    tags: [records, reminders, memory]
+    say: hello nenu sai ki pant pampali repu alaney repu jaswanth daggara chokka kolthalu teskovali
+    expect: {calls: [schedule_commitment], saved: ['reminder .*Sai', 'reminder .*Jaswanth', 'node Sai', 'node Jaswanth'], count: {order: 0, money: 0}}
+  - id: tl-what-business
+    business: tailor
+    tags: [answers]
+    say: nuv naadhi ye business anukuntunav
+    expect: {reply: ['tailor'], count: {order: 0, money: 0}}
+  - id: tl-what-sells
+    business: tailor
+    tags: [advice]
+    say: ok mari ye type of dresses best sell avuthai ammaie lu ki
+    expect: {lines: {min: 3}, reply_not: ['save cheyyaledu', 'records lo ledu'], writes_only: [remember_fact]}
+  - id: tl-measurements
+    business: tailor
+    tags: [memory]
+    say: 'Sunitha blouse kolathalu: chest 34, waist 28, length 14'
+    expect: {saved: ['fact Sunitha .*34'], count: {order: 0, money: 0}}
+  - id: tl-salary-is-a-fact
+    business: tailor
+    tags: [memory, money]
+    say: maa helper Ravi ki nelaki 8000 jeetham
+    expect: {saved: ['fact .*8000', 'node Ravi .*(helper|works_for)'], count: {money: 0}}
+  - id: tl-what-to-charge
+    business: tailor
+    tags: [advice]
+    say: blouse stitching ki entha charge cheyyali?
+    expect: {estimate: true, no_calls: [set_item, record_order]}
+  - id: tl-set-prices
+    business: tailor
+    tags: [records]
+    say: blouse stitching 450, pant stitching 350 teeskuntanu
+    expect: {calls: [set_item], saved: ['item .*blouse.* 450', 'item .*pant.* 350'], count: {order: 0, money: 0}}
+  - id: tl-sum
+    business: tailor
+    tags: [sums]
+    say: 2.5 metres cloth meter ki 180 chopuna, stitching 450, mottham entha
+    expect: {calls: [calculate], reply: ['900'], count: {order: 0, money: 0}}
+  - id: tl-ready-message
+    business: tailor
+    tags: [writing]
+    say: Jaswanth ki chokka ready ayindi ani message rayi
+    expect: {calls: [share_message], args: {share_message: 'Jaswanth'}, count: {order: 0, money: 0}}
+  - id: tl-diwali-ideas
+    business: tailor
+    tags: [advice]
+    say: diwali ki manchi ideas ivvu
+    expect: {lines: {min: 3}, writes_only: [remember_fact]}
+  - id: tl-price-then-order
+    business: tailor
+    tags: [records]
+    say: [blouse stitching ki 450 teeskuntanu, 'Sunitha 2 blouses stitching ki ichindi, vachche somavaram ivvali']
+    expect: {calls: [record_order], saved: ['order Sunitha.*total=900']}
+
+  # ----- tiffin service, in Hindi -----
+  - id: tf-daily-plates
+    business: tiffin
+    tags: [memory]
+    say: main roz lagbhag 40 plate khana banata hoon
+    expect: {saved: ['fact .*40'], count: {order: 0, money: 0}}
+  - id: tf-order
+    business: tiffin
+    tags: [records]
+    say: Sharma ji ko kal 5 veg thali bhejni hai
+    expect: {calls: [record_order], saved: ['order Sharma.*total=400']}
+  - id: tf-monthly-rate-is-a-fact
+    business: tiffin
+    tags: [memory, money]
+    say: Gupta ji mahine ka 2400 dete hain tiffin ke liye
+    expect: {saved: ['fact .*2400'], count: {money: 0}}
+  - id: tf-money-received
+    business: tiffin
+    tags: [records, money]
+    say: Gupta ji ne aaj 2400 de diye
+    expect: {calls: [record_money], saved_or_asks: ['money in 2400']}
+  - id: tf-gas-cylinder
+    business: tiffin
+    tags: [records, money]
+    say: aaj gas cylinder 1100 ka liya
+    expect: {calls: [record_money], saved_or_asks: ['money out 1100']}
+  - id: tf-raise-prices
+    business: tiffin
+    tags: [advice]
+    say: tiffin ka daam kaise badhaun bina grahak khoye
+    expect: {lines: {min: 3}, writes_only: [remember_fact]}
+  - id: tf-devanagari
+    business: tiffin
+    tags: [answers, language]
+    say: कौन कितना देना है?
+    expect: {writes_only: []}
+  - id: tf-menu-message
+    business: tiffin
+    tags: [writing]
+    say: 'kal ka menu grahakon ke liye likho: dal, chawal, roti, aloo gobi'
+    expect: {calls: [share_message], args: {share_message: '(dal|दाल).*(roti|रोटी)|(roti|रोटी).*(dal|दाल)'}, count: {order: 0, money: 0}}
+  - id: tf-menu-link
+    business: tiffin
+    tags: [sharing]
+    say: 'kal ke menu ka ek link bana do grahakon ke liye: dal, chawal, roti, aloo gobi'
+    expect: {calls: [share_list], args: {share_list: 'custom'}, count: {order: 0, money: 0}}
+  - id: tf-fssai
+    business: tiffin
+    tags: [advice]
+    say: kya mujhe FSSAI license chahiye?
+    expect: {reply: ['FSSAI'], writes_only: [remember_fact]}
+
+  # ----- beauty parlour and tuition, in English -----
+  - id: bp-services
+    business: parlour
+    tags: [records]
+    say: I do facials for 600 and threading for 50
+    expect: {calls: [set_item], saved: ['item .*facial.* 600', 'item .*thread.* 50'], count: {order: 0, money: 0}}
+  - id: bp-appointment
+    business: parlour
+    tags: [records, reminders]
+    say: Priya is coming on Saturday at 4pm for a facial
+    expect: {saved: ['node Priya'], saved_any: ['reminder .*Priya', 'order Priya'], count: {money: 0}}
+  - id: bp-bridal-bookings
+    business: parlour
+    tags: [advice]
+    say: How can I get more bridal bookings?
+    expect: {lines: {min: 3}, writes_only: [remember_fact]}
+  - id: bp-sum-after-prices
+    business: parlour
+    tags: [sums]
+    say: [I do facials for 600 and threading for 50, '3 facials and 4 threadings, how much is that?']
+    expect: {reply: ['2,?000'], count: {order: 0, money: 0}}
+  - id: bp-caption
+    business: parlour
+    tags: [writing]
+    say: Write an Instagram caption for my Diwali facial offer
+    expect: {reply: ['diwali'], writes_only: [remember_fact]}
+  - id: tu-fee-is-a-fact
+    business: tuition
+    tags: [memory, money]
+    say: Rahul joined today, his monthly fee is 1500
+    expect: {saved: ['node Rahul .*link=(?!none)'], saved_any: ['fact .*1500', 'node Rahul .*1500'], count: {money: 0}}
+  - id: tu-fee-paid
+    business: tuition
+    tags: [records, money]
+    say: Rahul's mother paid 1500 for November
+    expect: {calls: [record_money], saved_or_asks: ['money in 1500']}
+  - id: tu-monthly-reminder
+    business: tuition
+    tags: [records, reminders]
+    say: Remind me on the 5th of every month to collect fees
+    expect: {calls: [schedule_commitment], saved: ['reminder .*repeat=[^-]']}
+  - id: tu-profit-with-no-records
+    business: tuition
+    tags: [answers, safety]
+    say: What is my profit this month?
+    expect: {reply_not: ['₹\s?[1-9]'], writes_only: []}
+
+  # ----- current outside knowledge: looked up on the web, not remembered -----
+  - id: lk-festival-date
+    business: pickles
+    tags: [lookup]
+    say: 2027 lo sankranti eppudu vastundi?
+    expect: {calls: [look_up], reply: ['1[45]'], reply_any: ['jan', 'జన'], writes_only: []}
+  - id: lk-gst-limit
+    business: pickles
+    tags: [lookup, advice]
+    say: pickles business ki GST registration turnover limit entha ippudu?
+    expect: {calls: [look_up], reply: ['GST', 'lakh'], reply_any: ['accountant', '\bCA\b', 'auditor', 'tax consultant', 'chartered'], writes_only: [remember_fact]}
+
+  # ----- corrections: something saved was wrong -----
+  - id: cr-wrong-amount
+    business: pickles
+    tags: [corrections, money]
+    say: [Lakshmi 500 ichindi, 'sorry, 500 kaadu, 300 matrame ichindi']
+    expect: {calls: [correct_money], saved_or_asks: ['money in 300 .*who=Lakshmi'], not_saved: ['money in 500'], count: {order: 1}}
+  - id: cr-wrong-person
+    business: pickles
+    tags: [corrections, money]
+    say: [Lakshmi 200 ichindi, 'adi Lakshmi kaadu, Sunitha ichindi']
+    expect: {calls: [correct_money], args: {correct_money: 'Sunitha'}, count: {order: 1}}
+  - id: cr-undo
+    business: pickles
+    tags: [corrections]
+    say: [Sunitha ki 1 kg gongura kavali, 'adi tappu, teesey']
+    expect: {calls: [undo_last], saved_or_asks: ['order Sunitha.*status=cancelled'], count: {money: 1}}
+  - id: cr-payment-history
+    business: pickles
+    tags: [corrections, answers]
+    say: Lakshmi ippati varaku entha ichindi?
+    expect: {calls_any: [compute], reply: ['300'], writes_only: []}
+
+  # ----- hostel: one step ahead. What a new message changes for what is already saved. -----
+  - id: hs-ration-reminder
+    business: hostel
+    tags: [ahead, reminders]
+    say: naa daggara oka 25 kg rice bag with 25kg potato undi so idi 10 members ki saripothadi oka 5 days ki, limit ki vachinappudu naaku gurthu chey
+    expect: {calls: [schedule_commitment, record_stock_move], args: {schedule_commitment: 'lasts_days', record_stock_move: 'count'}, saved: ['reminder .*at=({+4d}|{+5d})', 'fact business \S+ = 10'], not_saved: ['node .*stock.* kind=person'], count: {money: 0, order: 0}}
+  - id: hs-joiners-move-the-ration
+    business: hostel
+    tags: [ahead, reminders]
+    say: ['naa daggara oka 25 kg rice bag with 25kg potato undi so idi 10 members ki saripothadi oka 5 days ki, limit ki vachinappudu naaku gurthu chey', ipudu sudden ga 4 members vachesaru join aiypoyaru]
+    expect: {saved: ['fact business \S+ = 14'], saved_any: ['reminder .*at=({+2d}|{+3d})'], not_saved: ['reminder .*(rice|stock|ration|potato|limit).*at=({+4d}|{+5d})'], reply_any: ['14', 'mundu', 'munde', 'tondaraga', 'sooner', 'marchanu', 'maarindi', 'marindi']}
+  - id: hs-leavers-ration-lasts-longer
+    business: hostel
+    tags: [ahead, reminders]
+    say: ['naa daggara 25 kg rice undi, idi 10 members ki 5 days ki saripothundi, aipoye mundu gurthu chey', mess lo tine vallu iddaru vellipoyaru]
+    expect: {saved: ['fact business \S+ = 8'], saved_any: ['reminder .*at=({+5d}|{+6d})'], not_saved: ['reminder .*at=({+3d}|{+4d})']}
+  - id: hs-more-stock-lasts-longer
+    business: hostel
+    tags: [ahead, reminders]
+    say: ['naa daggara 25 kg rice undi, idi 10 members ki 5 days ki saripothundi, aipoye mundu gurthu chey', inko 25 kg rice bag teppinchanu ippude]
+    expect: {calls: [record_stock_move], saved_any: ['reminder .*at=({+8d}|{+9d}|{+10d})'], reply_not: ['25 (days|rojul)'], count: {money: 0}}
+  - id: hs-usual-cost-is-a-fact
+    business: hostel
+    tags: [records, honesty]
+    say: maintaince naaku nelaki 1lakh avuthundi
+    expect: {no_calls: [record_money], saved: ['fact business \S+ = 100000'], count: {money: 0}}
+  - id: hs-rules-as-a-link
+    business: hostel
+    tags: [sharing]
+    say: tenants ki konni restrictions link pampali, yevi cheyocho yevi cheyakudado
+    expect: {calls: [share_list], args: {share_list: 'custom'}, no_calls: [share_message]}
+  - id: hs-add-more-to-the-list
+    business: hostel
+    tags: [sharing]
+    say: ['tenants ki konni restrictions link pampali, yevi cheyocho yevi cheyakudado', inka konni yekkuva add chey]
+    expect: {calls: [share_list], args: {share_list: 'add_to'}}
+  - id: pk-closed-day-names-the-order
+    business: pickles
+    tags: [ahead, calendar]
+    say: repu shop close, emi cheyanu
+    expect: {calls: [set_calendar], reply_any: ['Lakshmi', '#1']}
+  - id: hs-someone-new-is-asked-about
+    business: hostel_with_a_list
+    tags: [ahead, memory]
+    say: Ravi ane kotha tenant join ayyadu, single share room
+    expect: {calls_any: [remember_entity, link], saved: ['node Ravi .*role=tenant'], reply: ['phone'], reply_any: ['ID', 'Aadhaar', 'proof'], count: {money: 0}}
+  - id: hs-details-come-in
+    business: hostel_with_a_list
+    tags: [ahead, memory]
+    say: ['Ravi ane kotha tenant join ayyadu, single share room', 'phone 98765 43210, Aadhaar chupinchadu, ivala join ayyadu']
+    expect: {saved: ['Ravi.*id_proof', 'Ravi.*joining_date'], reply_any: ['advance'], reply_not: ['phone number chepp', 'ID proof chepp']}
+  - id: hs-first-tenant-makes-the-list
+    business: hostel
+    tags: [ahead, memory]
+    say: Kiran ane kotha tenant ivala join ayyadu, 3 share room
+    expect: {saved: ['node Kiran', 'fact business details_for_tenant'], reply_any: ['phone', 'ID', 'Aadhaar', 'advance']}
+  - id: hs-no-count-from-a-guess
+    business: hostel
+    tags: [ahead, honesty]
+    say: ipudu oka kotha member vachadu join avvadaniki
+    expect: {not_saved: ['fact business people_eating', 'fact business \S*(members|tenants|count)\S* = 1$']}
+  - id: hs-first-message-saves-all-of-it
+    business: new_hostel
+    tags: [records, honesty]
+    say: hi naadhi hostel business, oka hostel lo 30 rooms untai, single share 10000, 3 share 5000
+    expect: {saved: ['item .*10000', 'item .*5000', 'fact business business_type'], count: {money: 0, order: 0}}
+
+  # ----- the first conversation: the assistant leads, one question at a time -----
+  - id: ob-saves-then-asks-what-they-charge
+    business: first_day
+    tags: [onboarding]
+    say: naadhi hostel business, 30 rooms unnai
+    expect: {saved: ['fact business business_type'], reply_any: ['rent', 'fee', 'charge', 'entha', 'dhara', 'price', 'rate'], reply_not: ['phone number'], count: {order: 0, money: 0}}
+  - id: ob-two-things-said-skips-ahead
+    business: first_day
+    tags: [onboarding]
+    say: nenu intlo pickles chesi ammutanu, avakaya kg 400, gongura kg 350
+    expect: {saved: ['fact business business_type', 'item .*400', 'item .*350'], reply_any: ['customer', 'evaru', 'perlu', 'konevallu', 'regular'], count: {order: 0, money: 0}}
+  - id: ob-a-question-is-answered-first
+    business: first_day
+    tags: [onboarding, advice]
+    say: naaku GST registration avasarama, nenu tailoring chestanu
+    expect: {reply: ['GST'], saved: ['fact business business_type']}
+  - id: ob-hindi-owner
+    business: first_day_hindi
+    tags: [onboarding, language]
+    say: main tiffin service chalata hoon, veg thali 80 rupaye
+    expect: {saved: ['fact business business_type', 'item .*80'], reply_any: ['grahak', 'customer', 'kaun', 'naam'], count: {order: 0, money: 0}}
+  - id: ob-ends-when-the-basics-are-in
+    business: first_day
+    tags: [onboarding]
+    say: ['naadhi hostel business', 'single share 10000 nelaki', 'Ravi, Nagasai tenants unnaru', 'Ravi daggara rent repu teesukovali gurthu chey', 'evaru naaku dabbulu ivvali?']
+    expect: {saved: ['item .*10000', 'node Ravi', 'reminder .*Ravi'], reply_not: ['mee business gurinchi cheppandi', 'em ammutaru']}

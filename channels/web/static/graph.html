@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory graph · Sahachar</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;500;600&family=Hind+Guntur:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+  <style>.brand, h2, h3 { font-family: "Baloo 2", system-ui, sans-serif; }</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Sahachar</div>
+    <nav class="nav" aria-label="Pages">
+      <a href="/" id="nav-chat">Talk</a>
+      <a class="on" href="/graph">Memory graph</a>
+    </nav>
+    <select class="select" id="seller" aria-label="Business"></select>
+    <span class="spacer"></span>
+    <span id="status" style="display:flex;gap:6px"></span>
+    <div class="meter" id="meter" title="AI spend this month against the budget">
+      <div class="meter-label"><span>This month</span><span class="meter-used"></span></div>
+      <div class="meter-bar"><div class="meter-fill"></div></div>
+    </div>
+    <button class="btn ghost icon-btn" id="theme" aria-label="Switch theme"></button>
+  </header>
+
+  <main class="graph-layout">
+    <section class="canvas-wrap" aria-label="Memory graph">
+      <div id="cy"></div>
+      <div class="canvas-empty hidden" id="canvas-empty"><div>
+        <h2>This memory is empty</h2>
+        <p>There is one node: the business itself. Open Talk and tell it what you sell and who buys. Every person, product and promise you mention appears here as it is saved.</p>
+      </div></div>
+
+      <div class="overlay tl">
+        <div class="panel-float toggles" role="group" aria-label="Layers on the canvas">
+          <button class="toggle on" data-layer="entities" disabled title="People, products, places and how they connect">People and things</button>
+          <button class="toggle on" data-layer="orders" title="Orders, attached to who placed them and what they contain">Orders</button>
+          <button class="toggle on" data-layer="reminders" title="Open reminders and tasks, attached to who they are about">Reminders</button>
+        </div>
+        <div class="panel-float"><input class="search" id="search" type="search" placeholder="Find a node…" aria-label="Find a node"></div>
+        <div class="panel-float" style="display:flex;gap:10px;align-items:center">
+          <button class="btn small ghost" id="fit" title="Fit the graph to the screen">Fit</button>
+          <span class="live" id="live"><i></i><span id="live-text">Live</span></span>
+        </div>
+      </div>
+
+      <div class="overlay bl">
+        <div class="panel-float legend" id="legend"></div>
+        <div class="panel-float replay">
+          <div class="replay-row"><b id="replay-label">Now</b><span id="replay-count"></span></div>
+          <input type="range" id="replay" min="0" max="1" value="1" step="1" aria-label="Replay how the memory grew, one addition at a time">
+          <div class="replay-row" style="align-items:center">
+            <button class="btn small ghost" id="replay-play" title="Watch the memory grow from its first node">▶ Play</button>
+            <span class="muted">or drag back to step through how the memory grew</span>
+            <button class="btn small ghost hidden" id="replay-live">Back to live</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="inspect" role="tab">Inspect</button>
+        <button class="tab" data-tab="turns" role="tab">Turns<span class="count" id="turn-count">0</span></button>
+        <button class="tab" data-tab="layers" role="tab">Memory layers</button>
+      </div>
+      <div class="pane" id="pane-inspect"></div>
+      <div class="pane hidden" id="pane-turns"></div>
+      <div class="pane hidden" id="pane-layers"></div>
+    </aside>
+  </main>
+
+  <script src="/static/vendor/cytoscape.min.js"></script>
+  <script type="module" src="/static/graph.js"></script>
+</body>
+</html>

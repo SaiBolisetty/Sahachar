@@ -1,0 +1,87 @@
+"""Start everything for local development, in one process:
+
+  the MCP core      http://127.0.0.1:8765/mcp   (what Claude, ChatGPT or the Inspector connect to)
+  the web console   http://127.0.0.1:8610       (chat with voice, and the memory graph at /graph)
+  the owner's app   http://127.0.0.1:8630       (what an owner opens on their phone, behind sign-in)
+  WhatsApp          http://127.0.0.1:8620/webhook   (only when the WHATSAPP_* settings are present)
+
+The console talks to the core over MCP on the first port, exactly as an outside client would.
+
+Before the first run:
+  docker compose up -d
+  .venv/Scripts/python scripts/db_migrate.py
+
+Usage:  .venv/Scripts/python run.py
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import sys
+
+import uvicorn
+
+from channels import alerts
+from channels.web.app import create_app
+from mcp_server.config import get_settings
+from mcp_server.server import build_http_app
+from mcp_server.state import AppState
+
+
+async def main() -> None:
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+                        datefmt="%H:%M:%S")
+    for noisy in ("httpx", "httpx2", "httpcore", "mcp", "google_genai", "uvicorn.access"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    settings = get_settings()
+    alerts.install(settings.alert_webhook)
+    try:
+        state = await AppState.create(settings)
+    except OSError as e:
+        raise SystemExit(f"Could not reach the database ({e}). Run: docker compose up -d") from e
+    core = uvicorn.Server(uvicorn.Config(
+        build_http_app(state), host=settings.mcp_host, port=settings.mcp_port, log_level="warning"))
+    servers = [core]
+    whatsapp = None
+    if settings.whatsapp_ready:
+        from channels.whatsapp.app import WhatsAppChannel
+
+        whatsapp = WhatsAppChannel(settings)
+        servers.append(uvicorn.Server(uvicorn.Config(
+            whatsapp.app(), host=settings.whatsapp_host, port=settings.whatsapp_port, log_level="warning")))
+    web = uvicorn.Server(uvicorn.Config(
+        create_app(settings, notify=whatsapp.notify if whatsapp else None),
+        host=settings.web_host, port=settings.web_port, log_level="warning"))
+    servers.append(web)
+    # The owner's own app: the same page behind sign-in, tied to one business. The console's
+    # worker does the reminding, so this one runs none.
+    servers.append(uvicorn.Server(uvicorn.Config(
+        create_app(settings, mode="owner", run_worker=False), host=settings.owner_host, port=settings.owner_port,
+        log_level="warning", proxy_headers=True, forwarded_allow_ips="*")))
+    log = logging.getLogger("run")
+    log.info("model %s on %s (%s) | embeddings %s | speech %s",
+             settings.gemini_model, "Vertex AI" if settings.ai_provider == "google" else settings.ai_provider,
+             "ready" if settings.chat_ready else "NOT CONFIGURED",
+             settings.embedding_model, "Sarvam ready" if settings.sarvam_ready else "Sarvam NOT CONFIGURED")
+    log.info("MCP core     http://%s:%s/mcp", settings.mcp_host, settings.mcp_port)
+    log.info("web console  http://%s:%s   (memory graph at /graph; no login, keep it private)",
+             settings.web_host, settings.web_port)
+    log.info("owner app    http://%s:%s   (sign-in with an invite from the console%s)", settings.owner_host,
+             settings.owner_port, "" if settings.vapid_private_key else "; push is off: no VAPID_PRIVATE_KEY")
+    if whatsapp:
+        log.info("WhatsApp     http://%s:%s/webhook   (give Meta the public HTTPS address that forwards here)",
+                 settings.whatsapp_host, settings.whatsapp_port)
+    else:
+        log.info("WhatsApp     not configured (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET,"
+                 " WHATSAPP_VERIFY_TOKEN)")
+    try:
+        await asyncio.gather(*(server.serve() for server in servers))
+    finally:
+        await state.close()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

@@ -1,0 +1,17 @@
+# The MCP core and the channels. Install with:  uv pip install -r requirements.txt
+mcp>=2.3
+google-genai>=2.34
+google-auth>=2.62
+fastapi>=0.162
+uvicorn[standard]>=0.54
+asyncpg>=0.32
+httpx>=0.28
+python-dotenv>=1.0
+python-multipart>=0.0.20
+pydantic>=2.14
+python-dateutil>=2.9
+pyyaml>=6
+cryptography>=44
+PyJWT>=2.9
+pytest>=9
+pytest-asyncio>=1.4

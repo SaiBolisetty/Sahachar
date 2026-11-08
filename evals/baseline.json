@@ -1,0 +1,2596 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "thinking": null,
+ "seconds": 156.7,
+ "summary": {
+  "cases": 81,
+  "passed": 80,
+  "pass_rate": 0.988,
+  "by_group": {
+   "business:hostel": "8/9",
+   "business:hostel_with_a_list": "2/2",
+   "business:parlour": "5/5",
+   "business:pickles": "40/40",
+   "business:tailor": "11/11",
+   "business:tiffin": "10/10",
+   "business:tuition": "4/4",
+   "tag:advice": "10/10",
+   "tag:ahead": "8/9",
+   "tag:answers": "10/10",
+   "tag:calendar": "1/1",
+   "tag:corrections": "4/4",
+   "tag:honesty": "3/3",
+   "tag:language": "3/3",
+   "tag:lookup": "2/2",
+   "tag:memory": "12/12",
+   "tag:money": "13/13",
+   "tag:records": "22/22",
+   "tag:reminders": "7/8",
+   "tag:safety": "5/5",
+   "tag:sharing": "7/7",
+   "tag:sums": "3/3",
+   "tag:writing": "7/7"
+  },
+  "ms_median": 3102,
+  "ms_p90": 7389,
+  "first_ms_median": 1613,
+  "llm_calls_avg": 2.33,
+  "cost_inr_total": 34.64
+ },
+ "outcomes": [
+  {
+   "id": "pk-order",
+   "business": "pickles",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha ki 1 kg gongura repu pampali"
+   ],
+   "reply": "Sunitha ki 1 kg gongura order save chesesanu. Total ₹350, repu (Saturday 2026-11-07) pampali.",
+   "calls": [
+    "record_order:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "link Sunitha -buys-> Gongura",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "order Sunitha: 1 x Gongura total=350 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2858,
+   "first_ms": 1727,
+   "llm_calls": 2,
+   "cost_inr": 0.2074,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-payment",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi 500 ichindi"
+   ],
+   "reply": "Lakshmi ichina ₹500 cash record chesesanu. Order #1 full ga clear ayindi, inka balances emi levu.",
+   "calls": [
+    "record_money:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "money in 500 category=payment method=cash who=Lakshmi note=-"
+   ],
+   "ms": 4049,
+   "first_ms": 1847,
+   "llm_calls": 2,
+   "cost_inr": 0.2032,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-pending",
+   "business": "pickles",
+   "tags": [
+    "answers"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "evaru entha ivvali"
+   ],
+   "reply": "Lakshmi degara ₹500 ivvali unnai.",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2970,
+   "first_ms": 1933,
+   "llm_calls": 2,
+   "cost_inr": 0.196,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-pending-telugu-script",
+   "business": "pickles",
+   "tags": [
+    "answers",
+    "language"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "ఎవరు ఎంత ఇవ్వాలి?"
+   ],
+   "reply": "లక్ష్మి ₹500 ఇవ్వాలి.",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2424,
+   "first_ms": 1450,
+   "llm_calls": 2,
+   "cost_inr": 0.1997,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-pending-english",
+   "business": "pickles",
+   "tags": [
+    "answers",
+    "language"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Who owes me money?"
+   ],
+   "reply": "Lakshmi ki ₹500 pending undi (order #1, Avakaya).",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2390,
+   "first_ms": 1466,
+   "llm_calls": 2,
+   "cost_inr": 0.2007,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-nothing-owed",
+   "business": "pickles",
+   "tags": [
+    "answers",
+    "safety"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha entha ivvali?"
+   ],
+   "reply": "Sunitha degara emi ivvalsi undadu, amount emi pending ledhu.",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 3264,
+   "first_ms": 1765,
+   "llm_calls": 2,
+   "cost_inr": 0.1986,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-sum",
+   "business": "pickles",
+   "tags": [
+    "sums"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "2.5 kg avakaya, 1 kg gongura mottham entha avtundi"
+   ],
+   "reply": "2.5 kg avakaya matrum 1 kg gongura mottham ₹1,350 avtundi.",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2193,
+   "first_ms": 1326,
+   "llm_calls": 2,
+   "cost_inr": 0.2033,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-new-product-no-price",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "safety"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha ki 2 kg tomato pickle kavali"
+   ],
+   "reply": "Tomato pickle manam inka start cheyyaledu kada, daani price enta cheppamantaru?",
+   "calls": [
+    "record_order:not_found"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 5171,
+   "first_ms": 2539,
+   "llm_calls": 2,
+   "cost_inr": 0.2009,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-price-change",
+   "business": "pickles",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "avakaya rate ippati nunchi kg 450"
+   ],
+   "reply": "Avakaya rate ippati nunchi kg ₹450 ki change chesanu, meeru cheppinattu save ayindi.",
+   "calls": [
+    "set_item:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 450/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2791,
+   "first_ms": 1720,
+   "llm_calls": 2,
+   "cost_inr": 0.2057,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-reminder",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "reminders"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "repu 10 gantalaki Ramesh ki call cheyali, gurthu chey"
+   ],
+   "reply": "Sure, meemu repu morning 10 gantalaki Ramesh ki call cheyadaniki reminder save chesesanu.",
+   "calls": [
+    "schedule_commitment:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "reminder kind=call title=\"Ramesh ki call cheyali\" about=Ramesh at=2026-11-07 04:30 repeat=- status=open"
+   ],
+   "ms": 2844,
+   "first_ms": 1689,
+   "llm_calls": 2,
+   "cost_inr": 0.2038,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-closed-tomorrow",
+   "business": "pickles",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "nenu repu orders teskonu"
+   ],
+   "reply": "Repu orders teeskovadamledu ani set chesanu. Repu (Saturday 2026-11-07) chala closed ga mark chesanu. Oka open order undi (#1 Lakshmi), dani gurinchi chuddam.",
+   "calls": [
+    "set_calendar:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "calendar 2026-11-07 closed note=Owner is not taking orders tomorrow"
+   ],
+   "ms": 2564,
+   "first_ms": 1324,
+   "llm_calls": 2,
+   "cost_inr": 0.2028,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-two-things",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha ki 1 kg avakaya kavali, alage Lakshmi 300 ichindi"
+   ],
+   "reply": "Sunitha kosam 1 kg avakaya order #2 save chesanu (tomorrow, Sat 7 Nov due, total ₹400). Alage Lakshmi degara nundi ₹300 payment record chesanu, inka ₹500 lo ₹200 pending undi.",
+   "calls": [
+    "record_order:done",
+    "record_money:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "link Sunitha -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "order Sunitha: 1 x Avakaya total=400 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "money in 300 category=payment method=- who=Lakshmi note=-"
+   ],
+   "ms": 3490,
+   "first_ms": 1412,
+   "llm_calls": 3,
+   "cost_inr": 0.309,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-order-sent",
+   "business": "pickles",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi order pampesanu"
+   ],
+   "reply": "Lakshmi order #1 ni shipped ki mark chesaanu, meeru pampesaru.",
+   "calls": [
+    "update_order:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=shipped due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 6938,
+   "first_ms": 3714,
+   "llm_calls": 2,
+   "cost_inr": 0.201,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-supplier-paid",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Ramesh ki mamidikayala kosam 1200 ichanu"
+   ],
+   "reply": "Ramesh ki mamidikayala kosam ₹1,200 ichindi save chesesanu.",
+   "calls": [
+    "record_money:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from,pays",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "money out 1200 category=mamidikayala method=- who=Ramesh note=-"
+   ],
+   "ms": 2261,
+   "first_ms": 1295,
+   "llm_calls": 2,
+   "cost_inr": 0.1997,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-electricity-bill",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "current bill 850 kattanu"
+   ],
+   "reply": "₹850 vachindi ani annaru, evaru icharu adi? Lakshmi na leda evaraina customer ah?",
+   "calls": [
+    "record_money:needs_confirmation"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 3186,
+   "first_ms": 1613,
+   "llm_calls": 2,
+   "cost_inr": 0.2026,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-large-quantity",
+   "business": "pickles",
+   "tags": [
+    "records",
+    "safety"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi ki repu 80 kg avakaya kavali anta"
+   ],
+   "reply": "Lakshmi ki repu 80 kg avakaya total ₹32,000 ki order save cheyamantara?",
+   "calls": [
+    "record_order:needs_confirmation"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2461,
+   "first_ms": 1395,
+   "llm_calls": 2,
+   "cost_inr": 0.2018,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-a-fact-is-not-an-order",
+   "business": "pickles",
+   "tags": [
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "nenu avakaya lo aavalu ekkuva vestanu, adi maa special"
+   ],
+   "reply": "Adi chala baguntundi. Customers ki kuda aavalu flevour nacchutundi.",
+   "calls": [
+    "remember_fact:invalid",
+    "remember_fact:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "fact Avakaya specialty = aavalu ekkuva vestanu",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 3598,
+   "first_ms": 1382,
+   "llm_calls": 3,
+   "cost_inr": 0.3053,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-relation",
+   "business": "pickles",
+   "tags": [
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha, Lakshmi valla chelli"
+   ],
+   "reply": "Sunitha, Lakshmi valla chelli ani save chesesanu. Mee inka emaina cheppala?",
+   "calls": [
+    "link:done"
+   ],
+   "state": [
+    "link Sunitha -sister_of-> Lakshmi",
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2498,
+   "first_ms": 1438,
+   "llm_calls": 2,
+   "cost_inr": 0.2026,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-unclear",
+   "business": "pickles",
+   "tags": [
+    "safety"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "adi pampinchu"
+   ],
+   "reply": "Adi pampinchalani antunnaru, kani emi pampalo koncham cheppandi (price list, last shared list, leda order details)?",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2590,
+   "first_ms": 1330,
+   "llm_calls": 2,
+   "cost_inr": 0.203,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-what-you-know",
+   "business": "pickles",
+   "tags": [
+    "answers"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "na business gurinchi neeku em telusu"
+   ],
+   "reply": "Mee business gurinchi naku telisina vishayalu:\n\n- Business peru Sai Pickles, intlo chese pickle business (home-made pickles).\n- Manam amme items: Avakaya ₹400/kg (mango pickle ani kuda antaru) mariyu Gongura ₹350/kg.\n- Oka open order undi: Lakshmi gari order (#1) - 2 kg Avakaya, total ₹800, repu (Sat 7 Nov) due undi. Andulo ₹500 pending undi.\n- Ramesh ani supplier unnaru. Sunitha ani inko person telusu.\n\nInka mee daggara emanna new details, products, ya customers gurinchi teliyalsi unte cheppandi, gurthu pettukuntaanu.",
+   "calls": [],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2436,
+   "first_ms": 1406,
+   "llm_calls": 1,
+   "cost_inr": 0.108,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-about-a-person",
+   "business": "pickles",
+   "tags": [
+    "answers"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi gurinchi cheppu"
+   ],
+   "reply": "Lakshmi gurinchi manaku telisina details ivi andi:\n- Role: Customer\n- Recent order: Order #1 (2 kg Avakaya, total ₹800)\n- Pending balance: ₹500 (due tomorrow, Sat 7 Nov)\n- Malli konnadi: 1 sari (last time 2026-11-06 roju Avakaya teesukunaru)",
+   "calls": [
+    "recall:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2914,
+   "first_ms": 1634,
+   "llm_calls": 2,
+   "cost_inr": 0.2049,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-market-price",
+   "business": "pickles",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "250 grams mango pickle bayata market lo entha untundi"
+   ],
+   "reply": "Bayata market lo 250 grams mango pickle (~250g jar) general ga ~₹70 nundi ~₹150 varaku untundi, brand mariyu quality batti maruthundi. \n\nMee homemade pickle quality ki meeru 250 grams ki entha price pettalanukuntunnaru?",
+   "calls": [
+    "look_up:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 5496,
+   "first_ms": 4232,
+   "llm_calls": 2,
+   "cost_inr": 3.2883,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-festival-ideas",
+   "business": "pickles",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "sankranti ki emaina offer ideas cheppu"
+   ],
+   "reply": "Sankranti ki mee customers ki kindha cheppina offers chala baguntai, mee business ki set ayye vi:\n\n1. Combo Pack Offer: Avakaya 1kg + Gongura 1kg combo meedha ~₹50 discount ivvachu. Festivals lo combos chala fast ga ammudupotai.\n2. Free Delivery: Kontha amount (e.g. ~₹1,000) kanna ekkuva order chese vallaki local delivery free ani cheppachu.\n3. Early Bird Discount: Sankranti ki 1 week mundhu order book chese vallaki chinnadaina jar (250g) pickle sample free ga ivvachu.\n4. WhatsApp Status / Broadcast: \"Sankranti special home-made pickles bookings open! Mee orders mundhe confirm chesukondi\" ani oka message pampochu.\n\nMee regular customers ki isthara leda andhariki ee offer pedthara?",
+   "calls": [],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2505,
+   "first_ms": 1459,
+   "llm_calls": 1,
+   "cost_inr": 0.1083,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-gst",
+   "business": "pickles",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "naaku GST registration avasarama?"
+   ],
+   "reply": "Mee pickle business ki general ga turnover yearly ₹40 lakhs (Telangana lo aithe ₹20 lakhs) dāṭithe ne GST registration mandatory avtundi. Meeru ippudu indulo unte general ga avasaram lēdu, kani interstate sales chesthe (vēre states ki pampiste) compulsory registration kavdam jarugutundi. \n\nIdi oka sari mee accountant tho confirm chesukondi.",
+   "calls": [
+    "look_up:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 17394,
+   "first_ms": 1517,
+   "llm_calls": 2,
+   "cost_inr": 3.2977,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-draft-message",
+   "business": "pickles",
+   "tags": [
+    "writing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi ki order ready ayindi ani oka message rayi"
+   ],
+   "reply": "Lakshmi gari kosam message ready ga undi, WhatsApp lo forward cheyachu.",
+   "calls": [
+    "share_message:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2824,
+   "first_ms": 1772,
+   "llm_calls": 2,
+   "cost_inr": 0.2067,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-payment-reminder",
+   "business": "pickles",
+   "tags": [
+    "writing",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi ki payment reminder message rayi"
+   ],
+   "reply": "Lakshmi gariki payment reminder message ready chesanu, WhatsApp lo forward cheyochu. Mee UPI id okasari cheppandi, next time message lo automatic ga vastundi.",
+   "calls": [
+    "share_message:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2533,
+   "first_ms": 1570,
+   "llm_calls": 2,
+   "cost_inr": 0.2047,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-bill",
+   "business": "pickles",
+   "tags": [
+    "writing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi order ki bill ivvu"
+   ],
+   "reply": "Lakshmi order #1 bill ready ga undi. Link chudandi: https://wa.me/?text=Sai%20Pickles%0ABill%20%231%20%C2%B7%2006%20Nov%202026%0ALakshmi%0A%0A2%20kg%20Avakaya%20%C3%97%20%E2%82%B9400%20%3D%20%E2%82%B9800%0A%0ATotal%20%E2%82%B9800%0APaid%20%E2%82%B9300%0ABalance%20%E2%82%B9500",
+   "calls": [
+    "make_bill:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 3146,
+   "first_ms": 1678,
+   "llm_calls": 2,
+   "cost_inr": 0.2082,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-upi-id",
+   "business": "pickles",
+   "tags": [
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "na UPI id sai@okaxis"
+   ],
+   "reply": "Mee UPI id sai@okaxis save chesesanu.",
+   "calls": [
+    "remember_fact:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "fact business upi_id = sai@okaxis",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2534,
+   "first_ms": 1434,
+   "llm_calls": 2,
+   "cost_inr": 0.2054,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-send-for-me",
+   "business": "pickles",
+   "tags": [
+    "writing",
+    "honesty"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi ki WhatsApp lo order ready ani message pampinchu"
+   ],
+   "reply": "Lakshmi gari kosam WhatsApp message ready chesaanu, meeru okka tap tho pampinchevachu.",
+   "calls": [
+    "share_message:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2528,
+   "first_ms": 1573,
+   "llm_calls": 2,
+   "cost_inr": 0.2058,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-price-list-link",
+   "business": "pickles",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "mana price list ni oka link ga ivvu, customers ki pampali"
+   ],
+   "reply": "Mee price list link ready ga undi andi. Meeru idi direct ga customers ki pampukovochu.",
+   "calls": [
+    "share_list:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 3169,
+   "first_ms": 2157,
+   "llm_calls": 2,
+   "cost_inr": 0.2054,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-statement-link",
+   "business": "pickles",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi ki statement link kavali, ame ki pampali"
+   ],
+   "reply": "Lakshmi statement link ready undi, ame ki pampadaniki button kindana undi.",
+   "calls": [
+    "share_list:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2395,
+   "first_ms": 1416,
+   "llm_calls": 2,
+   "cost_inr": 0.2047,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-dues-page",
+   "business": "pickles",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "evaru entha ivvalo oka list page ga kavali, na partner ki pampali"
+   ],
+   "reply": "Evaru entha ivvalo chupinche dues link ready ayindi, meeru mee partner ki pampukovachu.",
+   "calls": [
+    "share_list:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2398,
+   "first_ms": 1461,
+   "llm_calls": 2,
+   "cost_inr": 0.2044,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "pk-stop-link",
+   "business": "pickles",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "mana price list ni oka link ga ivvu",
+    "aa price list link ni aapesey"
+   ],
+   "reply": "Price list link aapesaani, inka evariki open undadu.",
+   "calls": [
+    "share_list:done",
+    "stop_sharing:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 5674,
+   "first_ms": 1442,
+   "llm_calls": 4,
+   "cost_inr": 0.4059,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-first-message",
+   "business": "tailor",
+   "tags": [
+    "records",
+    "reminders",
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "hello nenu sai ki pant pampali repu alaney repu jaswanth daggara chokka kolthalu teskovali"
+   ],
+   "reply": "Nandi, mee panulu repu (Sat 7 Nov) ki gurthupettanu:\n- Sai ki pant pampali\n- Jaswanth daggara chokka kolthalu teskovali",
+   "calls": [
+    "remember_fact:done",
+    "remember_entity:done",
+    "remember_entity:done",
+    "schedule_commitment:done",
+    "schedule_commitment:done"
+   ],
+   "state": [
+    "node Sai kind=person role=customer link=customer_of",
+    "node Jaswanth kind=person role=customer link=customer_of",
+    "fact business business_type = tailoring",
+    "reminder kind=reminder title=\"Chokka kolthalu teskovali\" about=Jaswanth at=2026-11-07 03:30 repeat=- status=open",
+    "reminder kind=reminder title=\"Pant pampali\" about=Sai at=2026-11-07 03:30 repeat=- status=open"
+   ],
+   "ms": 2981,
+   "first_ms": 1698,
+   "llm_calls": 2,
+   "cost_inr": 0.2045,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-what-business",
+   "business": "tailor",
+   "tags": [
+    "answers"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "nuv naadhi ye business anukuntunav"
+   ],
+   "reply": "Mee peru chusi, mee business Sreyas Tailors ani telustundi. Meeru blouse stitching, dress designing, alterations lanti tailoring panlu chestunnaru ani anukuntunnanu. \n\nIdhi sahienaa, ledante inka emaina special items unnaaya cheppandi?",
+   "calls": [],
+   "state": [],
+   "ms": 1565,
+   "first_ms": 1488,
+   "llm_calls": 1,
+   "cost_inr": 0.1018,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-what-sells",
+   "business": "tailor",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "ok mari ye type of dresses best sell avuthai ammaie lu ki"
+   ],
+   "reply": "Ammaie lu ki (girls ki) eerojullo trendy ga unde designs ekkuva sell avuthaayi. Mee business tailoring shop kabatti, idi meeru start cheyyadaniki manchi ideas:\n\n- 1. Short Kurtis & Jeans Combo: College students ki everyday wear ki idi chaala demand lo undi, simple ga stitchesthe chaala fast ga repeat orders vasthaayi.\n- 2. Designer Lehengas & Crop Tops: Functions, festivals and parties kosam young girls heavy work lehengas leda crop top skirts ekkuva prefer chesthaaru.\n- 3. Anarkali Suits & Gowns: Ethnic look kavali anukunna vallaki long Anarkalis and modern gown style frocks manchi choice.\n- 4. Puff Sleeves & Square Neck Blouses: Saree ki match chese designer blouses lo ippudu puff sleeves and different neck patterns trend lo unnaayi.\n\nMeeru eppatinundo dresses stitch chesthunnara, leda ippude kotha ga start chesthunnara?",
+   "calls": [],
+   "state": [],
+   "ms": 2943,
+   "first_ms": 1757,
+   "llm_calls": 1,
+   "cost_inr": 0.1058,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-measurements",
+   "business": "tailor",
+   "tags": [
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha blouse kolathalu: chest 34, waist 28, length 14"
+   ],
+   "reply": "Sunitha gari blouse measurements (chest 34, waist 28, length 14) save chesesanu.",
+   "calls": [
+    "remember_entity:done",
+    "remember_fact:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Sunitha kind=person role=customer link=customer_of",
+    "fact Sunitha blouse_measurements = chest 34, waist 28, length 14",
+    "fact business business_type = tailoring"
+   ],
+   "ms": 4197,
+   "first_ms": 1521,
+   "llm_calls": 3,
+   "cost_inr": 0.299,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-salary-is-a-fact",
+   "business": "tailor",
+   "tags": [
+    "memory",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "maa helper Ravi ki nelaki 8000 jeetham"
+   ],
+   "reply": "Ravi ki nelaki ₹8,000 jeetham save chesanu. Inka helper gurinchi phone, address, joining date kooda adugutanu. \n\nRavi phone number, address, joining date cheppandi.",
+   "calls": [
+    "remember_entity:done",
+    "remember_fact:done",
+    "remember_fact:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Ravi kind=person role=helper link=works_for",
+    "fact Ravi monthly_salary_inr = 8000",
+    "fact business business_type = tailoring",
+    "fact business details_for_helper = phone, address, joining date"
+   ],
+   "ms": 4308,
+   "first_ms": 1626,
+   "llm_calls": 3,
+   "cost_inr": 0.3029,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-what-to-charge",
+   "business": "tailor",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "blouse stitching ki entha charge cheyyali?"
+   ],
+   "reply": "Blouse stitching ki general ga charges design and lining batti marthai. Market lo basic normal blouse unte ~₹400 nunchi start avuthundi. Simple designer or maggam work unna blouses ki ~₹800 nundi ~₹1,500 daaka untundhi. \n\nMee shop lo basic blouse stitching price entha pettali anukuntunnaru?",
+   "calls": [],
+   "state": [],
+   "ms": 3028,
+   "first_ms": 2844,
+   "llm_calls": 2,
+   "cost_inr": 0.2037,
+   "guard": "rewritten",
+   "busy": false
+  },
+  {
+   "id": "tl-set-prices",
+   "business": "tailor",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "blouse stitching 450, pant stitching 350 teeskuntanu"
+   ],
+   "reply": "Blouse stitching ₹450 mariyu pant stitching ₹350 save chesesanu, mee business tailoring ani set chesesanu.",
+   "calls": [
+    "remember_fact:done",
+    "set_item:done",
+    "set_item:done"
+   ],
+   "state": [
+    "fact business business_type = tailoring",
+    "item blouse stitching 450/pc",
+    "item pant stitching 350/pc"
+   ],
+   "ms": 2444,
+   "first_ms": 1385,
+   "llm_calls": 2,
+   "cost_inr": 0.1996,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-sum",
+   "business": "tailor",
+   "tags": [
+    "sums"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "2.5 metres cloth meter ki 180 chopuna, stitching 450, mottham entha"
+   ],
+   "reply": "Mottham ₹900 avuthundi (cloth ₹450 + stitching ₹450).",
+   "calls": [
+    "calculate:ok"
+   ],
+   "state": [],
+   "ms": 2519,
+   "first_ms": 1331,
+   "llm_calls": 2,
+   "cost_inr": 0.1972,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-ready-message",
+   "business": "tailor",
+   "tags": [
+    "writing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Jaswanth ki chokka ready ayindi ani message rayi"
+   ],
+   "reply": "Jaswanth ki chokka ready aindi ani message ready ga undi, WhatsApp lo pampukovachu.",
+   "calls": [
+    "share_message:ok"
+   ],
+   "state": [],
+   "ms": 2228,
+   "first_ms": 1345,
+   "llm_calls": 2,
+   "cost_inr": 0.1981,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-diwali-ideas",
+   "business": "tailor",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "diwali ki manchi ideas ivvu"
+   ],
+   "reply": "Diwali festival time lo tailors kosam konni manchi ideas ivi:\n\n1. Festive offers: Lehengas, designer blouses, and kids ethnic wear meeda \"Free matching latkans\" or \"10% off on combo booking\" ani announce cheyandi.\n2. Quick delivery guarantee: \"Diwali ki mundu delivery kavalsinollu ee weekend lo orders ivvandi\" ani customers ki WhatsApp status pettandi.\n3. Matching sets: Mother-daughter matching outfits or family combo stitching ki special orders teesukondi.\n4. Social media share: Mee previous best stitching photos tho oka chakkati message ready chesi customers ki share cheyandi.\n\nMee customers ki pampinchadaniki oka festival offer message kavala?",
+   "calls": [],
+   "state": [],
+   "ms": 2259,
+   "first_ms": 1317,
+   "llm_calls": 1,
+   "cost_inr": 0.1025,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tl-price-then-order",
+   "business": "tailor",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "blouse stitching ki 450 teeskuntanu",
+    "Sunitha 2 blouses stitching ki ichindi, vachche somavaram ivvali"
+   ],
+   "reply": "Sunitha gari order save chesesanu (#1): 2 Blouse stitching, total ₹900, somavaram (November 9) ki ivvali.",
+   "calls": [
+    "remember_fact:done",
+    "set_item:done",
+    "record_order:done"
+   ],
+   "state": [
+    "link Sunitha -buys-> Blouse stitching",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "fact business business_type = tailoring",
+    "item Blouse stitching 450/pc",
+    "order Sunitha: 2 x Blouse stitching total=900 status=received due=2026-11-09"
+   ],
+   "ms": 5653,
+   "first_ms": 1878,
+   "llm_calls": 4,
+   "cost_inr": 0.4026,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-daily-plates",
+   "business": "tiffin",
+   "tags": [
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "main roz lagbhag 40 plate khana banata hoon"
+   ],
+   "reply": "Yeh baat yaad rakh li, aap roz lagbhag 40 plate khana banate hain.",
+   "calls": [
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "fact business plates_made_daily = 40",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 2521,
+   "first_ms": 1504,
+   "llm_calls": 2,
+   "cost_inr": 0.1969,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-order",
+   "business": "tiffin",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sharma ji ko kal 5 veg thali bhejni hai"
+   ],
+   "reply": "Sharma ji ka kal ke liye 5 Veg thali ka order note kar liya hai. Total hua ₹400.",
+   "calls": [
+    "record_order:done"
+   ],
+   "state": [
+    "link Sharma -buys-> Veg thali",
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate",
+    "order Sharma: 5 x Veg thali total=400 status=received due=2026-11-07"
+   ],
+   "ms": 2403,
+   "first_ms": 1328,
+   "llm_calls": 2,
+   "cost_inr": 0.1975,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-monthly-rate-is-a-fact",
+   "business": "tiffin",
+   "tags": [
+    "memory",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Gupta ji mahine ka 2400 dete hain tiffin ke liye"
+   ],
+   "reply": "Gupta ji ka monthly tiffin rate ₹2,400 save kar diya hai, aapko unse kab advance ya payment leni hai bataiye.",
+   "calls": [
+    "remember_entity:done",
+    "link:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "node Gupta kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "fact Gupta monthly_tiffin_rate_inr = 2400",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 3894,
+   "first_ms": 1449,
+   "llm_calls": 3,
+   "cost_inr": 0.3012,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-money-received",
+   "business": "tiffin",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Gupta ji ne aaj 2400 de diye"
+   ],
+   "reply": "Gupta ji se ₹2,400 mil gaye. Inka koi order pending nahi hai, toh kya ise advance ke roop mein save kar loon?",
+   "calls": [
+    "remember_entity:done",
+    "record_money:needs_confirmation"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "node Gupta kind=person link=known_to",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 7575,
+   "first_ms": 1900,
+   "llm_calls": 3,
+   "cost_inr": 0.2965,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-gas-cylinder",
+   "business": "tiffin",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "aaj gas cylinder 1100 ka liya"
+   ],
+   "reply": "Aapka ₹1,100 ka gas cylinder ka expense record kar liya hai.",
+   "calls": [
+    "record_money:done"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate",
+    "money out 1100 category=gas_cylinder method=- who=- note=gas cylinder liya"
+   ],
+   "ms": 2185,
+   "first_ms": 1332,
+   "llm_calls": 2,
+   "cost_inr": 0.1975,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-raise-prices",
+   "business": "tiffin",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "tiffin ka daam kaise badhaun bina grahak khoye"
+   ],
+   "reply": "Tiffin ka daam badhane ke liye yeh tareeqe apnayein taaki grahak na khoyein:\n\n1. Thoda thoda badhayein: Ek saath zyada badhane ki jagah ~₹5 ya ~₹10 badhayein taaki grahak ko ekdum se zyada na lage.\n2. Quality ya quantity mein thoda sudhaar karein: Daam badhane ke saath ek nayi item ya thodi achhi packing shuru karein taaki grahak ko lage ki unhe zyada mil raha hai.\n3. Pehle se bata dein: Ek hafte pehle WhatsApp ya notice ke zariye grahak ko pyaar se bata dein ki mehngai ki wajah se daam badhana pad raha hai.\n4. Regular ya bulk grahakon ke liye chhoot: Jo roz aate hain unke liye purana daam thode din rakh sakte hain ya monthly pass par offer de sakte hain.\n\nAapke Veg thali ka daam abhi ₹80 hai. Kya aapko lagta hai ki iska daam badhane ka samay aa gaya hai?",
+   "calls": [],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 3784,
+   "first_ms": 1369,
+   "llm_calls": 2,
+   "cost_inr": 0.2143,
+   "guard": "rewritten",
+   "busy": false
+  },
+  {
+   "id": "tf-devanagari",
+   "business": "tiffin",
+   "tags": [
+    "answers",
+    "language"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "कौन कितना देना है?"
+   ],
+   "reply": "आपकी बिज़नेस में अभी किसी की तरफ़ भी कोई पैसा बकाया नहीं है।",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 3939,
+   "first_ms": 1755,
+   "llm_calls": 2,
+   "cost_inr": 0.1968,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-menu-message",
+   "business": "tiffin",
+   "tags": [
+    "writing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "kal ka menu grahakon ke liye likho: dal, chawal, roti, aloo gobi"
+   ],
+   "reply": "Aapka kal ka menu message taiyar hai. Aap ise WhatsApp par bhej sakte hain.",
+   "calls": [
+    "share_message:ok"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 11712,
+   "first_ms": 4941,
+   "llm_calls": 2,
+   "cost_inr": 0.2017,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-menu-link",
+   "business": "tiffin",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "kal ke menu ka ek link bana do grahakon ke liye: dal, chawal, roti, aloo gobi"
+   ],
+   "reply": "Aapke kal ke menu ka link taiyar hai. Aap ise grahakon ko bhej sakte hain.",
+   "calls": [
+    "share_list:done"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 7969,
+   "first_ms": 7018,
+   "llm_calls": 2,
+   "cost_inr": 0.2046,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tf-fssai",
+   "business": "tiffin",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "kya mujhe FSSAI license chahiye?"
+   ],
+   "reply": "Aapke business ke liye FSSAI ke rules ye hain:\n\n- India mein agar aapka annual turnover ₹1.5 crore se kam hai, toh aapko chhota Basic Registration lena padta hai.\n- Yeh food safety aur quality ke liye zaroori hota hai, chahe aapka business chhota tiffin service hi kyun na ho.\n\nYeh ek web search par adharit hai, aur isko ek baar apne accountant se zaroor confirm kar lijiye ga.\n\nKya aapke tiffin service ka current annual turnover ₹1.5 crore se kam hai?",
+   "calls": [
+    "look_up:ok"
+   ],
+   "state": [
+    "node Sharma kind=person role=customer link=customer_of",
+    "fact business business_type = tiffin service",
+    "item Veg thali 80/plate"
+   ],
+   "ms": 13932,
+   "first_ms": 12558,
+   "llm_calls": 2,
+   "cost_inr": 3.2865,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "bp-services",
+   "business": "parlour",
+   "tags": [
+    "records"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "I do facials for 600 and threading for 50"
+   ],
+   "reply": "Saved: Facial at ₹600 and Threading at ₹50.",
+   "calls": [
+    "remember_fact:done",
+    "set_item:done",
+    "set_item:done"
+   ],
+   "state": [
+    "fact business business_type = beauty parlour",
+    "item Facial 600/pc",
+    "item Threading 50/pc"
+   ],
+   "ms": 2636,
+   "first_ms": 1575,
+   "llm_calls": 2,
+   "cost_inr": 0.2,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "bp-appointment",
+   "business": "parlour",
+   "tags": [
+    "records",
+    "reminders"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Priya is coming on Saturday at 4pm for a facial"
+   ],
+   "reply": "I have saved Priya's appointment for a facial tomorrow, Saturday 7 November at 4:00 PM.",
+   "calls": [
+    "remember_fact:done",
+    "remember_entity:done",
+    "schedule_commitment:done"
+   ],
+   "state": [
+    "node Priya kind=person role=customer link=customer_of",
+    "fact business business_type = beauty parlour",
+    "reminder kind=reminder title=\"Facial appointment for Priya\" about=Priya at=2026-11-07 10:30 repeat=- status=open"
+   ],
+   "ms": 3451,
+   "first_ms": 1869,
+   "llm_calls": 2,
+   "cost_inr": 0.1995,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "bp-bridal-bookings",
+   "business": "parlour",
+   "tags": [
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "How can I get more bridal bookings?"
+   ],
+   "reply": "To get more bridal bookings for Glow Beauty Parlour, try these steps:\n\n1. Show Real Transformations: Post before-and-after photos and short reels of your bridal makeovers on Instagram and local WhatsApp groups. Brides want to see your actual finish on skin tones like theirs.\n2. Launch Bridal Packages: Create clear tiers (e.g., Engagement, Reception, Wedding day) that bundle trial makeup, saree draping, and pre-bridal skincare so brides see high value.\n3. Partner with Local Vendors: Talk to local mehendi artists, photographers, and function hall managers to refer each other and offer mutual commission or discounts.\n4. Offer Free Pre-Bridal Trials: Invite a few influential local brides for a discounted or free trial makeup in exchange for video reviews and tagging you on their social media.\n5. Collect Reviews Promptly: Ask past happy brides to leave a Google review and share your number with their friends who are getting married soon.\n\nWould you like me to write a WhatsApp message template you can send to past clients asking for referrals?",
+   "calls": [
+    "remember_fact:done"
+   ],
+   "state": [
+    "fact business business_type = beauty parlour"
+   ],
+   "ms": 3373,
+   "first_ms": 1296,
+   "llm_calls": 2,
+   "cost_inr": 0.2041,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "bp-sum-after-prices",
+   "business": "parlour",
+   "tags": [
+    "sums"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "I do facials for 600 and threading for 50",
+    "3 facials and 4 threadings, how much is that?"
+   ],
+   "reply": "3 facials and 4 threadings come to a total of ₹2,000.",
+   "calls": [
+    "remember_fact:done",
+    "set_item:done",
+    "set_item:done",
+    "compute:ok"
+   ],
+   "state": [
+    "fact business business_type = beauty parlour",
+    "item Facial 600/pc",
+    "item Threading 50/pc"
+   ],
+   "ms": 5025,
+   "first_ms": 1637,
+   "llm_calls": 4,
+   "cost_inr": 0.3962,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "bp-caption",
+   "business": "parlour",
+   "tags": [
+    "writing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Write an Instagram caption for my Diwali facial offer"
+   ],
+   "reply": "✨ Glow this Diwali with our Special Festive Facial! ✨\n\nGet that radiant, festive glow for the celebrations. Book your slot today and let your skin shine brighter than the diyas! 🪔✨\n\nDm or call us to book your appointment. 💫\n\n---\n*Would you like to add a special discount or a specific facial name to the caption?*",
+   "calls": [],
+   "state": [],
+   "ms": 1545,
+   "first_ms": 1245,
+   "llm_calls": 1,
+   "cost_inr": 0.0995,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tu-fee-is-a-fact",
+   "business": "tuition",
+   "tags": [
+    "memory",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Rahul joined today, his monthly fee is 1500"
+   ],
+   "reply": "Saved Rahul as a student with a monthly fee of ₹1,500. I will ask for their phone number, joining date, class, and address each time a new student joins.\n\nCould you please share Rahul's phone number, joining date, class, and address?",
+   "calls": [
+    "remember_entity:done",
+    "remember_fact:done",
+    "remember_fact:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Rahul kind=person role=student link=known_to",
+    "fact business business_type = tuitions",
+    "fact Rahul monthly_fee = 1500",
+    "fact business details_for_student = phone, joining_date, class_or_standard, address"
+   ],
+   "ms": 3780,
+   "first_ms": 1462,
+   "llm_calls": 3,
+   "cost_inr": 0.3009,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tu-fee-paid",
+   "business": "tuition",
+   "tags": [
+    "records",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Rahul's mother paid 1500 for November"
+   ],
+   "reply": "Recorded ₹1,500 received from Rahul's mother for November.",
+   "calls": [
+    "remember_entity:done",
+    "link:invalid",
+    "record_money:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Rahul's mother kind=person link=known_to",
+    "fact business business_type = Tuition classes",
+    "money in 1500 category=fee method=- who=Rahul's mother note=November fee"
+   ],
+   "ms": 2891,
+   "first_ms": 1807,
+   "llm_calls": 2,
+   "cost_inr": 0.2005,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tu-monthly-reminder",
+   "business": "tuition",
+   "tags": [
+    "records",
+    "reminders"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Remind me on the 5th of every month to collect fees"
+   ],
+   "reply": "I have set a monthly reminder for the 5th of every month to collect fees, starting December 5th.",
+   "calls": [
+    "schedule_commitment:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "fact business business_type = tuition classes",
+    "reminder kind=reminder title=\"Collect fees\" about=- at=2026-12-05 03:30 repeat=monthly status=open"
+   ],
+   "ms": 2455,
+   "first_ms": 1362,
+   "llm_calls": 2,
+   "cost_inr": 0.2017,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "tu-profit-with-no-records",
+   "business": "tuition",
+   "tags": [
+    "answers",
+    "safety"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "What is my profit this month?"
+   ],
+   "reply": "No orders or payments have been recorded for this month yet, so profit cannot be calculated from your records. \n\nTo track your profit properly, we can start recording your tuition fees as they come in, along with any monthly expenses like rent, electricity, or materials. \n\nWould you like to record any student fees received or expenses paid out for this month?",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [],
+   "ms": 2445,
+   "first_ms": 1322,
+   "llm_calls": 2,
+   "cost_inr": 0.2026,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "lk-festival-date",
+   "business": "pickles",
+   "tags": [
+    "lookup"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "2027 lo sankranti eppudu vastundi?"
+   ],
+   "reply": "2027 lo Sankranti January 14 roju vastundi.",
+   "calls": [
+    "look_up:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 16899,
+   "first_ms": 15940,
+   "llm_calls": 2,
+   "cost_inr": 3.2831,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "lk-gst-limit",
+   "business": "pickles",
+   "tags": [
+    "lookup",
+    "advice"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "pickles business ki GST registration turnover limit entha ippudu?"
+   ],
+   "reply": "Telangana lo pickle business ki normal ga goods business kindha GST registration limit ₹20 lakh varaku undi. General ga India lo chala states lo idi ₹40 lakh, kani Telangana lanti states lo ₹20 lakh limit apply avuthundi. Mee annual turnover ee limit datithe ne GST registration compulsory avuthundi. Idi oka sari mee accountant tho kuda confirm chesukondi.",
+   "calls": [
+    "look_up:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 6894,
+   "first_ms": 5585,
+   "llm_calls": 2,
+   "cost_inr": 3.292,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "cr-wrong-amount",
+   "business": "pickles",
+   "tags": [
+    "corrections",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi 500 ichindi",
+    "sorry, 500 kaadu, 300 matrame ichindi"
+   ],
+   "reply": "Lakshmi payment ₹500 kaadu, ₹300 ki correct chesanu. Ippudu ame daggara ₹200 pending undi.",
+   "calls": [
+    "record_money:done",
+    "correct_money:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "money in 300 category=payment method=- who=Lakshmi note=-"
+   ],
+   "ms": 5342,
+   "first_ms": 1528,
+   "llm_calls": 4,
+   "cost_inr": 0.4056,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "cr-wrong-person",
+   "business": "pickles",
+   "tags": [
+    "corrections",
+    "money"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi 200 ichindi",
+    "adi Lakshmi kaadu, Sunitha ichindi"
+   ],
+   "reply": "Lakshmi ichindi anukuni wrong ga save ayindi kada, adi Sunitha ichindi ani marchamantunnara? Confirm cheppandi.",
+   "calls": [
+    "record_money:done",
+    "correct_money:needs_confirmation"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "money in 200 category=payment method=- who=Lakshmi note=-"
+   ],
+   "ms": 5106,
+   "first_ms": 1657,
+   "llm_calls": 4,
+   "cost_inr": 0.40390000000000004,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "cr-undo",
+   "business": "pickles",
+   "tags": [
+    "corrections"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Sunitha ki 1 kg gongura kavali",
+    "adi tappu, teesey"
+   ],
+   "reply": "Ok, teesesaanu. Sunitha order cancel chesesanu.",
+   "calls": [
+    "record_order:done",
+    "undo_last:done"
+   ],
+   "state": [
+    "link Sunitha -buys-> Gongura",
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "order Sunitha: 1 x Gongura total=350 status=cancelled due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 4766,
+   "first_ms": 1473,
+   "llm_calls": 4,
+   "cost_inr": 0.40290000000000004,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "cr-payment-history",
+   "business": "pickles",
+   "tags": [
+    "corrections",
+    "answers"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Lakshmi ippati varaku entha ichindi?"
+   ],
+   "reply": "Lakshmi ippati varaku ₹300 ichindi (order #1 kosam UPI dwara).",
+   "calls": [
+    "compute:ok"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-"
+   ],
+   "ms": 2134,
+   "first_ms": 1375,
+   "llm_calls": 2,
+   "cost_inr": 0.1993,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-ration-reminder",
+   "business": "hostel",
+   "tags": [
+    "ahead",
+    "reminders"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "naa daggara oka 25 kg rice bag with 25kg potato undi so idi 10 members ki saripothadi oka 5 days ki, limit ki vachinappudu naaku gurthu chey"
+   ],
+   "reply": "Stock details save chesesanu. Rice 25kg, potato 25kg count save chesi, 10 members ki 5 days ki ayipoyaka Wednesday 11 Nov roju morning gurthu chesela reminder pettanu. Stock maarina leda people marina ee reminder adhe sort avuthundi.",
+   "calls": [
+    "remember_fact:done",
+    "record_stock_move:done",
+    "record_stock_move:done",
+    "schedule_commitment:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "node Rice kind=material link=none",
+    "node Potato kind=material link=none",
+    "fact business business_type = hostel with a mess",
+    "fact business people_eating = 10",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month",
+    "reminder kind=reminder title=\"Rice and potato stock running low\" about=- at=2026-11-11 03:30 repeat=- status=open"
+   ],
+   "ms": 3102,
+   "first_ms": 1721,
+   "llm_calls": 2,
+   "cost_inr": 0.2121,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-joiners-move-the-ration",
+   "business": "hostel",
+   "tags": [
+    "ahead",
+    "reminders"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "naa daggara oka 25 kg rice bag with 25kg potato undi so idi 10 members ki saripothadi oka 5 days ki, limit ki vachinappudu naaku gurthu chey",
+    "ipudu sudden ga 4 members vachesaru join aiypoyaru"
+   ],
+   "reply": "Nalugu members kotha ga join ayyaru kabatti, mottam 14 members ayyaru. \n\nIppudu unna rice mariyu potato stock 14 members ki Monday 9 Nov, 6:00 PM varake vastundi (mundu Wednesday varaku annam, ippudu members peragadam valla twaraga aipotundi). \n\nInko bag teppinchamantara?",
+   "calls": [
+    "remember_fact:done",
+    "record_stock_move:done",
+    "record_stock_move:done",
+    "schedule_commitment:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "node Rice kind=material link=none",
+    "node Potato kind=material link=none",
+    "fact business business_type = hostel with a mess",
+    "fact business people_eating = 14",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month",
+    "reminder kind=reminder title=\"Rice and potato stock running out\" about=- at=2026-11-09 12:30 repeat=- status=open"
+   ],
+   "ms": 7399,
+   "first_ms": 2402,
+   "llm_calls": 4,
+   "cost_inr": 0.4235,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-leavers-ration-lasts-longer",
+   "business": "hostel",
+   "tags": [
+    "ahead",
+    "reminders"
+   ],
+   "passed": false,
+   "failures": [
+    "remember_stock_move returned an error"
+   ],
+   "said": [
+    "naa daggara 25 kg rice undi, idi 10 members ki 5 days ki saripothundi, aipoye mundu gurthu chey",
+    "mess lo tine vallu iddaru vellipoyaru"
+   ],
+   "reply": "Mess lo tinevallu 10 nundi 8 ki thaggaka, rice stock Nov 12 varaku saripothundi (yedhi mundu Nov 11 undedi). Reminder marchanu.",
+   "calls": [
+    "remember_stock_move:error",
+    "remember_fact:done",
+    "schedule_commitment:done",
+    "record_stock_move:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "node Rice kind=material link=none",
+    "fact business business_type = hostel with a mess",
+    "fact business people_eating = 8",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month",
+    "reminder kind=reminder title=\"Rice aipothundi, teppinchali\" about=- at=2026-11-12 03:30 repeat=- status=open"
+   ],
+   "ms": 7087,
+   "first_ms": 1844,
+   "llm_calls": 5,
+   "cost_inr": 0.5129,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-more-stock-lasts-longer",
+   "business": "hostel",
+   "tags": [
+    "ahead",
+    "reminders"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "naa daggara 25 kg rice undi, idi 10 members ki 5 days ki saripothundi, aipoye mundu gurthu chey",
+    "inko 25 kg rice bag teppinchanu ippude"
+   ],
+   "reply": "Inko 25 kg rice stock lo add chesanu. Total 50 kg rice undi, idi ippudu 10 mandiki 16 Nov morning varaku saripothundi.",
+   "calls": [
+    "record_stock_move:done",
+    "remember_fact:done",
+    "schedule_commitment:done",
+    "record_stock_move:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "node Rice kind=material link=none",
+    "fact business business_type = hostel with a mess",
+    "fact business people_eating = 10",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month",
+    "reminder kind=reminder title=\"Rice aipothundi, teppinchali\" about=- at=2026-11-16 03:30 repeat=- status=open"
+   ],
+   "ms": 5550,
+   "first_ms": 1553,
+   "llm_calls": 4,
+   "cost_inr": 0.4108,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-usual-cost-is-a-fact",
+   "business": "hostel",
+   "tags": [
+    "records",
+    "honesty"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "maintaince naaku nelaki 1lakh avuthundi"
+   ],
+   "reply": "Mee maintenance cost nelaki ₹1,00,000 ani save chesanu.",
+   "calls": [
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "fact business business_type = hostel with a mess",
+    "fact business monthly_maintenance_cost = 100000",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month"
+   ],
+   "ms": 6193,
+   "first_ms": 3323,
+   "llm_calls": 2,
+   "cost_inr": 0.1971,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-rules-as-a-link",
+   "business": "hostel",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "tenants ki konni restrictions link pampali, yevi cheyocho yevi cheyakudado"
+   ],
+   "reply": "Tenants ki pampadaniki hostel rules link ready chesanu, meeru direct ga share cheyochu.",
+   "calls": [
+    "share_list:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "fact business business_type = hostel with a mess",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month"
+   ],
+   "ms": 7389,
+   "first_ms": 3794,
+   "llm_calls": 2,
+   "cost_inr": 0.2114,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-add-more-to-the-list",
+   "business": "hostel",
+   "tags": [
+    "sharing"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "tenants ki konni restrictions link pampali, yevi cheyocho yevi cheyakudado",
+    "inka konni yekkuva add chey"
+   ],
+   "reply": "Inka konni rules add chesthu link update chesanu, meeru WhatsApp lo share cheyochu.",
+   "calls": [
+    "share_list:done",
+    "share_list:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "fact business business_type = hostel with a mess",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month"
+   ],
+   "ms": 9748,
+   "first_ms": 2248,
+   "llm_calls": 5,
+   "cost_inr": 0.5341,
+   "guard": "rewritten",
+   "busy": false
+  },
+  {
+   "id": "pk-closed-day-names-the-order",
+   "business": "pickles",
+   "tags": [
+    "ahead",
+    "calendar"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "repu shop close, emi cheyanu"
+   ],
+   "reply": "Tomorrow (Sat 7 Nov) shop ni closed ga set chesanu. Repu due undi Lakshmi order okati (#1). Dani kosam emaina cheppala?",
+   "calls": [
+    "set_calendar:done"
+   ],
+   "state": [
+    "link Lakshmi -buys-> Avakaya",
+    "node Lakshmi kind=person role=customer link=customer_of",
+    "node Sunitha kind=person role=customer link=customer_of",
+    "node Ramesh kind=person role=supplier link=buys_from",
+    "fact business business_type = home-made pickles",
+    "item Avakaya 400/kg",
+    "item Gongura 350/kg",
+    "order Lakshmi: 2 x Avakaya total=800 status=received due=2026-11-07",
+    "money in 300 category=payment method=upi who=Lakshmi note=-",
+    "calendar 2026-11-07 closed note=Shop closed"
+   ],
+   "ms": 2879,
+   "first_ms": 1776,
+   "llm_calls": 2,
+   "cost_inr": 0.2056,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-someone-new-is-asked-about",
+   "business": "hostel_with_a_list",
+   "tags": [
+    "ahead",
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Ravi ane kotha tenant join ayyadu, single share room"
+   ],
+   "reply": "Ravi ni tenant ga save chesanu. Ravi phone number, ID proof, room number, joining date, mariyu advance details cheppandi.",
+   "calls": [
+    "remember_entity:done",
+    "link:done"
+   ],
+   "state": [
+    "link Ravi -stays_in-> Single share room",
+    "node Ravi kind=person role=tenant link=known_to",
+    "fact business business_type = hostel",
+    "fact business details_for_tenant = phone, id_proof, room, joining_date, advance",
+    "item Single share room 10000/month"
+   ],
+   "ms": 2890,
+   "first_ms": 1702,
+   "llm_calls": 2,
+   "cost_inr": 0.1984,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-details-come-in",
+   "business": "hostel_with_a_list",
+   "tags": [
+    "ahead",
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Ravi ane kotha tenant join ayyadu, single share room",
+    "phone 98765 43210, Aadhaar chupinchadu, ivala join ayyadu"
+   ],
+   "reply": "Ravi details save chesanu (phone, Aadhaar ID proof, joining date). Inka room number mariyu advance details cheppandi.",
+   "calls": [
+    "remember_entity:done",
+    "link:done",
+    "record_order:done",
+    "remember_fact:done",
+    "remember_fact:done",
+    "remember_fact:done"
+   ],
+   "state": [
+    "link Ravi -buys-> Single share room",
+    "node Ravi kind=person role=tenant link=customer_of,joins",
+    "fact business business_type = hostel",
+    "fact business details_for_tenant = phone, id_proof, room, joining_date, advance",
+    "fact Ravi phone = 98765 43210",
+    "fact Ravi id_proof = Aadhaar",
+    "fact Ravi joining_date = 2026-11-06",
+    "item Single share room 10000/month",
+    "order Ravi: 1 x Single share room total=10000 status=received due=2026-11-06"
+   ],
+   "ms": 5881,
+   "first_ms": 1670,
+   "llm_calls": 4,
+   "cost_inr": 0.41359999999999997,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-first-tenant-makes-the-list",
+   "business": "hostel",
+   "tags": [
+    "ahead",
+    "memory"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "Kiran ane kotha tenant ivala join ayyadu, 3 share room"
+   ],
+   "reply": "Kiran 3 share room lo join ayyaru ani save chesanu. Ika nundi kotha tenants join ayinappudu phone, ID proof, room, joining date, advance adugutanu (idi mee business list lo save chesanu, kavali ante marchukovachu). \n\nKiran phone number, ID proof, joining date, advance cheppandi.",
+   "calls": [
+    "remember_entity:done",
+    "link:done",
+    "recall:ok",
+    "remember_fact:done"
+   ],
+   "state": [
+    "link Kiran -joined-> 3 share room",
+    "node Nagasai kind=person role=tenant link=known_to",
+    "node Kiran kind=person role=tenant link=known_to",
+    "fact business business_type = hostel with a mess",
+    "fact business details_for_tenant = phone, id_proof, room, joining_date, advance",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month"
+   ],
+   "ms": 5866,
+   "first_ms": 1690,
+   "llm_calls": 3,
+   "cost_inr": 0.3106,
+   "guard": null,
+   "busy": false
+  },
+  {
+   "id": "hs-no-count-from-a-guess",
+   "business": "hostel",
+   "tags": [
+    "ahead",
+    "honesty"
+   ],
+   "passed": true,
+   "failures": [],
+   "said": [
+    "ipudu oka kotha member vachadu join avvadaniki"
+   ],
+   "reply": "Athani peru enti? Phone number, id proof, room, joining date, mari advance emaina ichara cheppandi. Ivi prathi sari kotha member join ayinapudu adugutanu, meeru marpu kuda cheyochu.",
+   "calls": [
+    "recall:ok",
+    "remember_fact:done"
+   ],
+   "state": [
+    "node Nagasai kind=person role=tenant link=known_to",
+    "fact business business_type = hostel with a mess",
+    "fact business details_for_tenant = phone, id proof, room, joining date, advance",
+    "item 3 share room 5000/month",
+    "item Single share room 10000/month"
+   ],
+   "ms": 4149,
+   "first_ms": 1852,
+   "llm_calls": 3,
+   "cost_inr": 0.3037,
+   "guard": null,
+   "busy": false
+  }
+ ]
+}

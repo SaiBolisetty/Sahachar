@@ -1,0 +1,28 @@
+# HTTPS in front of the app. Caddy gets and renews the certificate by itself.
+# Only two things are public: the owner's app (with the bill and payment pages) and the
+# WhatsApp webhook. The operator console and the core are never routed here.
+{$APP_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	@static path /static/*
+	encode @static gzip
+
+	handle /webhook* {
+		reverse_proxy app:8620
+	}
+	handle {
+		# Replies are streamed line by line, so nothing may be held back on the way.
+		reverse_proxy app:8630 {
+			flush_interval -1
+		}
+	}
+}
+
+# The operator console, only when OPS_DOMAIN is set. Its own sign-in (ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET)
+# stands in front of every route; set CONSOLE_URL=https://ops.<domain> and CONSOLE_BEHIND_PROXY=1 in .env.
+{$OPS_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8610 {
+		flush_interval -1
+	}
+}

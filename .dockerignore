@@ -1,0 +1,11 @@
+.venv
+.env
+.env.*
+!.env.example
+.local
+.pytest_cache
+**/__pycache__
+*.log
+tests
+docs
+deploy
