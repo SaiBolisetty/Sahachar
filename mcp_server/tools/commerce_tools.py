@@ -11,6 +11,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from ..learning import is_kin_word
+from ..lexicon import translations
 from ..memory import details_note, ensure_edge, link_to_business, queue_embed
 from ..policy import Plan, applier, planner, submit
 from ..refs import NOT_A_PARTY, check_choice, match_entities, pick_entity, pick_order
@@ -45,6 +47,11 @@ def money(value: Any) -> Decimal:
 
 async def create_node(sc: SellerCtx, kind: str, name: str, attributes: dict[str, Any] | None = None,
                       phone: str | None = None, aliases: list[str] | None = None) -> str:
+    # "Amma", "bhaiya ji", "akka" name a relation, not a person. One is never created by that word:
+    # the owner is asked who it is, and the word can then be remembered as meaning them.
+    if kind not in ("item", "material", "batch", "place", "business") and is_kin_word(name):
+        raise ToolProblem("invalid", f"'{name.strip()}' is a relation word, not a name. Ask the owner who that is, save "
+                          f"them by their name, and then remember that '{name.strip()}' means them (remember_vocabulary).")
     entity_id = str(await sc.conn.fetchval(
         "insert into entities (seller_id, kind, name, aliases, phone, attributes, created_by_event_id)"
         " values ($1, $2, $3, $4, $5, $6, $7) returning id",
@@ -92,6 +99,14 @@ class SetItemArgs(BaseModel):
     image: str | None = Field(None, description=(
         "A picture for it on the price list: 'photo' for the photo the owner sent with this message, "
         "or 'none' to take the picture off."))
+    hsn: str | None = Field(None, max_length=8, description="For GST invoices: the product's HSN or SAC code.")
+    gst_rate: float | None = Field(None, description="For GST invoices: this product's GST rate in percent "
+                                                     "(0, 0.25, 3, 5, 12, 18 or 28). Prices include it.")
+    daily_capacity: float | None = Field(None, ge=0, description=(
+        "How much of this product can be made or sold in a day, in its unit ('I can make 10 kg of Avakaya a day'). "
+        "The shop page dates an order for the first day with room. 0 removes the limit."))
+    lead_days: int | None = Field(None, ge=0, le=30, description=(
+        "Days of notice this product needs ('Avakaya takes two days'). The shop page dates an order for it that far ahead. 0 removes it."))
     confidence: float = conf()
 
 
@@ -133,6 +148,23 @@ async def plan_set_item(sc: SellerCtx, a: SetItemArgs) -> Plan:
             raise ToolProblem("not_found", "That photo is not stored here.")
         image = str(found)
 
+    attributes: dict[str, Any] = {}
+    if a.hsn is not None:
+        code = "".join(ch for ch in a.hsn if ch.isalnum())
+        if not (4 <= len(code) <= 8):
+            raise ToolProblem("invalid", "An HSN or SAC code is 4 to 8 digits.")
+        attributes["hsn"] = code
+    if a.gst_rate is not None:
+        from ..gst import rate_of
+        rate = rate_of(a.gst_rate)
+        if rate is None:
+            raise ToolProblem("invalid", "GST rates are 0, 0.25, 3, 5, 12, 18 or 28 percent.")
+        attributes["gst_rate"] = str(rate)
+    if a.daily_capacity is not None:
+        attributes["daily_capacity"] = str(money(a.daily_capacity)) if a.daily_capacity > 0 else None
+    if a.lead_days is not None:
+        attributes["lead_days"] = a.lead_days if a.lead_days > 0 else None
+
     if target:
         parts = []
         if fold(target["name"]) != fold(name):
@@ -145,6 +177,16 @@ async def plan_set_item(sc: SellerCtx, a: SetItemArgs) -> Plan:
             parts.append("also called " + ", ".join(a.aliases))
         if image:
             parts.append("take the picture off" if image == "none" else "picture for the price list")
+        if attributes:
+            said = []
+            for k, v in attributes.items():
+                if k == "daily_capacity":
+                    said.append(f"up to {qty_str(v)} {target['unit'] if target else a.unit} a day" if v else "no daily limit")
+                elif k == "lead_days":
+                    said.append(f"{v} day{'s' if v != 1 else ''}' notice" if v else "no notice needed")
+                else:
+                    said.append(f"{k.upper() if k == 'hsn' else 'GST'} {v}{'%' if k == 'gst_rate' else ''}")
+            parts.append(", ".join(said))
         summary = f"Update product {target['name']}: " + ("; ".join(parts) if parts else "no change")
     else:
         summary = f"Add product {name} at {inr(price)} per {a.unit}"
@@ -158,15 +200,30 @@ async def plan_set_item(sc: SellerCtx, a: SetItemArgs) -> Plan:
         "name": name, "unit": norm_key(a.unit) or "pc", "aliases": [x.strip() for x in a.aliases if x.strip()],
         "price": str(price) if price is not None else None,
         "old_price": str(old_price) if old_price is not None else None, "active": a.active,
-        "image": image,
+        "image": image, "attributes": attributes,
     }, reasons, on_record=[old_price] if old_price is not None else [])
 
 
 @applier("set_item")
 async def apply_set_item(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]:
     created = d["entity_id"] is None
+    also_called: list[str] = []
     if created:
-        entity_id = await create_node(sc, "item", d["name"], aliases=d["aliases"])
+        # The same thing in the owner's other languages, so "lemon pickle" and "nimbu ka achar"
+        # find a product saved as "Nimmakaya pickle 500g". A word that is already the name of
+        # another node is left out, so no product is shadowed by a synonym.
+        aliases = list(d["aliases"])
+        have = {fold(d["name"])} | {fold(a) for a in aliases}
+        taken = {fold(e["name"]) for e in await sc.directory()}
+        for word in translations(d["name"]):
+            if fold(word) in have or fold(word) in taken:
+                continue
+            aliases.append(word)
+            also_called.append(word)
+            have.add(fold(word))
+            if len(also_called) >= 6:
+                break
+        entity_id = await create_node(sc, "item", d["name"], aliases=aliases)
         item_id = str(await sc.conn.fetchval(
             "insert into items (seller_id, entity_id, name, unit, active) values ($1, $2, $3, $4, $5) returning id",
             sc.seller_id, entity_id, d["name"], d["unit"], d["active"] if d["active"] is not None else True))
@@ -183,6 +240,10 @@ async def apply_set_item(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]:
             "update items set name = $2, active = coalesce($3, active) where id = $1", item_id, d["name"], d["active"])
         sc.touch(entity_id)
         await sc.directory(refresh=True)
+    if d.get("attributes"):
+        keep = {k: v for k, v in d["attributes"].items() if v is not None}
+        drop = [k for k, v in d["attributes"].items() if v is None]
+        await sc.conn.execute("update items set attributes = (attributes || $2::jsonb) - $3::text[] where id = $1", item_id, keep, drop)
     price_changed = False
     if d["price"] is not None and d["price"] != d["old_price"]:
         await sc.conn.execute(
@@ -203,7 +264,8 @@ async def apply_set_item(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]:
     queue_embed(sc, [entity_id])
     return {"product": {"id": sid(entity_id), "name": d["name"], "unit": d["unit"],
                         "price_inr": d["price"] or d["old_price"],
-                        **({"has_picture": has_image} if has_image is not None else {})},
+                        **({"has_picture": has_image} if has_image is not None else {}),
+                        **({"also_called": also_called} if also_called else {})},
             "created": created, "price_changed": price_changed}
 
 
@@ -422,8 +484,9 @@ async def apply_record_order(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]
     due = datetime.fromisoformat(d["due_at"]) if d["due_at"] else None
     order = await sc.conn.fetchrow(
         "insert into orders (seller_id, customer_entity_id, due_at, notes, discount_inr, delivery_inr,"
-        " source_event_id) values ($1, $2, $3, $4, $5, $6, $7) returning id, order_no",
-        sc.seller_id, customer_id, due, d["notes"], D(d["discount"]), D(d["delivery"]), sc.call_event_id)
+        " source_event_id, attributes) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id, order_no",
+        sc.seller_id, customer_id, due, d["notes"], D(d["discount"]), D(d["delivery"]), sc.call_event_id,
+        d.get("attributes") or {})
     for line in d["lines"]:
         await sc.conn.execute(
             "insert into order_lines (seller_id, order_id, item_id, description, qty, unit, unit_price_inr)"
@@ -445,7 +508,31 @@ async def apply_record_order(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]
         out["order"]["advance_used_inr"], out["order"]["balance_inr"] = used, total - used
         out["notes"] = [f"{inr(used)} that {d['customer_name']} had paid in advance is set against this order, "
                         f"so {inr(total - used)} is left to collect."]
+    # The order will eat into stock. Reminders that rest on that stock move now, not when the
+    # owner remembers to record the stock going out.
+    moved = await commit_materials(sc, order["id"], order["order_no"])
+    if moved:
+        out["moved"] = moved
     return out
+
+
+async def commit_materials(sc: SellerCtx, order_id: Any, order_no: int) -> list[dict[str, Any]]:
+    """What this order's lines need by their recipes, taken out of the time the stock-based
+    reminders had left. Returns the reminders that moved."""
+    from . import time_tools                # imported here: time_tools itself imports this module
+    needs = await sc.conn.fetch(
+        "select rl.material_entity_id, e.name, rl.unit, sum(rl.qty / r.yield_qty * ol.qty) as needed from order_lines ol"
+        " join recipes r on r.item_id = ol.item_id and r.effective_to is null join recipe_lines rl on rl.recipe_id = r.id"
+        " join entities e on e.id = rl.material_entity_id where ol.order_id = $1 group by 1, 2, 3", order_id)
+    moves: list[dict[str, Any]] = []
+    for n in needs:
+        needed = D(n["needed"])
+        if needed <= 0:
+            continue
+        moves += await time_tools.plan_rework_stock(
+            sc, str(n["material_entity_id"]), n["name"], n["unit"], added=-needed,
+            why=f"order #{order_no} needs {qty_str(needed)} {n['unit']} of {n['name']}")
+    return await time_tools.apply_rework(sc, moves) if moves else []
 
 
 async def use_advances(sc: SellerCtx, customer_id: Any, order_id: Any, total: Decimal) -> Decimal:
@@ -645,8 +732,16 @@ async def apply_update_order(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]
         raise ToolProblem("error", f"Total check failed: planned {d['expected_total']}, database computed {row['total_inr']}.")
     if d["customer_id"]:
         sc.touch(d["customer_id"])
-    return {"order": {"number": f"#{d['order_no']}", "status": row["status"], "total_inr": row["total_inr"],
-                      "balance_inr": row["balance_inr"]}}
+    out: dict[str, Any] = {"order": {"number": f"#{d['order_no']}", "status": row["status"], "total_inr": row["total_inr"],
+                                     "balance_inr": row["balance_inr"]}}
+    if d["status"]:
+        # An order from the shop page: the customer is told where it stands, by the owner, with one tap.
+        from .page_tools import page_order_share
+        share = await page_order_share(sc, d["order_id"], d["status"])
+        if share:
+            out["share"] = share
+            out["says"] = f"A WhatsApp message for {share['to'] or 'the customer'} is ready: order {share['order']} {share['status'].replace('_', ' ')}."
+    return out
 
 
 @tool(

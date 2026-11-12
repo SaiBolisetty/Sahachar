@@ -26,7 +26,8 @@ FILE_LIFE = 400 * 24 * 3600      # a picture link works at least as long as the 
 
 def file_path(sc: SellerCtx, file_id: Any) -> str:
     """The signed, same-origin path a page uses to show a stored picture."""
-    return "/f/" + sign({"k": "file", "s": str(sc.seller_id), "f": str(file_id)}, sc.app.settings.share_secret, life=FILE_LIFE)
+    return "/f/" + sign({"k": "file", "s": str(sc.seller_id), "f": str(file_id)}, sc.app.settings.share_secret,
+                    life=FILE_LIFE, step=24 * 3600)      # the same link all day, so browsers can keep the picture
 
 
 class FilePutArgs(BaseModel):
@@ -66,10 +67,11 @@ class FileGetArgs(BaseModel):
 @tool("file_get", model=FileGetArgs, scope="ops", kind="read", log=False,
       description="Channel use: a stored photo's bytes, for the page opened from its signed link.")
 async def file_get(sc: SellerCtx, a: FileGetArgs) -> dict[str, Any]:
-    row = await sc.conn.fetchrow("select mime, bytes from files where id = $1", a.file_id)
+    row = await sc.conn.fetchrow(
+        "select mime, bytes, name from files where id = $1 and (expires_at is null or expires_at > now())", a.file_id)
     if row is None:
         return {"status": "gone"}
-    return {"status": "ok", "mime": row["mime"], "data_b64": base64.b64encode(row["bytes"]).decode()}
+    return {"status": "ok", "mime": row["mime"], "name": row["name"], "data_b64": base64.b64encode(row["bytes"]).decode()}
 
 
 async def forget_if_unused(sc: SellerCtx, file_id: Any) -> None:

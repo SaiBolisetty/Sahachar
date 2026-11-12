@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from ..learning import learn_from_confirmation, learn_from_rejection
 from ..policy import APPLIERS, PLANNERS
 from ..registry import SellerCtx, ToolProblem, tool
 from ..util import clean_id, jsonable, looks_like_id, sid
@@ -71,7 +72,12 @@ async def confirm(sc: SellerCtx, a: ConfirmArgs) -> dict[str, Any]:
 
     if a.answer == "no":
         await close("declined", None)
-        return {"status": "done", "summary": "Dropped. Nothing was saved.", "declined": stored.get("summary")}
+        out = {"status": "done", "summary": "Dropped. Nothing was saved.", "declined": stored.get("summary")}
+        # A no about a guessed name is remembered against that guess (acted on after a second no).
+        noted = await learn_from_rejection(sc, tool_name, proposal["args"], stored["plan"])
+        if noted:
+            out["noted"] = noted
+        return out
 
     if a.answer == "edit":
         if not a.edits:
@@ -84,13 +90,18 @@ async def confirm(sc: SellerCtx, a: ConfirmArgs) -> dict[str, Any]:
         plan = await plan_fn(sc, args)
         result = await APPLIERS[tool_name](sc, plan.data)
         await close("edited", result)
-        return {"status": "done", "summary": plan.summary, **result}
+        # The owner's correction teaches: what they said first is a spelling of what they meant.
+        learned = await learn_from_confirmation(sc, tool_name, proposal["args"], plan.data, a.edits)
+        return {"status": "done", "summary": plan.summary, **result, **({"learned": learned} if learned else {})}
 
     result = await APPLIERS[tool_name](sc, stored["plan"])
     await close("approved", result)
     out = {"status": "done", "summary": stored.get("summary"), **result}
     if stored.get("notes"):
         out["notes"] = stored["notes"]
+    learned = await learn_from_confirmation(sc, tool_name, proposal["args"], stored["plan"])
+    if learned:
+        out["learned"] = learned
     return out
 
 

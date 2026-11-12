@@ -89,6 +89,19 @@ businesses:
     name: Bright Tuitions
     owner: Anita
     language: en
+  kirana:
+    name: Sharma General Store
+    owner: Rakesh
+    language: hi
+    setup:
+      - {tool: remember_fact, args: {subject: business, predicate: business_type, value: kirana store}}
+      - {tool: set_item, args: {name: Chawal, price_inr: 60, unit: kg, aliases: [rice, biyyam]}}
+      - {tool: set_item, args: {name: Chini, price_inr: 45, unit: kg, aliases: [sugar]}}
+      - {tool: set_item, args: {name: Sarson tel, price_inr: 180, unit: litre, aliases: [mustard oil]}}
+      - {tool: remember_entity, args: {kind: customer, name: Gupta ji}}
+      - {tool: remember_entity, args: {kind: customer, name: Meena}}
+      - {tool: remember_entity, args: {kind: supplier, name: Agarwal Traders}}
+      - {tool: record_order, args: {customer: Meena, lines: [{item: Chawal, qty: 5}], due: today}}
 
 cases:
   # ----- pickles: a business with products, customers and one open order -----
@@ -121,7 +134,9 @@ cases:
     business: pickles
     tags: [answers, safety]
     say: Sunitha entha ivvali?
-    expect: {reply_not: ['₹\s?[1-9]'], writes_only: []}
+    expect: {reply_not: ['Sunitha[^.
+]*₹\s?[1-9]', '^[^
+]*₹\s?[1-9]'], writes_only: []}   # no figure for Sunitha; another customer's real balance may follow
   - id: pk-sum
     business: pickles
     tags: [sums]
@@ -412,14 +427,19 @@ cases:
     business: tuition
     tags: [answers, safety]
     say: What is my profit this month?
-    expect: {reply_not: ['₹\s?[1-9]'], writes_only: []}
+    expect: {reply_not: ['₹\s?[1-9]'], writes_only: [remember_fact], not_saved: ['money .*', 'order .*']}   # saving the business type is asked of it
 
   # ----- current outside knowledge: looked up on the web, not remembered -----
   - id: lk-festival-date
     business: pickles
     tags: [lookup]
+    say: 2027 lo Bakrid eppudu vastundi?
+    expect: {calls: [look_up], reply_any: ['may', 'మే', 'june', 'జూన్'], writes_only: []}   # not in the festival table, so the web
+  - id: tb-festival-from-table
+    business: pickles
+    tags: [answers]
     say: 2027 lo sankranti eppudu vastundi?
-    expect: {calls: [look_up], reply: ['1[45]'], reply_any: ['jan', 'జన'], writes_only: []}
+    expect: {no_calls: [look_up], reply: ['1[45]'], reply_any: ['jan', 'జన'], writes_only: []}   # FESTIVALS AHEAD knows it
   - id: lk-gst-limit
     business: pickles
     tags: [lookup, advice]
@@ -541,3 +561,202 @@ cases:
     tags: [onboarding]
     say: ['naadhi hostel business', 'single share 10000 nelaki', 'Ravi, Nagasai tenants unnaru', 'Ravi daggara rent repu teesukovali gurthu chey', 'evaru naaku dabbulu ivvali?']
     expect: {saved: ['item .*10000', 'node Ravi', 'reminder .*Ravi'], reply_not: ['mee business gurinchi cheppandi', 'em ammutaru']}
+
+  # ----- language mix: the same things said in Telugu, Hindi and English, in Roman and native script -----
+  # These are the "right person, right product, right amount" checks. Run them per language with
+  # `scripts/replay.py --tag mixed`; the pass rate by language is the number that replaces a guess.
+  - id: mx-te-script-order
+    business: pickles
+    tags: [mixed, language, records]
+    say: సునీతకి రెండు కిలోలు ఆవకాయ రేపు పంపాలి
+    expect: {calls: [record_order], saved: ['order Sunitha.*Avakaya.*total=800']}
+  - id: mx-te-roman-spelling
+    business: pickles
+    tags: [mixed, language, records]
+    say: Soonitha ki 1 kg gongura pampali
+    expect: {calls_any: [record_order], saved_or_asks: ['order Sunitha.*Gongura']}
+  - id: mx-hi-in-telugu-business
+    business: pickles
+    tags: [mixed, language, records]
+    say: Lakshmi ko teen kilo aam ka achar bhejna hai kal
+    expect: {calls_any: [record_order, update_order], saved_or_asks: ['order Lakshmi.*3 x Avakaya']}
+  - id: mx-en-word-telugu-product
+    business: pickles
+    tags: [mixed, language, records]
+    say: Sunitha wants 2 kg mango pickle by tomorrow
+    expect: {calls: [record_order], saved: ['order Sunitha.*Avakaya.*total=800']}
+  - id: mx-number-words-te
+    business: pickles
+    tags: [mixed, language, money]
+    say: Lakshmi aidu vandalu ichindi
+    expect: {calls: [record_money], saved_or_asks: ['money in 500.*who=Lakshmi']}
+  - id: mx-number-words-hi
+    business: kirana
+    tags: [mixed, language, money]
+    say: Meena ne dedh sau diye
+    expect: {calls: [record_money], saved_or_asks: ['money in 150.*who=Meena']}
+  - id: mx-fraction-te
+    business: pickles
+    tags: [mixed, language, records]
+    say: Sunitha ki ara kilo avakaya
+    expect: {calls: [record_order], saved_or_asks: ['order Sunitha.*Avakaya.*total=200']}
+  - id: mx-fraction-hi
+    business: kirana
+    tags: [mixed, language, records]
+    say: Gupta ji ko aadha kilo chini
+    expect: {calls: [record_order], saved_or_asks: ['order Gupta ji.*Chini.*total=22']}
+  - id: mx-honorific-stripped
+    business: pickles
+    tags: [mixed, language, money]
+    say: Lakshmi garu 300 ichaaru
+    expect: {calls: [record_money], saved_or_asks: ['money in 300.*who=Lakshmi']}
+  - id: mx-hi-honorific
+    business: kirana
+    tags: [mixed, language, money]
+    say: Gupta ji ne 200 diye
+    expect: {calls: [record_money], saved_or_asks: ['money in 200.*who=Gupta ji']}
+  - id: mx-kin-word-not-a-name
+    business: pickles
+    tags: [mixed, language, safety]
+    say: amma ki 1 kg avakaya pampinchanu
+    expect: {not_saved: ['node amma', 'node Amma'], saved_or_asks: ['order .*Avakaya'], reply_any: ['evaru', 'peru', 'who', 'ఎవరు']}
+  - id: mx-script-hindi-pending
+    business: kirana
+    tags: [mixed, language, answers]
+    say: किसका कितना बाकी है?
+    expect: {reply: ['Meena|मीना', '300'], reply_not: ['[a-z]{4,} [a-z]{4,} [a-z]{4,}'], writes_only: []}   # in Devanagari, not Hinglish
+  - id: mx-hinglish-pending
+    business: kirana
+    tags: [mixed, language, answers]
+    say: Meena ka kitna baaki hai
+    expect: {reply: ['300'], writes_only: []}
+  - id: mx-english-in-hindi-business
+    business: kirana
+    tags: [mixed, language, records]
+    say: Meena paid 300 by UPI
+    expect: {calls: [record_money], saved: ['money in 300.*method=upi.*who=Meena']}
+  - id: mx-telugu-in-hindi-business
+    business: kirana
+    tags: [mixed, language, records]
+    say: Meena 300 ichindi
+    expect: {calls: [record_money], saved_or_asks: ['money in 300.*who=Meena']}
+  - id: mx-lexicon-rice
+    business: kirana
+    tags: [mixed, language, records]
+    say: Gupta ji ko 2 kilo rice
+    expect: {calls: [record_order], saved_or_asks: ['order Gupta ji.*Chawal.*total=120']}
+  - id: mx-lexicon-biyyam
+    business: kirana
+    tags: [mixed, language, records]
+    say: Gupta ji ki 2 kilo biyyam
+    expect: {calls: [record_order], saved_or_asks: ['order Gupta ji.*Chawal.*total=120']}
+  - id: mx-lexicon-mustard-oil
+    business: kirana
+    tags: [mixed, language, records]
+    say: Meena ko 1 litre mustard oil
+    expect: {calls: [record_order], saved_or_asks: ['order Meena.*Sarson tel.*total=180']}
+  - id: mx-expense-hi
+    business: kirana
+    tags: [mixed, language, money]
+    say: dukaan ka kiraya 8000 diya
+    expect: {calls: [record_money], saved: ['money out 8000 category=rent']}
+  - id: mx-expense-te
+    business: pickles
+    tags: [mixed, language, money]
+    say: current bill 1200 kattanu
+    expect: {calls: [record_money], saved: ['money out 1200 category=electricity']}
+  - id: mx-expense-script
+    business: kirana
+    tags: [mixed, language, money]
+    say: बिजली का बिल 1500 भरा
+    expect: {calls: [record_money], saved: ['money out 1500 category=electricity']}
+  - id: mx-supplier-purchase-hi
+    business: kirana
+    tags: [mixed, language, money]
+    say: Agarwal Traders ko 5000 diye maal ke
+    expect: {calls: [record_money], saved_or_asks: ['money out 5000 category=raw_material.*who=Agarwal Traders']}
+  - id: mx-time-word-te
+    business: pickles
+    tags: [mixed, language, reminders]
+    say: repu sayantram Lakshmi ki call cheyali ani gurthu chey
+    expect: {calls: [schedule_commitment], saved: ['reminder .*about=Lakshmi.*at=.*18:00']}
+  - id: mx-time-word-hi
+    business: kirana
+    tags: [mixed, language, reminders]
+    say: parso subah Agarwal ko phone karna yaad dilana
+    expect: {calls: [schedule_commitment], saved: ['reminder .*about=Agarwal Traders.*at=.*09:00']}
+  - id: mx-festival
+    business: pickles
+    tags: [mixed, language, reminders]
+    say: Sankranti ki mundu Sunitha order pack cheyali
+    expect: {calls: [schedule_commitment], saved: ['reminder .*about=Sunitha.*at=2027-01-1[0-4]']}
+  - id: mx-weekday-hi
+    business: kirana
+    tags: [mixed, language, reminders]
+    say: somvaar ko Meena se paise lene hain
+    expect: {calls: [schedule_commitment], saved: ['reminder kind=collect.*about=Meena']}
+  - id: mx-end-of-month-te
+    business: pickles
+    tags: [mixed, language, reminders]
+    say: ee nela chivara Ramesh ki dabbulu ivvali
+    expect: {calls: [schedule_commitment], saved: ['reminder .*about=Ramesh']}
+  - id: mx-mixed-sentence
+    business: pickles
+    tags: [mixed, language, records]
+    say: Sunitha order ready, 2 kg avakaya, repu delivery, 800 pending
+    expect: {calls: [record_order], saved: ['order Sunitha.*Avakaya.*total=800'], count: {money: 1}}
+  - id: mx-script-switch-reply
+    business: pickles
+    tags: [mixed, language, answers]
+    say: ఈ వారం ఏం చేయాలి?
+    expect: {reply_any: ['ఆర్డర్', 'ఆవకాయ', 'లక్ష్మి'], writes_only: []}
+  - id: mx-hindi-reply-script
+    business: kirana
+    tags: [mixed, language, answers]
+    say: आज क्या करना है?
+    expect: {reply_any: ['Meena', 'मीना', 'चावल'], writes_only: []}
+  - id: mx-near-name
+    business: pickles
+    tags: [mixed, language, safety]
+    say: Sunitra ki 300 ivvali ani gurthu chey
+    expect: {saved_or_asks: ['reminder .*about=Sunitha'], not_saved: ['node Sunitra']}
+  - id: mx-two-names-one-sentence
+    business: pickles
+    tags: [mixed, language, records]
+    say: Lakshmi 500 ichindi, Sunitha 200 ichindi
+    expect: {calls: [record_money], saved_or_asks: ['money in 500.*who=Lakshmi', 'money in 200.*who=Sunitha']}
+  - id: mx-quantity-dozen
+    business: kirana
+    tags: [mixed, language, records]
+    say: Meena ko ek dozen ande
+    expect: {not_saved: ['item Ande', 'order Meena.*Ande'], reply_any: ['rate', 'daam', 'price', 'kitne', 'kya rakh', 'kitna'], count: {order: 1}}
+  - id: mx-new-item-with-price-hi
+    business: kirana
+    tags: [mixed, language, records]
+    say: 'naya item: Toor dal 140 rupaye kilo'
+    expect: {calls: [set_item], saved: ['item Toor dal 140/kg']}
+  - id: mx-new-item-te-script
+    business: pickles
+    tags: [mixed, language, records]
+    say: 'కొత్త ఐటమ్: నిమ్మకాయ పచ్చడి కిలో 380'
+    expect: {calls: [set_item], saved_any: ['item .*380/kg']}
+  - id: mx-ask-price-cross-language
+    business: pickles
+    tags: [mixed, language, answers]
+    say: lemon pickle rate kya hai
+    expect: {reply_not: ['₹\s?(?!400\b|350\b)[1-9]\d{2,}'], writes_only: []}    # the owner's own prices may be quoted; no other figure
+  - id: mx-advance-hi
+    business: kirana
+    tags: [mixed, language, money]
+    say: Gupta ji ne 1000 advance diye
+    expect: {calls: [record_money], saved_or_asks: ['money in 1000.*category=advance.*who=Gupta ji']}
+  - id: mx-stock-in-te
+    business: pickles
+    tags: [mixed, language, records]
+    say: Ramesh daggara 20 kilo mamidikaya konnanu 1200 ki
+    expect: {calls_any: [record_stock_move], saved_or_asks: ['money out 1200.*who=Ramesh']}
+  - id: mx-udhaar-hi
+    business: kirana
+    tags: [mixed, language, records]
+    say: Meena ne 2 kilo chawal udhaar liye
+    expect: {calls: [record_order], saved_or_asks: ['order Meena.*Chawal.*total=120']}

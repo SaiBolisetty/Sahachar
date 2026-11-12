@@ -52,6 +52,7 @@ services:
       - "443:443"
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
+      OPS_DOMAIN: ${OPS_DOMAIN:-}  # read only if the console block in the Caddyfile is switched on
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

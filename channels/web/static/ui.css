@@ -161,6 +161,17 @@ details.read div { white-space: pre-wrap; margin-top: 6px; padding: 10px 12px; b
 .round.send { background: var(--haldi); } .round.send:hover { background: var(--haldi-deep); }
 .round.send:disabled { background: var(--line); color: var(--ink-3); }
 .round.mic.recording { background: var(--kumkum); color: #fff; animation: pulse 1.2s infinite; }
+.round.mic, .stage-mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.round.mic.locked, .stage-mic.locked { box-shadow: 0 0 0 4px var(--haldi); }
+/* A question with the values said back: big enough to check at arm's length. */
+.card-q.has-readback, .card.waiting.has-readback { border: 2px solid var(--haldi); }
+.readback { display: flex; flex-direction: column; }
+.rb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 6px; font: 700 17px/1.3 var(--disp); }
+.rb-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+.rb-k { color: var(--ink-3); font-size: 13.5px; flex: none; }
+.rb-v { font: 700 19px/1.3 var(--disp); text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.rb-row.big .rb-v { font-size: 26px; font-variant-numeric: tabular-nums; }
+.round.small-round { width: 38px; height: 38px; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(195, 38, 27, .16); } }
 .composer-note { max-width: 760px; margin: 7px auto 0; display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--ink-3); }
 .switch { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -303,6 +314,35 @@ dialog::backdrop { background: rgba(20, 14, 8, .45); }
 .getting-steps li.now { background: var(--haldi-soft); color: var(--haldi-ink); font-weight: 600; }
 .getting-steps li.done::before { content: ""; width: 9px; height: 5px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-1px); }
 
+/* The first minutes: the mic is the screen. The box, the note and the strip step aside until the
+   basics are known, or until the owner asks to type. */
+.stage { max-width: 560px; margin: 0 auto; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.stage-mark .ic { width: 52px; height: 52px; }
+.stage-q { margin: 0; font: 700 25px/1.3 var(--disp); color: var(--ink); text-wrap: balance; }
+:lang(te) .stage-q, :lang(hi) .stage-q { line-height: 1.45; }
+.stage-mic { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--haldi); color: var(--ink); box-shadow: var(--lift); margin: 6px 0; }
+.stage-mic .ic { width: 46px; height: 46px; }
+.stage-mic::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid var(--haldi); opacity: .45; animation: breathe 2.6s ease-in-out infinite; }
+.stage-mic:hover { background: var(--haldi-deep); }
+.stage-mic.recording { background: var(--kumkum); color: #fff; animation: pulse-big 1.2s infinite; }
+.stage-mic.recording::before { border-color: var(--kumkum); animation: none; opacity: .25; }
+@keyframes breathe { 50% { transform: scale(1.07); opacity: .2; } }
+@keyframes pulse-big { 50% { box-shadow: 0 0 0 20px rgba(195, 38, 27, .14); } }
+.stage-state { min-height: 22px; font-size: 15px; color: var(--ink-2); }
+.stage-state.live { color: var(--kumkum); font-weight: 600; font-variant-numeric: tabular-nums; }
+.stage-steps { justify-content: center; margin-top: 0; }
+.stage-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; }
+.stage-links button { border: 0; background: none; padding: 4px 0; font: 500 14px var(--body); color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.stage-links button:hover { color: var(--ink); }
+.view.voice-first .composer, .view.voice-first .composer-note, .view.voice-first .attached, .view.voice-first .getting { display: none; }
+.view.voice-first.typing .composer, .view.voice-first.typing .composer-note { display: flex; }
+.view.voice-first.typing .attached:not(.hidden) { display: flex; }
+.view.voice-first.fresh .messages { flex: 0 0 0; padding: 0; }
+.view.voice-first.fresh .composer-wrap { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+.view.voice-first.fresh .stage { margin-block: auto; }
+.view.voice-first.fresh .composer-wrap > * { width: 100%; }   /* the box keeps its width inside the column */   /* centred, and never clipped at the top on a short screen */
+@media (prefers-reduced-motion: reduce) { .stage-mic::before, .stage-mic.recording { animation: none; } }
+
 /* ---------- pieces the screens are built from ---------- */
 .ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ic.bold { stroke-width: 2.4; }
@@ -310,6 +350,57 @@ dialog::backdrop { background: rgba(20, 14, 8, .45); }
 .grow { flex: 1; min-width: 0; }
 .nav-item .ic { color: var(--ink-3); } .nav-item.on .ic, .nav-item:hover .ic { color: var(--ink); }
 .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.hero-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+/* Today: three cards, the three questions of a morning. */
+.tcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tcard { border-radius: 16px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; color: var(--ink); min-width: 0; }
+.tcard.in { background: var(--patta-soft); } .tcard.make { background: var(--haldi-soft); }
+.tcard.owe { background: var(--kumkum-soft); } .tcard.clear { background: rgba(255, 255, 255, .9); }
+.tc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.tc-l { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.tc-say { width: 32px; height: 32px; background: rgba(255, 255, 255, .7); }
+.tc-main { border: 0; background: none; padding: 0; text-align: left; color: inherit; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.tc-n { font: 800 24px/1.15 var(--disp); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tcard.in .tc-n { color: var(--patta); } .tcard.owe .tc-n { color: var(--kumkum); }
+.tc-s { font-size: 13px; color: var(--ink-2); }
+.tcard .btn.wa { align-self: flex-start; background: var(--patta); color: #fff; }
+.tchips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Making today: a card per product, the orders it serves as chips, one Made tap. */
+.seg.views { display: inline-flex; background: var(--soft); border-radius: 999px; padding: 3px; gap: 2px; align-self: flex-start; }
+.seg.views button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font: 600 14px var(--body); color: var(--ink-3); cursor: pointer; }
+.seg.views button.on { background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+.card.making { gap: 10px; } .card.making.made { opacity: .7; }
+.mk-name { font: 800 22px/1.2 var(--disp); flex: 1; min-width: 0; }
+.mk-orders span { padding: 4px 10px; border-radius: 999px; background: var(--soft); font-size: 13.5px; }
+.mk-orders span.done { background: var(--patta-soft); color: var(--patta); font-weight: 600; }
+.mk-orders span.late { background: var(--kumkum-soft); color: var(--kumkum); }
+.card.making .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.shares { display: flex; flex-direction: column; gap: 12px; }
+/* Large type: the screens grow by a fifth for eyes that need it. */
+html.large .view, html.large .composer-wrap, html.large .sheet-body { zoom: 1.2; }
+.big-switch { margin: 6px 0 2px; font-size: 16px; font-weight: 600; }
+.offline-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--haldi-soft); color: var(--haldi-ink); font-size: 14px; }
+/* The day in time order. */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
+.timeline li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.timeline li:first-child { border-top: 0; }
+.tl-time { font: 700 14px var(--disp); color: var(--neelam); font-variant-numeric: tabular-nums; }
+.timeline li.late .tl-time { color: var(--kumkum); }
+.tl-body { min-width: 0; } .tl-body .t { font-weight: 600; } .tl-body .s { font-size: 13.5px; color: var(--ink-3); }
+.card.short-card { background: var(--kumkum-soft); border-color: var(--kumkum-soft); gap: 8px; }
+.card.short-card > .t { font: 700 16px var(--disp); color: var(--kumkum); }
+.card.product .tag { align-self: flex-start; margin-top: 2px; }
+.tchip.fest { background: var(--haldi-soft); border-color: var(--haldi-soft); color: var(--haldi-ink); font-weight: 600; }
+.fest-hero { gap: 12px; } .fest-name { font: 800 24px/1.2 var(--disp); }
+.fest-hero .stat.light { background: var(--soft); } .row.short .t { color: var(--kumkum); }
+.share-card img.menu-card { width: 100%; max-width: 420px; border-radius: 14px; display: block; box-shadow: var(--shadow); }
+.row.said { align-items: flex-start; } .row.said .said-mark { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; flex: none; }
+.row.said.good .said-mark { background: var(--patta); } .row.said.bad .said-mark { background: var(--kumkum); }
+.row.said.bad .t { color: var(--kumkum); }
+.tchip { border: 1px solid var(--line-2); background: var(--paper); border-radius: 999px; padding: 7px 13px; font: 500 14px var(--body); color: var(--ink-2); cursor: pointer; }
+.tchip.owes { background: var(--kumkum-soft); border-color: var(--kumkum-soft); color: var(--kumkum); font-weight: 600; }
+@media (max-width: 760px) { .tcards { grid-template-columns: 1fr; } .tc-n { font-size: 26px; } }
 .btn.on-dark { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .28); color: #fff; }
 .btn.on-dark:hover { background: rgba(255, 255, 255, .24); }
 button.stat { border: 0; text-align: left; color: inherit; transition: background .15s ease; }
@@ -379,3 +470,4 @@ button.row:hover { background: var(--soft); }
 /* Telugu letters stand taller and hang lower than Latin ones, so its headings need more room between lines. */
 :lang(te) .empty h2, :lang(te) .page-head h1, :lang(te) .hero .hi, :lang(te) .dialog-body h2, :lang(te) .login-card .band h1 { line-height: 1.4; }
 :lang(te) .eyebrow, :lang(te) .dialog-body .eyebrow { line-height: 1.5; }
+@media (max-width: 900px) { .stage-q { font-size: 21px; } .stage-mic { width: 108px; height: 108px; } .stage-mic .ic { width: 40px; height: 40px; } .stage { gap: 12px; } }

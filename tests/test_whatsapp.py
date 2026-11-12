@@ -51,9 +51,12 @@ class Graph:
 class FakeSpeech:
     heard = "Lakshmi ane customer undi"
 
+    keyterms: list[str] | None = None
+
     async def transcribe(self, audio: bytes, filename: str, content_type: str, language: str | None = None,
-                         seconds: float | None = None) -> dict[str, Any]:
+                         seconds: float | None = None, keyterms: list[str] | None = None) -> dict[str, Any]:
         assert audio.startswith(b"OggS") and content_type.startswith("audio/ogg")
+        self.keyterms = keyterms                     # the owner's names, fetched from the core for the recogniser
         return {"text": self.heard, "model": "fake-stt", "ms": 1, "language": language}
 
     async def close(self) -> None:

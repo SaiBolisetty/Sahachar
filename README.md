@@ -16,7 +16,7 @@ The design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). This file is how 
 | Assistant | `channels/agent.py` | Gemini on Vertex AI, or a model behind the OpenAI-style API such as DeepSeek (`AI_PROVIDER` in `.env`; see `mcp_server/openai_style.py`). An MCP client of the core, nothing more. Replies stream line by line through the amount check. |
 | Speech | `channels/speech.py` | Sarvam speech to text and text to speech. |
 | Web console | `channels/web/` | The conversation with voice and photos, the back office (Today, Orders, Money, Customers, Products, Reminders, Stock, Shared links), the memory graph at `/graph`, and the worker for reminders and the morning brief. |
-| Owner's app | `channels/web/owner.py` | The same app for an owner's phone, in Telugu, Hindi or English: sign-in with a PIN, one business, installable, with push notifications. Runs on port 8630. |
+| Owner's app | `channels/web/owner.py` | The same app for an owner's phone, in Telugu, Hindi or English: sign-in with a PIN, one business, installable, with push notifications. Runs on port 8630. A new owner's first minutes are a voice stage: one spoken invitation to talk about the business, a big mic, the four things the assistant wants to learn, and the typing box a tap away. |
 | WhatsApp | `channels/whatsapp/` | The same assistant on the owner's WhatsApp, through the Meta Cloud API. Starts only when its four settings are present. |
 | Customer pages | `channels/public.py` | A shared list (price list, statement, orders, dues, a menu), a bill and a payment page, opened from signed links the owner forwards. |
 | Replay test set | `evals/`, `scripts/replay.py` | 87 owner messages across six kinds of business, replayed against the live model and scored by code. |
@@ -86,7 +86,8 @@ called, the reply and what ended up saved. `evals/baseline.json` is the last ful
 ## On a server
 
 [docs/DEPLOY.md](docs/DEPLOY.md) takes it to one server with HTTPS, a database, nightly backups and
-error alerts: `deploy/docker-compose.yml`, `deploy/Caddyfile` and `Dockerfile`.
+error alerts: `deploy/docker-compose.yml`, `deploy/Caddyfile` and `Dockerfile`. The same page ends with a
+free demo on Render and Supabase: `render.yaml` describes the service, `run.py --one-port` is what it runs.
 
 ## WhatsApp
 
@@ -100,18 +101,41 @@ with is answered. Text, voice notes, photos and button taps work. Voice replies 
 
 - **WhatsApp against Meta itself.** The channel is built and tested against a stand-in for the Graph
   API. It has not yet talked to a real number: that needs the four credentials and a public address.
-- **A bill as a picture on WhatsApp.** The console draws the bill and saves it as a PNG. On WhatsApp the
-  bill goes as text with a link, because drawing a picture on the server needs an image library.
-- **A UPI QR code.** A payment reminder carries the amount, the UPI id and a payment link.
+- **A bill as a picture on WhatsApp.** The bill goes as text with a link. The server can now draw pictures
+  with Telugu and Hindi in them (today's menu card does), so this is a small step when it is wanted.
 - **A real deployment.** The image builds and the compose file is written, but it has not run on a
   server with a domain. Push notifications are tested at the protocol level, not yet on a real phone.
 - **Sign-in by SMS code.** Owners sign in with an invite link and a PIN. There is no SMS provider.
 - **OAuth for third-party assistants.** Tokens are static bearer tokens today.
-- **Localised confirmation text.** Button labels follow the seller's language; the one-line summary
-  on a confirmation card is English. The assistant's own sentence is in the owner's language.
+- **Localised confirmation text.** Button labels, the read-back of names and amounts and the reason for asking
+  follow the owner's language; the one-line summary under a question is English.
+- **A real phone in the field.** Hold-to-talk, the share sheet for the menu card, the offline queue and large
+  type are written and checked in code and in a desktop browser, not yet on a low-end Android phone.
 
 ## Things to know
 
+- **It learns the owner's words from use.** When an owner confirms or corrects a question ("Soneeta" meant
+  Sunitha), the spelling becomes an alias and a confirmed vocabulary entry, so the next mention matches at
+  once (`mcp_server/learning.py`). Short forms that fit more than one person ("Sai") are never learned,
+  so those still get the question. A name said one letter off is pointed out to the assistant as a likely
+  name, and the owner's earlier phrasings of the same kind of thing are shown with what was done. Answered
+  questions become draft replay cases: `scripts/cases_from_answers.py` writes `evals/learned.yaml`;
+  mark one `reviewed: true` with a real business and `--promote` moves it into `evals/cases.yaml`.
+- **Customers can order from the shared price list.** The page is a small shop: the shop's details, product
+  cards, Add and a − 1 + stepper, a cart bar, checkout with pickup or delivery. The customer gets their own
+  order page: Sent, Confirmed, Preparing, Ready, Delivered, with Pay by UPI (link and QR) once the owner
+  accepts, and "I have paid" that the owner confirms with one tap. The page follows the records: closed or
+  full days move orders to the next open day, a product the stock cannot make is "Out today", an accepted
+  order moves the stock reminders, and unanswered page orders are chased after two hours.
+  The order is priced from the records and waits as a question for the owner, who taps Yes or No on the
+  Today screen. The customer is known by their phone number, not the name they typed.
+- **Every bill is a numbered invoice; with a GSTIN it is a tax invoice.** Save the GSTIN, address and usual
+  GST rate as facts about the business, HSN and rate on a product with `set_item`; prices are taken as
+  GST-inclusive. `export_books` gives the books as Excel and CSV for an accountant, links good for a week.
+- **The recogniser is told the owner's names.** Every recording goes to Sarvam with up to 50 of this
+  owner's product, people and place names as hints (`speech_terms`). Transcripts come back in Telugu
+  or Devanagari script; matching folds both scripts to one key, and a "no" to a guessed name is
+  remembered so the same guess is not offered twice.
 - **The console's own sign-in.** On a laptop the operator console (8610) is open and must stay unreachable
   from outside the machine. Before it gets an address, set `ADMIN_PASSWORD_HASH` and `ADMIN_TOTP_SECRET`
   (both from `scripts/admin_secret.py`): then every console route except the customer pages needs a

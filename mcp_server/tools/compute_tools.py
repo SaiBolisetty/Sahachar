@@ -138,7 +138,7 @@ async def list_orders(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
         params += [lo, hi]
         where.append(f"coalesce(o.due_at, o.placed_at) >= ${len(params) - 1} and coalesce(o.due_at, o.placed_at) < ${len(params)}")
     rows = await sc.conn.fetch(
-        "select o.order_no, c.name as customer, o.status, o.total_inr, o.placed_at, o.due_at,"
+        "select o.order_no, c.name as customer, o.status, o.total_inr, o.placed_at, o.due_at, o.attributes,"
         f" coalesce(b.balance_inr, 0) as balance_inr, {_LINES_SQL} as lines"
         " from orders o left join entities c on c.id = o.customer_entity_id"
         " left join order_balances b on b.order_id = o.id"
@@ -148,7 +148,10 @@ async def list_orders(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
         {"order": f"#{r['order_no']}", "customer": r["customer"], "status": r["status"], "what": r["lines"],
          "total_inr": r["total_inr"], "balance_inr": r["balance_inr"],
          "due": human(r["due_at"].astimezone(tz), sc.now, with_time=False) if r["due_at"] else None,
-         "placed": f"{r['placed_at'].astimezone(tz):%d %b}"} for r in rows]}
+         "placed": f"{r['placed_at'].astimezone(tz):%d %b}",
+         # an order placed on the shop page says how it goes out
+         "from_page": bool((r["attributes"] or {}).get("page")), "fulfilment": (r["attributes"] or {}).get("fulfilment"),
+         "address": (r["attributes"] or {}).get("address")} for r in rows]}
 
 
 async def today_plan(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
@@ -177,12 +180,63 @@ async def today_plan(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
     cal = await c.fetchrow("select status, note from calendar_days where day = $1", day)
     money_row = await c.fetchrow(
         "select coalesce(sum(pending_inr), 0) as pending, count(*) as people from pending_by_person")
+    waiting = await c.fetch(
+        "select q.proposal_id, q.question, q.asked_at, p.tool_name, p.args, p.validation->'plan' as plan"
+        " from pending_questions q join proposals p on p.id = q.proposal_id"
+        " where q.answered_at is null and q.expires_at > now() and p.outcome is null order by q.asked_at desc limit 10")
+
+    def waiting_card(q: Any) -> dict[str, Any]:
+        from .commerce_tools import describe_lines
+        from .customer_tools import order_page_path, owner_whatsapp
+        plan, args = q["plan"] or {}, q["args"] or {}
+        source = plan.get("source") or {}
+        kind = ("page_order" if q["tool_name"] == "record_order" and source.get("page")
+                else "payment_claim" if source.get("claim") else "question")
+        card: dict[str, Any] = {"proposal_id": str(q["proposal_id"]), "question": q["question"], "tool": q["tool_name"],
+                                "kind": kind, "from_page": kind != "question",
+                                "asked": human(q["asked_at"].astimezone(tz), sc.now)}
+        if kind == "page_order":
+            attrs = plan.get("attributes") or {}
+            page = order_page_path(sc, q["proposal_id"])
+            card.update({"customer": plan.get("customer_name"), "phone": (source.get("phone") or "")[-10:] or None,
+                         "items": describe_lines(plan.get("lines") or []), "total_inr": plan.get("total"),
+                         "fulfilment": attrs.get("fulfilment") or "pickup", "address": attrs.get("address"),
+                         "note": attrs.get("note"), "page": page, "slot": attrs.get("slot"), "pay": attrs.get("pay") or "upi",
+                         "whatsapp": owner_whatsapp(sc, source.get("phone"), plan.get("customer_name"),
+                                                    plan.get("lines") or [], plan.get("total"), page)})
+        elif kind == "payment_claim":
+            card.update({"amount_inr": args.get("amount_inr"), "order": args.get("order"), "note": args.get("note"),
+                         "customer": plan.get("party_name") or plan.get("customer_name")})
+        else:
+            # The same big values the conversation showed when it asked: who, how much, what.
+            from types import SimpleNamespace
+            from ..policy import readback
+            card["readback"] = readback(sc, SimpleNamespace(tool=q["tool_name"], data=plan))
+        return card
     make = await c.fetch("select item_name, unit, to_plan_qty from app.week_plan($1, $2, $2)", sc.seller_id, day)
+    # The three things an owner asks first: what came in, what to make, who to collect from.
+    came = await c.fetch(
+        "select l.amount_inr, e.name from ledger_live l left join entities e on e.id = l.counterparty_entity_id"
+        " where l.direction = 'in' and l.occurred_at >= $1 and l.occurred_at < $2 order by l.occurred_at", lo, hi)
+    owing = await c.fetch(
+        "select e.name, p.pending_inr, (select min(o.placed_at) from orders o join order_balances b on b.order_id = o.id"
+        "   where o.customer_entity_id = p.entity_id and b.balance_inr > 0) as since"
+        " from pending_by_person p join entities e on e.id = p.entity_id order by p.pending_inr desc limit 3")
+    short = [m for m in (await material_needed(sc, ComputeArgs(kind="material_needed", date_from=day.isoformat(),
+                                                                date_to=(day + timedelta(days=1)).isoformat())))["materials"]
+             if not m["to_buy"].startswith("0 ")][:3]
+    quiet = (await reorder_due(sc, ComputeArgs(kind="reorder_due")))["customers"][:4]
+    from ..timeparse import upcoming_festivals
+    near = upcoming_festivals(sc.now.date(), days=60)
+    said = await c.fetch(
+        "select payload, occurred_at from events where kind = 'feedback' and occurred_at > now() - interval '7 days'"
+        " order by occurred_at desc limit 5")
 
     def row(r: Any) -> dict[str, Any]:
         return {"order": f"#{r['order_no']}", "customer": r["customer"], "status": r["status"], "what": r["lines"],
                 "total_inr": r["total_inr"], "balance_inr": r["balance_inr"],
-                "due": human(r["due_at"].astimezone(tz), sc.now, with_time=False)}
+                "due": human(r["due_at"].astimezone(tz), sc.now, with_time=False),
+                "at": r["due_at"].astimezone(tz).isoformat()}
 
     return {
         "day": _label(sc, day), "calendar": cal["status"] if cal else "open",
@@ -193,11 +247,25 @@ async def today_plan(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
                     for m in make if m["to_plan_qty"] > 0],
         "reminders_and_tasks": [{"id": sid(t["id"]), "kind": t["kind"], "title": t["title"], "details": t["details"],
                                  "about": t["about"], "when": human(t["at"].astimezone(tz), sc.now) if t["at"] else None,
-                                 "overdue": bool(t["at"] and t["at"] < sc.now), "rests_on": t["rests_on"]} for t in tasks],
+                                 "overdue": bool(t["at"] and t["at"] < sc.now), "rests_on": t["rests_on"],
+                                 "at": t["at"].astimezone(tz).isoformat() if t["at"] else None} for t in tasks],
         "coming_up": [{"id": sid(t["id"]), "kind": t["kind"], "title": t["title"], "details": t["details"],
                        "about": t["about"], "when": human(t["at"].astimezone(tz), sc.now),
                        "rests_on": t["rests_on"]} for t in coming],
         "pending_money_inr": money_row["pending"], "people_owing": money_row["people"],
+        "came_in_inr": sum((r["amount_inr"] for r in came), Decimal(0)), "came_in_count": len(came),
+        "came_in": [{"name": r["name"], "amount_inr": r["amount_inr"]} for r in came][-5:],
+        "to_collect": [{"name": r["name"], "pending_inr": r["pending_inr"],
+                        "days": max((sc.now - r["since"]).days, 0) if r["since"] else None} for r in owing],
+        "stock_short": [{"material": m["material"], "to_buy": m["to_buy"], "in_stock": m["in_stock"]} for m in short],
+        "quiet_regulars": [{"name": q["name"], "days_overdue": q["days_overdue"]} for q in quiet],
+        "festival": {"name": near[0][0], "date": near[0][1].isoformat(), "days": (near[0][1] - sc.now.date()).days} if near else None,
+        # What customers said about their orders this week, for the owner's eyes only.
+        "feedback": [{"customer": f["payload"].get("customer"), "order": f["payload"].get("order"),
+                      "good": bool(f["payload"].get("good")), "text": f["payload"].get("text"),
+                      "when": human(f["occurred_at"].astimezone(tz), sc.now)} for f in said],
+        # Questions the assistant is holding, an order placed on the shared page among them: answered with a tap.
+        "waiting": [waiting_card(q) for q in waiting],
     }
 
 
@@ -246,7 +314,12 @@ async def material_needed(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
 
 async def stock_on_hand(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
     rows = await sc.conn.fetch("select material_name, qty, unit from app.stock_on_hand($1)", sc.seller_id)
-    return {"materials": [{"material": r["material_name"], "in_stock": f"{qty_str(r['qty'])} {r['unit']}"} for r in rows]}
+    today = sc.now.date()
+    need = (await material_needed(sc, ComputeArgs(kind="material_needed", date_from=today.isoformat(),
+                                                  date_to=(today + timedelta(days=1)).isoformat())))["materials"]
+    return {"materials": [{"material": r["material_name"], "in_stock": f"{qty_str(r['qty'])} {r['unit']}"} for r in rows],
+            # What today's and tomorrow's orders need that is not on hand: to buy first.
+            "short": [m for m in need if not m["to_buy"].startswith("0 ")]}
 
 
 async def _sales(sc: SellerCtx, first: date, last: date) -> dict[str, Any]:
@@ -362,11 +435,28 @@ async def products(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
         "   where ol.item_id = i.id and o.status <> 'cancelled' and o.placed_at > now() - interval '30 days') as sold"
         " from items i join entities e on e.id = i.entity_id where e.status = 'active' order by i.active desc, i.name")
     without = [r["name"] for r in rows if r["active"] and not r["picture"]]
+    from .page_tools import availability
+    avail = await availability(sc)
+    sold_out, limits = set(avail.get("sold_out") or []), avail.get("items") or {}
+
+    def today_of(entity_id: Any) -> dict[str, Any] | None:
+        """What a customer sees for this product today, as a state the screen colours."""
+        key, lim = str(entity_id), limits.get(str(entity_id)) or {}
+        if key in sold_out:
+            return {"state": "out"}
+        if lim.get("lead_days"):
+            return {"state": "notice", "days": lim["lead_days"]}
+        if lim.get("full_today"):
+            return {"state": "full", "next": lim.get("next_free_text")}
+        if lim and lim.get("capacity") is not None:
+            return {"state": "left", "left": f"{qty_str(lim['left_today'])} {lim['unit']}", "of": f"{qty_str(lim['capacity'])} {lim['unit']}"}
+        return None
+
     out: dict[str, Any] = {"count": len(rows), "products": [
         {"id": sid(r["entity_id"]), "name": r["name"], "unit": r["unit"], "price_inr": r["price_inr"],
          "active": r["active"], "also_called": list(r["aliases"] or [])[:4],
          "sold_last_30_days": f"{qty_str(r['sold'])} {r['unit']}" if r["sold"] else None,
-         "has_picture": bool(r["picture"])} for r in rows],
+         "has_picture": bool(r["picture"]), "today": today_of(r["entity_id"]) if r["active"] else None} for r in rows],
         # The screen shows the pictures; the model only learns whether there is one.
         "_display": {"images": {sid(r["entity_id"]): file_path(sc, r["picture"]) for r in rows if r["picture"]}}}
     if without and len(without) < len(rows):

@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import asyncpg
 
@@ -19,6 +19,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from mcp_server.config import get_settings  # noqa: E402
+
+
+def login_role(app_user: str, admin_user: str) -> str:
+    """The role to make for the application's login. Behind Supabase's pooler a user is written
+    `role.<project ref>`; the role in the database has no such suffix."""
+    if "." in admin_user:
+        suffix = admin_user.split(".", 1)[1]
+        if app_user.endswith("." + suffix):
+            return app_user[: -len(suffix) - 1]
+    return app_user
 
 
 async def main() -> int:
@@ -40,9 +50,9 @@ async def main() -> int:
                 await conn.execute("insert into public.schema_migrations (name) values ($1)", f.name)
             print(f"  + {f.name}")
 
-        app = urlparse(settings.database_url)
-        if app.username and app.username != urlparse(settings.database_admin_url).username:
-            role, password = app.username, app.password or ""
+        app, admin = urlparse(settings.database_url), urlparse(settings.database_admin_url)
+        if app.username and app.username != admin.username:
+            role, password = login_role(app.username, admin.username or ""), unquote(app.password or "")
             exists = await conn.fetchval("select 1 from pg_roles where rolname = $1", role)
             quoted_pw = "'" + password.replace("'", "''") + "'"
             if not exists:

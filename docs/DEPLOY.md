@@ -1,7 +1,9 @@
 # Putting Business Brain on a server
 
 This takes the whole service to one small server with HTTPS: the core, the operator console, the
-owner's app, the customer pages and, if you use it, the WhatsApp webhook.
+owner's app, the customer pages and, if you use it, the WhatsApp webhook. For a demo without a server
+of your own, see [A free demo on Render and Supabase](#a-free-demo-on-render-and-supabase) at the end.
+For Google Cloud, see [On Google Cloud, in Mumbai](#on-google-cloud-in-mumbai).
 
 ## What is public and what is not
 
@@ -117,9 +119,180 @@ then open `http://127.0.0.1:8610` as you do at home. Nothing is exposed.
 2. In `.env`: `ADMIN_USER`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `CONSOLE_HOST=0.0.0.0`,
    `CONSOLE_URL=https://ops.<domain>`, `CONSOLE_BEHIND_PROXY=1`, optionally `ADMIN_ALLOW_IPS=1.2.3.4,5.6.7.8`
    and `ADMIN_SESSION_DAYS` (default 7).
-3. Set `OPS_DOMAIN=ops.<domain>` for Caddy (the block is in `deploy/Caddyfile`) and point the DNS at the server.
+3. Set `OPS_DOMAIN=ops.<domain>` in `deploy/.env`, take the `#` off the console block at the end of
+   `deploy/Caddyfile`, and point the DNS at the server. Left on with no `OPS_DOMAIN`, that block stops Caddy.
 
-With both secrets set, every console route except the customer pages (`/v`, `/f`, `/bill`, `/pay`) and
+With both secrets set, every console route except the customer pages (`/v`, `/o`, `/f`, `/bill`, `/pay`) and
 `/health` needs the session; sign-in is at `/admin/login`; five wrong tries lock the account for fifteen
 minutes; a code is accepted once; every action while signed in is written to `admin_audit`
 (`GET /api/admin/audit`). The landing page never links to the console.
+
+## On Google Cloud, in Mumbai
+
+This puts the same setup on one Google Cloud server in Mumbai (asia-south1), so the data stays in India
+and the reminder worker never sleeps. You run every step yourself: the scripts only prepare commands for
+your own account. Nothing here touches the console's data or calls a model.
+
+| What | Monthly cost from the credit |
+|---|---|
+| Server e2-small, 2 GB memory | about $15 |
+| 30 GB disk and the fixed address | about $6 |
+
+Gemini calls through Vertex AI come on top, at about ₹0.16 a message. Sarvam speech is billed by Sarvam.
+
+Until a data agreement with owners exists, keep only test businesses on it.
+
+### On your computer
+
+1. Make the Vertex AI key in your Google Cloud project: a service account with the role "Vertex AI User",
+   then a JSON key for it. Save the file outside this folder.
+2. Make the server's settings. It asks for the Sarvam key without showing it; `--sarvam dev` copies the one
+   in this computer's `.env` instead. Add `--domain app.your-domain.in` only if you have a domain to point at
+   the server; without it the server uses a free name such as `34-93-10-20.sslip.io`.
+
+   ```
+   .venv/Scripts/python deploy/make_env.py --vertex-key C:/keys/sahachar-vertex.json
+   ```
+
+   Keep a copy of `deploy/.env` somewhere safe. Running the command again keeps its secrets.
+3. Pack the code and the settings into one file, `.local/sahachar-deploy.tar.gz`:
+
+   ```
+   .venv/Scripts/python deploy/gcp/pack.py
+   ```
+
+### In Cloud Shell
+
+Cloud Shell is the terminal button at the top right of the Google Cloud console. It has every tool needed.
+
+4. Upload `sahachar-deploy.tar.gz`: the three-dot menu in Cloud Shell, then Upload.
+5. Make the server once, then send the code and start it. The first start builds the app on the server and
+   takes about ten minutes. The last line it prints is the app's address.
+
+   ```
+   gcloud config set project YOUR_PROJECT_ID
+   mkdir -p ~/sahachar && tar xzf ~/sahachar-deploy.tar.gz -C ~/sahachar && cd ~/sahachar
+   bash deploy/gcp/create_server.sh
+   bash deploy/gcp/ship.sh
+   rm ~/sahachar-deploy.tar.gz
+   ```
+
+6. Open the console through Cloud Shell. This keeps it off the internet. Leave the first command running,
+   then press Web Preview at the top of Cloud Shell and choose "Preview on port 8080". This route has not
+   been tried yet on a real Cloud Shell.
+
+   ```
+   gcloud compute ssh sahachar --zone asia-south1-a -- -N -L 8080:127.0.0.1:8610
+   ```
+
+   From there, create a business and invite its owner as in [Bringing an owner on](#bringing-an-owner-on).
+
+### Updating
+
+Pack again on your computer, upload the new archive to Cloud Shell, then:
+
+```
+tar xzf ~/sahachar-deploy.tar.gz -C ~/sahachar && cd ~/sahachar && bash deploy/gcp/ship.sh && rm ~/sahachar-deploy.tar.gz
+```
+
+Your other settings changes are applied. The secrets owners depend on (`SHARE_SECRET`, `VAPID_PRIVATE_KEY`)
+and the database passwords are always kept from the server's own copy.
+
+### Backups, stopping and the trial's end
+
+The server writes a database dump every night. Copy them to Cloud Shell, then download them:
+
+```
+gcloud compute ssh sahachar --zone asia-south1-a --command "sudo tar czf - -C /opt/sahachar/deploy backups" > ~/sahachar-backups.tgz
+```
+
+To stop paying for the server while it is not needed, stop it; the disk and address still cost a little:
+
+```
+gcloud compute instances stop sahachar --zone asia-south1-a
+gcloud compute instances start sahachar --zone asia-south1-a
+```
+
+The trial account closes 90 days after sign-up unless it is upgraded, and then the server stops and its data
+can be lost. Take a backup before that date.
+
+### If a step is refused
+
+- **"Key creation is not allowed"** when making the Vertex key: your organisation blocks service account
+  keys. An organisation admin can switch off the policy `iam.disableServiceAccountKeyCreation` for this project.
+- **External IP refused** when the server is made: the policy `compute.vmExternalIpAccess` blocks it. An
+  organisation admin can allow it for this project.
+- **No HTTPS after five minutes:** `ship.sh` prints the app's and Caddy's last lines. The usual cause is that
+  the domain does not point at the server yet, or that ports 80 and 443 are closed.
+
+## A free demo on Render and Supabase
+
+For showing the product, not for running it. The service sleeps when nobody has opened it for
+fifteen minutes and takes about a minute to wake; there is no console on the host and no nightly
+backup; the database pauses after a quiet week. Hosting costs nothing. The model and speech calls
+are paid per use, as everywhere. Test data only, until there is a data agreement.
+
+**How it is put together.** Render gives one public port, so `run.py` serves everything the
+public needs on it: the owner's app with the customer pages, and `/webhook` passed on to the
+WhatsApp channel inside the container. The operator console is not served there at all. You run
+it on your own machine against the same database, which is the posture of the SSH tunnel above.
+The whole service takes about 130 MB of memory, against Render's 512 MB.
+
+### 1. The database on Supabase
+
+1. New project, region Mumbai, a strong database password. Note the project reference, the part
+   before `.supabase.co`.
+2. Connect → **Session pooler**, port 5432. The direct address is IPv6-only and Render cannot
+   reach it. The pooler address looks like
+   `postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`.
+   That is `DATABASE_ADMIN_URL`.
+3. `DATABASE_URL` is the same address with the user `app_login.<ref>` and a second password of your
+   choosing. The first start creates that role with that password; nothing to do by hand. Behind
+   the pooler a user is written `role.<ref>`, and the migration knows to create `app_login`.
+
+Neon's free tier works the same way with its ordinary connection string, and never pauses a
+project, only its compute, which wakes in under a second.
+
+### 2. The service on Render
+
+1. Push the repository to GitHub. In Render: New → Blueprint → that repository. `render.yaml` in
+   the root describes the service, and Render asks for the values it cannot make up.
+2. Fill in `DATABASE_URL`, `DATABASE_ADMIN_URL`, the model (`DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`
+   and `DEEPSEEK_MODEL`, or the `VERTEX_*` values with `AI_PROVIDER` removed), `SARVAM_API_KEY`,
+   and the push key from `python scripts/make_vapid.py` as `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`.
+   Render generates `SHARE_SECRET` and `MCP_SERVICE_TOKEN`. Copy `SHARE_SECRET` somewhere safe:
+   every PIN and every link depends on it, and the console on your machine needs the same one.
+3. Deploy. The first build takes a few minutes. The log ends with `one port http://0.0.0.0:10000`,
+   and `https://<name>.onrender.com/health` answers `{"status": "ok"}`. `OWNER_URL` and
+   `PUBLIC_URL` need no setting: the service takes its own address from Render.
+4. Keep it awake with a free uptime monitor (UptimeRobot, cron-job.org) opening `/health` every
+   ten minutes. Render's free allowance is 750 instance hours a month, which is one service awake
+   for the whole month. A second free service kept awake would run the allowance out.
+
+### 3. Your console, on your own machine
+
+The console needs the same database and the same secrets. Set them in the shell for that session,
+so the development `.env` stays as it is (the environment wins over the file), and start with
+`--no-worker` so that only the service delivers reminders:
+
+```powershell
+$env:DATABASE_URL = "<the app URL>"; $env:DATABASE_ADMIN_URL = "<the admin URL>"
+$env:SHARE_SECRET = "<from Render>"; $env:VAPID_PRIVATE_KEY = "<the same key>"
+$env:OWNER_URL = "https://<name>.onrender.com"; $env:PUBLIC_URL = $env:OWNER_URL
+.venv/Scripts/python run.py --no-worker
+```
+
+Then as above: create the business, press **Invite the owner**, send the link. It opens on the
+phone against Render. What you type in the console is saved in the database the phone reads.
+
+### WhatsApp on the demo
+
+The webhook address for the Meta dashboard is `https://<name>.onrender.com/webhook`. A sleeping
+service loses nothing: Meta sends the message again, and it is handled once the service is awake.
+
+### What the demo cannot show
+
+Reminders at a set hour arrive only while the service is awake, which is why the monitor matters.
+There is no backup unless you take one from your machine (`pg_dump` against the pooler address).
+Supabase's free database is paused after a week without activity and has to be restored by hand
+from its dashboard; a service kept awake keeps it active.

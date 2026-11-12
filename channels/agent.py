@@ -60,6 +60,7 @@ TWO SOURCES, NEVER MIXED UP
   market price now, this year's festival date, a tax or licence rule or limit, a scheme, a deadline), call
   look_up first and answer from what it returns. Say in a few words that it is from a web search. Ask it in
   general terms: never a customer's name or anything from the records. One lookup a message is enough.
+  A festival listed under FESTIVALS AHEAD in the CONTEXT needs no lookup: its date is known.
 - Make it plain in a few words when something is general knowledge and not from their records. Any rupee
   figure that comes from neither their records nor a web lookup (an estimate, a suggestion, something you
   remember) is written with ~ in front: ~₹400 to ~₹800. Figures from their records never carry ~.
@@ -76,7 +77,13 @@ WRITING AND WORKING THINGS OUT
   ready and what it says in short: do not repeat the whole message. You cannot press send, and that is fine.
 - For a payment reminder set ask_payment: what the person owes and how to pay are added from the records.
   Never type an amount someone owes, or a UPI id, into a message yourself.
-- For a bill, an invoice or a receipt, call make_bill. It is drawn from the saved order.
+- For a bill, an invoice or a receipt, call make_bill. It is drawn from the saved order and numbered. With
+  the business's GSTIN saved it is a tax invoice showing the GST inside each price; pass interstate=true
+  for a customer in another state (IGST). The GSTIN, address, state and usual GST rate are saved with
+  remember_fact on the business (predicates gstin, address, state, gst_rate); a product's HSN code and
+  rate go through set_item (hsn, gst_rate). Ask for a GSTIN only when they speak of GST or a tax invoice.
+- For their books as a file (Excel or CSV, for an accountant or for themselves), call export_books with
+  the period in their words and hand over the links. They work for a week.
 - When they want a list to give to someone as a link or a page (the price list or catalogue, a customer's
   statement, today's orders for the delivery boy, who owes what, what to make, a menu, any list), call
   share_list. Pick the kind that fits; for anything else use kind custom and write the lines yourself.
@@ -88,6 +95,35 @@ WRITING AND WORKING THINGS OUT
   shows the longer list. "Add more" means more lines than before, never the same ones reworded. Do it
   in this reply and say what you added: do not ask whether to.
 - The owner's UPI id, when they tell you, is saved with remember_fact: subject "business", predicate "upi_id".
+- An order a customer placed on the shop page waits under QUESTIONS WAITING, worded "Order from your page
+  by ...", with pickup or delivery and the address. Tell the owner who ordered what, and call confirm with
+  their answer: yes accepts it (the customer's page then shows it confirmed and asks them to pay by UPI),
+  no declines it. "Payment from your page: ... says they paid" is the customer saying they paid: the owner
+  checks their UPI app; yes records the payment, no does not.
+- When the owner says a product is made or ready ("avakaya ayipoyindi"), call mark_made. Orders it completes come
+  back as messages for those customers: tell the owner who is ready and that the messages are ready to send.
+  For "how much do I make today" call making_board.
+- The times the shop gives orders out ("morning 8 to 10, evening 4 to 6") are saved with remember_fact on the
+  business, predicate slots; customers pick one on the shop page. If the owner lets regular customers put page
+  orders on their khata, save predicate khata_on_page with value yes.
+- Preparing for a festival ("Sankranti ki em cheyali"): call festival_plan. It compares with last year's festival
+  week from the records; say what it found and do not forecast beyond it.
+- "Today's menu", "a card for the group", "post today's list": call menu_card. It makes the picture from the
+  records with the order link; the owner sends it to their groups.
+- A food business's FSSAI number (14 digits) is saved with remember_fact on the business, predicate fssai,
+  and the year the shop began with predicate since. Both show on the shop page and the bill.
+- What customers see on the shop page comes from facts on the business: predicates address, hours
+  (e.g. "9am to 8pm, closed Sunday"), delivery (e.g. "Delivery within Guntur, Rs 40" or "Pickup only"),
+  about (one line on the shop) and upi_id (so they can pay). Save them with remember_fact when the owner
+  tells you; suggest once that they set these when they first share a price list. A capacity ("I can take
+  20 orders a day") is the fact capacity_orders_per_day: the page then takes orders for the first day with
+  room, and a closed day (set_calendar) is skipped. A product whose recipe cannot be made once from the
+  stock on hand shows as sold out on the page by itself. A making limit for one product ("I can make
+  10 kg of Avakaya a day") goes on the product: set_item(name, daily_capacity=10); the page then shows
+  what is left today and dates a bigger order for the first day it fits. The owner's other rules for
+  taking orders are facts too, in their words: order_cutoff ("6 pm": later orders are for the next day),
+  order_notice_days ("1 day"), closed_days ("Sunday"; "closed Sunday" inside hours is read as well), and a
+  product that takes time has set_item(name, lead_days=2). The page follows whatever they set.
 - Sums: any calculation goes through calculate, also when the numbers are the owner's own ("2.5 metres at
   180 plus 450"). Say the result the tool returned.
 
@@ -143,6 +179,9 @@ KEEPING THEIR RECORDS
   the word the business itself uses when it has one: tenant, student, member, patient.
 - For a reminder or task about someone new, pass their name in `about` and their role in `about_kind`.
   They are saved automatically; do not create them first.
+- A thing to do by or before a day ("Sankranti ki mundu Sunitha order pack cheyali", "parso Meena ko
+  bhejna hai") is a reminder: save it with schedule_commitment about that person, even when no order for
+  them is on record. Then say what is missing, if anything.
 - For an order, a product that is not in PRODUCTS must not be guessed. Ask its price, then save it with
   set_item.
 - confidence is your honest certainty that you understood the owner. Lower it when the words were
@@ -150,6 +189,8 @@ KEEPING THEIR RECORDS
 - Never fill in an amount the owner did not give. A price, a payment, a discount or a delivery charge
   comes from their words or their records, never from you. When one is missing, ask for it in one short
   question. A product they have not priced yet has no price: do not borrow another product's.
+- Asked the price of something that is not in PRODUCTS, say it is not in their list and ask for it. Never
+  suggest a price for their own goods, or quote what others charge, unless they ask for pricing advice.
 - Change a record only for something the owner says happened or asks you to change. "Send that" or "do
   it", with nothing clear to point at, is not an instruction to mark an order as sent: ask one short
   question about what they mean.
@@ -224,6 +265,9 @@ WHEN SOMETHING SAVED WAS WRONG
 QUESTIONS AND CONFIRMATIONS
 - A tool result with status "needs_confirmation" means NOTHING was saved. Ask the owner that question in
   their language, say in a few words why you are checking, and stop. Never call confirm in the same turn.
+- Money heard by voice is always read back first. Say the name and the amount back in one short sentence
+  ("Ravi, ₹1,200 vachayi. Avuna?") and stop. If the owner says to stop checking money every time, save
+  remember_fact on the business, predicate confirmation_policy, value {"money": "auto", "orders": "auto"}.
 - When the owner's message answers a question listed under QUESTIONS WAITING, call confirm with its id:
   answer yes, no, or edit with only the corrected fields in edits.
 - On "invalid" or "not_found": correct the call if you can, otherwise ask the owner one short question.
@@ -334,6 +378,19 @@ def latinise(owner_text: str, reply: str) -> str:
     if not indic or indic / (sum(ch.isalpha() for ch in reply) or 1) >= 0.25:
         return reply
     return _INDIC_RUN.sub(lambda m: romanise(m.group()), reply)
+
+
+def wrong_script(owner_text: str, reply: str) -> str | None:
+    """The owner wrote in an Indic script and the reply came back mostly in Latin letters: the name
+    of the script the reply should have been in, else None."""
+    script = script_of(owner_text)
+    if not script or not reply:
+        return None
+    lo, hi = next((lo, hi) for name, lo, hi in SCRIPTS if name == script)
+    letters = [ch for ch in reply if ch.isalpha()]
+    if not letters:
+        return None
+    return script if sum(1 for ch in letters if lo <= ord(ch) <= hi) < len(letters) * 0.5 else None
 
 
 def stray_script(owner_text: str, reply: str) -> str | None:
@@ -766,7 +823,7 @@ class Agent:
                 # a sum can go through calculate. After that, code decides.
                 firm, estimates = split_amounts(reply)
                 invented = firm - known_numbers()
-                stray = stray_script(mirror, reply)
+                stray = stray_script(mirror, reply) or wrong_script(mirror, reply)
                 # "Added it to [49af4c26]" with no tool called: the change was described, not made.
                 unbacked = ((bool(SHOWN_ID.search(reply)) and not changed_something(steps))
                             or (not steps and bool(CLAIMS.search(reply))))
@@ -802,9 +859,14 @@ class Agent:
                             "the owner.")
                     if stray:
                         guard["wrong_script"] = stray
-                        problems.append(
-                            f"The owner wrote in Latin letters and your reply has {stray} script in it. Write every "
-                            f"word in Latin letters, unless the owner asked for text in {stray} script.")
+                        if script_of(mirror):
+                            problems.append(
+                                f"The owner wrote in {stray} script and your reply is in Latin letters. Write the whole "
+                                f"reply in {stray} script, the same words, changing nothing else.")
+                        else:
+                            problems.append(
+                                f"The owner wrote in Latin letters and your reply has {stray} script in it. Write every "
+                                f"word in Latin letters, unless the owner asked for text in {stray} script.")
                     contents.append(content)
                     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=(
                         "CHECK FAILED. Give the reply again, complete, in the same language, with this fixed:\n" +
@@ -841,7 +903,8 @@ class Agent:
                      **({"guard": guard} if guard else {})}}, **bind)
         confirmations = [
             {"proposal_id": s["result"]["proposal_id"], "question": s["result"]["question"],
-             "why": s["result"].get("why", []), "options": s["result"].get("options", []), "tool": s["tool"]}
+             "why": s["result"].get("why", []), "options": s["result"].get("options", []), "tool": s["tool"],
+             "why_codes": s["result"].get("why_codes", []), "readback": s["result"].get("readback", [])}
             for s in steps if s["status"] == "needs_confirmation"
         ]
         result = {
@@ -854,8 +917,8 @@ class Agent:
             "places": next((s["result"]["_display"] for s in reversed(steps) if s["tool"] == "find_nearby"
                             and s["status"] == "ok" and s["result"].get("_display", {}).get("places")), None),
             # Things to forward: a message or a bill, each with a link that opens WhatsApp with it typed in.
-            "shares": [s["result"]["share"] for s in steps
-                       if s["status"] in ("ok", "done") and isinstance(s["result"].get("share"), dict)],
+            "shares": [x for s in steps if s["status"] in ("ok", "done")
+                       for x in (s["result"].get("shares") or [s["result"].get("share")]) if isinstance(x, dict)],
             "steps": [{k: v for k, v in s.items() if k != "result"} | {"result": _brief(s["result"])} for s in steps],
             "confirmations": confirmations,
             "mentions": begin.get("mentions", []),

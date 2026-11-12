@@ -1,0 +1,54 @@
+# Sahachar as a free demo on Render, with the database on Supabase or Neon (both free).
+# In Render: New -> Blueprint -> this repository. Render reads this file and asks for the values
+# marked `sync: false`. The steps are in docs/DEPLOY.md, "A free demo on Render and Supabase".
+#
+# The free instance sleeps after fifteen minutes without a visitor and wakes in about a minute;
+# a free uptime monitor on /health every ten minutes keeps it awake. One such service fits in the
+# 750 free instance hours a month; two would not.
+services:
+  - type: web
+    name: sahachar-demo
+    runtime: docker
+    plan: free
+    region: singapore                  # the Render region nearest India
+    healthCheckPath: /health
+    envVars:
+      # One public port: the owner's app, the customer pages and /webhook. No console (docs/DEPLOY.md).
+      - key: ONE_PORT
+        value: "10000"
+      - key: MCP_HOST
+        value: 127.0.0.1
+      # The database: Supabase's session pooler address (port 5432), or Neon's connection string.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_ADMIN_URL
+        sync: false
+      # Never change SHARE_SECRET once owners are in: every PIN and every link depends on it.
+      - key: SHARE_SECRET
+        generateValue: true
+      - key: MCP_SERVICE_TOKEN
+        generateValue: true
+      # The model. DeepSeek through its OpenAI-style API; or remove AI_PROVIDER and set VERTEX_CREDENTIALS,
+      # VERTEX_PROJECT and VERTEX_LOCATION for Gemini on Vertex AI.
+      - key: AI_PROVIDER
+        value: deepseek
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_BASE_URL
+        sync: false
+      - key: DEEPSEEK_MODEL
+        sync: false
+      # Speech, Sarvam.
+      - key: SARVAM_API_KEY
+        sync: false
+      # The month's ceiling for model and speech spend, in rupees; the meter stops the assistant there.
+      - key: AI_MONTHLY_BUDGET_INR
+        value: "300"
+      # Push to owners' phones. Make the key once with: python scripts/make_vapid.py
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      # Optional: errors posted to a Slack or Discord webhook, one line each.
+      # - key: ALERT_WEBHOOK
+      #   sync: false

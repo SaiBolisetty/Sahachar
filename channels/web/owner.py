@@ -39,10 +39,35 @@ STATIC = Path(__file__).parent / "static"
 # "":   an owner-app request with nobody signed in.
 # id:   the business of the owner who is signed in.
 SIGNED_IN: contextvars.ContextVar[str | None] = contextvars.ContextVar("signed_in", default=None)
+# A helper signed in on their own phone: {id, name, powers}. None for the owner and the console.
+HELPER: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("helper", default=None)
+# What each power lets a helper change. Reading is open to every helper.
+POWER_TOOLS = {
+    "orders": {"record_order", "update_order", "mark_made", "share_message", "make_bill", "schedule_commitment",
+               "update_commitment", "record_stock_move", "remember_entity", "undo_last", "notice_facts"},
+    "money": {"record_money", "correct_money", "export_books"},
+    "shop": {"set_item", "set_recipe", "share_list", "stop_sharing", "set_calendar", "remember_fact", "remember_vocabulary",
+             "forget", "link", "menu_card"},
+}
+OWNER_ONLY = {"helper_invite", "helper_change", "helpers_list", "owner_consent", "onboarding_skip"}
+
+
+def helper_may(helper: dict[str, Any], tool: str) -> bool:
+    """Whether a helper may run this tool: reading always; a change only within their powers."""
+    if tool in OWNER_ONLY:
+        return False
+    allowed = set().union(*(POWER_TOOLS.get(p, set()) for p in helper.get("powers") or []))
+    if tool in allowed:
+        return True
+    from mcp_server.registry import REGISTRY
+    spec = REGISTRY.get(tool)
+    if spec is None:
+        return False
+    return spec.kind != "write" or tool in ("turn_begin", "turn_end", "owner_logout", "push_subscribe", "warm_up")
 # Calls that are not about one business, and that an owner's request may still make.
 OPEN_TOOLS = {"warm_up", "owner_join", "owner_login", "owner_session", "owner_logout"}
 PUBLIC_PATHS = ("/login", "/join/", "/api/login", "/api/join", "/api/config", "/static/", "/manifest.webmanifest",
-                "/sw.js", "/bill/", "/pay/", "/v/", "/f/", "/health", "/favicon.ico")
+                "/sw.js", "/bill/", "/pay/", "/v/", "/o/", "/f/", "/health", "/favicon.ico", "/webhook")
 # What an owner who has not yet agreed to what is kept may still do: read the wording and agree, or leave.
 BEFORE_CONSENT = ("/api/consent", "/api/logout", "/api/warm", "/api/push/subscribe")
 
@@ -82,6 +107,18 @@ class Guarded:
                 raise HTTPException(403, "That is not available here.")
             if claimed is not None and (not who or str(claimed) != who):
                 raise HTTPException(403, "That is not your business.")
+        helper = HELPER.get()
+        if helper is not None:
+            name = helper.get("name") or "A helper"
+            if tool == "turn_begin":
+                # What a helper says or taps is recorded under their name; the assistant knows who is speaking.
+                args = {**(args or {}), "text": f"[{name}, helper] " + str((args or {}).get("text") or "")}
+            elif tool == "confirm":
+                asked = await self._brain.call("proposal_tool", {"proposal_id": (args or {}).get("proposal_id", "")}, **meta)
+                if asked.get("tool") and not helper_may(helper, asked["tool"]):
+                    return {"status": "not_allowed", "problems": [f"{name} cannot answer this one. The owner can."]}
+            elif not helper_may(helper, tool):
+                return {"status": "not_allowed", "problems": [f"{name} cannot do this. Ask the owner."]}
         return await self._brain.call(tool, args, **meta)
 
 
@@ -121,14 +158,18 @@ def install(app: FastAPI, svc: Any, settings: Settings, push: Any) -> None:
         if found.get("status") != "ok":
             sessions.pop(token, None)
             return None
-        sessions[token] = (time.monotonic() + 60, found["seller"])
+        found["seller"]["helper"] = found.get("helper")
+        if found.get("helper") is None:      # a helper's session is checked every time: removing them ends it at once
+            sessions[token] = (time.monotonic() + 60, found["seller"])
         svc.languages[found["seller"]["id"]] = found["seller"]["primary_language"]
         return found["seller"]
 
     def same_site(request: Request) -> bool:
         """A request that changes something must come from this app's own pages."""
         origin = request.headers.get("origin")
-        if origin:
+        # A page sent with "Referrer-Policy: no-referrer" (the customer's shop page) makes the browser say
+        # "Origin: null" on its own form posts. Then the browser's Sec-Fetch-Site decides, as with no origin.
+        if origin and origin != "null":
             return urlsplit(origin).netloc == request.headers.get("host")
         return request.headers.get("sec-fetch-site", "same-origin") in ("same-origin", "none")
 
@@ -151,6 +192,7 @@ def install(app: FastAPI, svc: Any, settings: Settings, push: Any) -> None:
         try:
             seller = await who_is(request.cookies.get(COOKIE))
             SIGNED_IN.set(seller["id"] if seller else "")
+            HELPER.set((seller or {}).get("helper"))
             request.state.seller = seller
             path = request.url.path
             if request.method not in ("GET", "HEAD", "OPTIONS") and not same_site(request):
@@ -211,7 +253,7 @@ def install(app: FastAPI, svc: Any, settings: Settings, push: Any) -> None:
     @app.get("/api/me")
     async def me(request: Request) -> dict[str, Any]:
         return {"status": "ok", "seller": request.state.seller, "push": push.public_key if push else None,
-                "consented": bool(request.state.seller.get("consented"))}
+                "consented": bool(request.state.seller.get("consented")), "helper": request.state.seller.get("helper")}
 
     @app.post("/api/consent")
     async def consent(body: ConsentIn, request: Request) -> dict[str, Any]:

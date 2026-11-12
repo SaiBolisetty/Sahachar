@@ -6,6 +6,7 @@ import re
 from decimal import Decimal
 from typing import Any, Iterable
 
+from .lexicon import same_thing
 from .registry import SellerCtx, ToolProblem
 from .util import clean_id, fold, inr, looks_like_id, sid, similar
 
@@ -16,7 +17,7 @@ NOT_A_PARTY = ("item", "material", "place", "batch")
 async def match_entities(
     sc: SellerCtx, ref: str, kinds: Iterable[str] | None = None, exclude: Iterable[str] | None = None
 ) -> tuple[list[dict[str, Any]], str]:
-    """Returns (matches, how) where how is id | exact | partial | fuzzy | none."""
+    """Returns (matches, how) where how is id | exact | partial | fuzzy | lexicon | none."""
     ref = (ref or "").strip()
     if not ref:
         return [], "none"
@@ -54,7 +55,20 @@ async def match_entities(
         if best >= 0.84:
             scored.append((best, e))
     scored.sort(key=lambda x: -x[0])
-    return [e for _, e in scored[:5]], "fuzzy" if scored else "none"
+    if scored:
+        return [e for _, e in scored[:5]], "fuzzy"
+    # The same thing in another language: "lemon pickle" for the item saved as "Nimmakaya 500g".
+    # Only things are found this way; a person called Sona is not "gold". Sizes stay apart.
+    found = [
+        e for e in candidates
+        if e["kind"] not in ("person", "business")
+        and not (ref_digits and re.findall(r"\d+", e["name"]) and re.findall(r"\d+", e["name"]) != ref_digits)
+        and any(same_thing(ref, n) for n in (e["name"], *e["aliases"]))
+    ]
+    if found:
+        sized = [e for e in found if re.findall(r"\d+", e["name"]) == ref_digits] if ref_digits else []
+        return (sized or found)[:5], "lexicon"
+    return [], "none"
 
 
 async def pending_for(sc: SellerCtx, entity_ids: list[Any]) -> dict[str, Decimal]:

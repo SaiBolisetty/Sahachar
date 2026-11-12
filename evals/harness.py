@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -57,6 +58,14 @@ class Outcome:
     cost_inr: float = 0.0
     guard: str | None = None
     busy: bool = False   # the model could not be reached, so this run says nothing about quality
+
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _local(value: Any) -> Any:
+    """A timestamp as Indian time, so a case can say 18:00 and mean six in the evening."""
+    return value.astimezone(IST) if hasattr(value, "astimezone") else value
 
 
 def load_cases(path: Path = CASES) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -117,7 +126,7 @@ async def snapshot(app: AppState, seller_id: str) -> list[str]:
                 " (select string_agg(rtrim(rtrim(l.qty::text, '0'), '.') || ' x ' || l.description, ', ' order by l.id)"
                 "    from order_lines l where l.order_id = o.id) as lines"
                 " from orders o left join entities c on c.id = o.customer_entity_id order by o.created_at"):
-            due = f" due={o['due_at']:%Y-%m-%d}" if o["due_at"] else ""
+            due = f" due={_local(o['due_at']):%Y-%m-%d}" if o["due_at"] else ""
             out.append(f"order {o['customer'] or '?'}: {o['lines'] or ''} total={float(o['total_inr']):g}"
                        f" status={o['status']}{due}")
         for m in await c.fetch(
@@ -129,7 +138,7 @@ async def snapshot(app: AppState, seller_id: str) -> list[str]:
                 "select cm.kind, cm.title, cm.status, cm.recurrence, coalesce(cm.remind_at, cm.due_at) as at,"
                 " e.name as about from commitments cm left join entities e on e.id = cm.about_entity_id"
                 " order by cm.created_at"):
-            at = f"{r['at']:%Y-%m-%d %H:%M}" if r["at"] else "-"
+            at = f"{r['at'].astimezone(IST):%Y-%m-%d %H:%M}" if r["at"] else "-"     # as the owner would say it
             out.append(f"reminder kind={r['kind']} title=\"{r['title']}\" about={r['about'] or '-'} at={at}"
                        f" repeat={r['recurrence'] or '-'} status={r['status']}")
         for d in await c.fetch("select day, status, note from calendar_days order by day"):

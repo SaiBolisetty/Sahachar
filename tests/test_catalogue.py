@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import dataclasses
 
+import re
+
 import httpx
 import pytest
 import pytest_asyncio
@@ -18,6 +20,11 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 # Not a real picture, but the server never decodes one: it only keeps what the page sent.
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 600 + b"\xff\xd9"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x01" * 400
+
+
+def claim_of(path: str, secret: str) -> dict:
+    """What a signed /f/ link says, so two links to the same file compare equal whatever second signed them."""
+    return sharing.unsign(path[3:], secret) or {}
 
 
 @pytest_asyncio.fixture(loop_scope="session")
@@ -90,10 +97,12 @@ async def test_the_picture_opens_by_its_signed_link_and_the_page_shows_the_catal
 
     share = (await shop("share_list", kind="price_list"))["share"]
     page = await http.get(share["page"])
-    assert page.status_code == 200 and "<script" not in page.text
-    assert 'class="catalogue"' in page.text and f'<img src="{path}"' in page.text            # Avakaya's photo
+    assert page.status_code == 200 and page.text.count("<script") == 1
+    assert 'class="catalogue"' in page.text
+    shown = re.search(r'<img src="/f/([^"]+)"', page.text)                                   # Avakaya's photo
+    assert shown and claim_of("/f/" + shown.group(1), app.settings.share_secret)["f"] == claim_of(path, app.settings.share_secret)["f"]
     assert '<div class="nopic">G</div>' in page.text                                         # Gongura has none yet
-    assert "₹400 / kg" in page.text and "https://wa.me/" in page.text
+    assert "₹400" in page.text and "/ kg" in page.text and "https://wa.me/" in page.text
 
 
 async def test_the_products_screen_uploads_a_shrunk_picture_and_can_take_it_off(app, http, shop):

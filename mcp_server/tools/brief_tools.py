@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from ..memory import add_usage
 from ..registry import Identity, SellerCtx, tool
-from ..util import inr
+from ..util import inr, qty_str
 from .compute_tools import ComputeArgs, _sales, pending, reorder_due, today_plan
 
 OFF_WORDS = {"off", "no", "false", "stop", "never", "none", "vaddu", "nahi", "0"}
@@ -122,6 +122,35 @@ async def brief_build(sc: SellerCtx, a: Nothing) -> dict[str, Any]:
     if sales["orders"] or sales["money_received_inr"] or sales["money_paid_out_inr"]:
         lines.append(f"Yesterday: {sales['orders']} orders worth {inr(sales['order_value_inr'])}, "
                      f"{inr(sales['money_received_inr'])} received, {inr(sales['money_paid_out_inr'])} paid out.")
+    from .page_tools import availability, page_stats
+    page = await page_stats(sc)
+    if page["waiting_orders"] or page["waiting_claims"]:
+        parts = []
+        if page["waiting_orders"]:
+            parts.append(f"{page['waiting_orders']} order{'s' if page['waiting_orders'] != 1 else ''} from the shop page"
+                         + (f" (the oldest {page['oldest_hours']} hours ago)" if page["oldest_hours"] else ""))
+        if page["waiting_claims"]:
+            parts.append(f"{page['waiting_claims']} payment{'s' if page['waiting_claims'] != 1 else ''} to check in your UPI app")
+        lines.append("Waiting for your word: " + " and ".join(parts) + ".")
+    if page["orders"]:
+        lines.append(f"Shop page this week: {page['orders']} order{'s' if page['orders'] != 1 else ''} worth {inr(page['value_inr'])}"
+                     + (f" ({', '.join(page['top_items'])})" if page["top_items"] else "")
+                     + (f", opened {page['opens']} times" if page["opens"] else "") + ".")
+    avail = await availability(sc)
+    if avail["earliest"]:
+        lines.append(f"The shop page is taking orders for {avail['earliest_text']}: {avail.get('reason_text') or 'today is ' + str(avail['reason'])}.")
+    elif avail["no_day"]:
+        lines.append("The shop page is not taking orders: every day for two weeks is closed or full.")
+    if avail["sold_out_names"]:
+        lines.append("Shown as sold out on the page (stock below one batch): " + ", ".join(avail["sold_out_names"]) + ".")
+    if avail.get("items"):
+        said = []
+        for lim in avail["items"].values():
+            if float(lim["ordered_today"]) > 0 or lim["full_today"]:
+                said.append(f"{lim['name']} {qty_str(lim['ordered_today'])} of {qty_str(lim['capacity'])} {lim['unit']} ordered"
+                            + (" (full" + (f", next free {lim['next_free_text']}" if lim.get("next_free_text") else "") + ")" if lim["full_today"] else ""))
+        if said:
+            lines.append("Making today: " + "; ".join(said) + ".")
     sample = await sc.conn.fetchval(
         "select payload->>'text' from events where kind = 'message_in' and payload->>'text' not like '(%'"
         " order by occurred_at desc limit 1")

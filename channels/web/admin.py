@@ -25,7 +25,7 @@ logger = logging.getLogger("admin")
 COOKIE = "sa_admin"
 STATIC = Path(__file__).parent / "static"
 # Reachable without an admin session: the sign-in itself, the app's files, and the pages customers open from links.
-PUBLIC_PATHS = ("/admin/login", "/api/admin/login", "/static/", "/v/", "/f/", "/bill/", "/pay/", "/health", "/favicon.ico")
+PUBLIC_PATHS = ("/admin/login", "/api/admin/login", "/static/", "/v/", "/o/", "/f/", "/bill/", "/pay/", "/health", "/favicon.ico")
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
@@ -73,7 +73,7 @@ def install(app: FastAPI, svc: Any, settings: Settings) -> None:
 
     def same_site(request: Request) -> bool:
         origin = request.headers.get("origin")
-        if origin:
+        if origin and origin != "null":          # "null": a no-referrer page of this app's own; Sec-Fetch-Site decides
             return urlsplit(origin).netloc == request.headers.get("host")
         return request.headers.get("sec-fetch-site", "same-origin") in ("same-origin", "none")
 

@@ -153,7 +153,8 @@ async def plan_rework(sc: SellerCtx, predicate: str, value: Any) -> list[dict[st
 
 
 async def plan_rework_stock(sc: SellerCtx, material_id: str | None, name: str, unit: str, *,
-                            added: Decimal | None = None, level: Decimal | None = None) -> list[dict[str, Any]]:
+                            added: Decimal | None = None, level: Decimal | None = None,
+                            why: str | None = None) -> list[dict[str, Any]]:
     """Stock of a material changed: more came (`added` above zero), some went (below zero), or it
     was counted (`level`). The open reminders about it running out, and where each one goes."""
     if material_id is None:
@@ -176,12 +177,14 @@ async def plan_rework_stock(sc: SellerCtx, material_id: str | None, name: str, u
             uses.append(u)
         if not touched:
             continue
-        if level is not None:
-            why = f"{name} was counted: {qty_str(level)} {unit}"
+        if why:
+            reason = why
+        elif level is not None:
+            reason = f"{name} was counted: {qty_str(level)} {unit}"
         else:
-            why = f"{qty_str(abs(added))} {unit} of {name} {'came in' if added > 0 else 'went out'}"
+            reason = f"{qty_str(abs(added))} {unit} of {name} {'came in' if added > 0 else 'went out'}"
         # The other things it rests on have not changed, so the first of them to run out still decides.
-        moves.append(_move(sc, r, from_uses(uses, r["lead_seconds"], now, hour), why, uses=uses))
+        moves.append(_move(sc, r, from_uses(uses, r["lead_seconds"], now, hour), reason, uses=uses))
     return moves
 
 

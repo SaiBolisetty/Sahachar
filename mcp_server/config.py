@@ -65,6 +65,19 @@ def _admin_hash(stored: str | None, plain: str | None) -> str | None:
     return None
 
 
+def _margins(spec: str) -> dict[str, float]:
+    """"hi:0.05,te:0.02" -> {"hi": 0.05, "te": 0.02}. Anything unreadable is left out."""
+    out: dict[str, float] = {}
+    for part in (spec or "").split(","):
+        code, _, value = part.strip().partition(":")
+        try:
+            if code and value:
+                out[code.strip().lower()[:2]] = float(value)
+        except ValueError:
+            continue
+    return out
+
+
 @dataclass(frozen=True)
 class Settings:
     # database
@@ -115,6 +128,7 @@ class Settings:
     default_reminder_hour: int
     auto_low_confidence: float
     auto_money_confidence: float
+    language_confidence_margin: dict[str, float]     # {"hi": 0.05}: ask sooner in that language
     large_qty: float
     semantic_wait_ms: int
     # WhatsApp channel (Meta Cloud API)
@@ -144,6 +158,8 @@ class Settings:
     owner_host: str
     owner_port: int
     owner_url: str | None       # the HTTPS address owners open; invites and the session cookie use it
+    one_port: int | None        # serve the owner's app, the customer pages and the webhook on this one port
+                                # (hosts such as Render give exactly one and name it in PORT); no console
     session_days: int
     # the operator console's own sign-in, needed once the console is reachable from anywhere but this machine
     admin_user: str
@@ -222,6 +238,8 @@ def get_settings() -> Settings:
     rates = {"google": ("0.30", "2.50", "0.03"), "deepseek": ("0.10", "0.35", "0.003")}[provider]
     price_in = float(get("PRICE_INPUT_USD_PER_MTOK", rates[0]))
     mcp_port = int(get("MCP_PORT", "8765"))
+    # A host that runs the service tells it its own https address; Render does in RENDER_EXTERNAL_URL.
+    own_address = (get("RENDER_EXTERNAL_URL") or "").rstrip("/") or None
     return Settings(
         database_url=get("DATABASE_URL", "postgresql://app_login:app_login@127.0.0.1:5433/brain"),
         database_admin_url=get("DATABASE_ADMIN_URL", "postgresql://postgres:postgres@127.0.0.1:5433/brain"),
@@ -259,10 +277,11 @@ def get_settings() -> Settings:
         price_cached_in_usd_per_mtok=float(get("PRICE_CACHED_INPUT_USD_PER_MTOK", rates[2] or str(price_in))),
         price_embed_usd_per_mtok=float(get("PRICE_EMBED_USD_PER_MTOK", "0.15")),
         stt_inr_per_hour=float(get("SARVAM_STT_INR_PER_HOUR", "30")),
-        tts_inr_per_10k_chars=float(get("SARVAM_TTS_INR_PER_10K_CHARS", "15")),
+        tts_inr_per_10k_chars=float(get("SARVAM_TTS_INR_PER_10K_CHARS", "30")),    # bulbul:v3 list price, 2026-11
         default_reminder_hour=int(get("DEFAULT_REMINDER_HOUR", "9")),
         auto_low_confidence=float(get("AUTO_LOW_CONFIDENCE", "0.8")),
         auto_money_confidence=float(get("AUTO_MONEY_CONFIDENCE", "0.85")),
+        language_confidence_margin=_margins(get("LANGUAGE_CONFIDENCE_MARGIN", "")),
         large_qty=float(get("LARGE_QTY", "50")),
         semantic_wait_ms=int(get("SEMANTIC_WAIT_MS", "900")),
         whatsapp_token=get("WHATSAPP_TOKEN"),
@@ -290,7 +309,8 @@ def get_settings() -> Settings:
         price_places_usd_per_1k=float(get("PRICE_PLACES_USD_PER_1K", "10.5")),
         owner_host=get("OWNER_HOST", "127.0.0.1"),
         owner_port=int(get("OWNER_PORT", "8630")),
-        owner_url=(get("OWNER_URL") or "").rstrip("/") or None,
+        owner_url=(get("OWNER_URL") or "").rstrip("/") or own_address,
+        one_port=int(get("ONE_PORT") or get("PORT") or 0) or None,
         session_days=int(get("SESSION_DAYS", "60")),
         admin_user=(get("ADMIN_USER") or "admin").strip(),
         admin_password_hash=_admin_hash(get("ADMIN_PASSWORD_HASH"), get("ADMIN_PASSWORD")),
@@ -302,6 +322,6 @@ def get_settings() -> Settings:
         vapid_private_key=get("VAPID_PRIVATE_KEY"),
         vapid_subject=get("VAPID_SUBJECT", "mailto:admin@example.com"),
         alert_webhook=get("ALERT_WEBHOOK"),
-        public_url=(get("PUBLIC_URL") or "").rstrip("/") or None,
+        public_url=(get("PUBLIC_URL") or "").rstrip("/") or own_address,
         share_secret=get("SHARE_SECRET") or get("MCP_SERVICE_TOKEN") or _kept_secret(),
     )

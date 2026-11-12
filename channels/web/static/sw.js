@@ -1,6 +1,7 @@
 // The service worker of the owner's app. Two jobs: keep the app's own files at hand so it
 // opens at once, and show a reminder or the morning brief when the app is closed.
-// It never keeps anything from /api: the owner's records stay on the server.
+// It never keeps anything from /api: the owner's records stay on the server. (The page itself keeps the last
+// copy of each screen on the owner's own phone for when there is no signal, and wipes it at log-out.)
 
 const CACHE = "sahachar-v3";
 const SHELL = ["/static/ui.css", "/static/common.js", "/static/i18n.js", "/static/chat.js", "/static/office.js",

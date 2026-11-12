@@ -4,7 +4,7 @@
 
 import { $, $$, OWNER, api, el, inr, seller, toast } from "/static/common.js";
 import { language, setLanguage, t } from "/static/i18n.js";
-import { confirmCard, draft, previewBrief, shareCard } from "/static/chat.js";
+import { confirmCard, draft, previewBrief, readbackRows, shareCard, speak } from "/static/chat.js";
 
 const office = $("#office");
 const pane = $("#view-office");
@@ -12,7 +12,7 @@ const sheet = $("#sheet");
 const sheetBody = $("#sheet-body");
 const TABS = ["talk", "today", "orders", "money", "more"];
 const LOCALE = { te: "te-IN", hi: "hi-IN", en: "en-IN" };
-const picked = { orders: "open" };
+const picked = { orders: "open", ordersView: "list" };
 let current = "talk";
 let business = null;      // the business that is open
 let drawn = 0;            // counts draws, so a slow answer for a screen already left is dropped
@@ -38,7 +38,24 @@ const eyebrow = (text) => el("h2", { class: "eyebrow", text });
 const none = (title, text = null) => el("div", { class: "none" }, el("b", { text: title }), text);
 const tag = (status) => el("span", { class: "tag " + status, text: t("status." + status) });
 const skeleton = () => el("div", { class: "list" }, el("div", { class: "skeleton" }), el("div", { class: "skeleton" }), el("div", { class: "skeleton" }));
-const get = (screen, query = "") => api(`/api/office/${screen}?seller_id=${encodeURIComponent(seller.id)}${query}`);
+// Each screen's last copy is kept on the owner's own phone and shown, marked, when the server cannot be
+// reached. Only in the owner's app, only the latest copy, and wiped at log-out.
+let earlier = false;
+async function get(screen, query = "") {
+  const path = `/api/office/${screen}?seller_id=${encodeURIComponent(seller.id)}${query}`;
+  const key = "bb.last:" + seller.id + ":" + screen + query;
+  try {
+    const fresh = await api(path);
+    if (OWNER) { try { localStorage.setItem(key, JSON.stringify(fresh)); } catch { /* a full phone keeps nothing */ } }
+    return fresh;
+  } catch (e) {
+    let kept = null;
+    if (OWNER && (!navigator.onLine || e instanceof TypeError)) { try { kept = JSON.parse(localStorage.getItem(key) || "null"); } catch { kept = null; } }
+    if (!kept) throw e;
+    earlier = true;
+    return kept;
+  }
+}
 const flat = (nodes) => nodes.flat(Infinity).filter(Boolean);
 const role = (text) => (text || "").replaceAll("_", " ");
 // A phone number the way it is read out here: 98123 45678.
@@ -88,7 +105,7 @@ function form(title, fields, onSave, { sub = null } = {}) {
       el("button", { class: "btn primary", type: "submit", text: t("common.save") })));
   node.addEventListener("submit", (e) => {
     e.preventDefault();
-    const problem = onSave(Object.fromEntries(new FormData(node)));
+    const problem = onSave(Object.fromEntries(new FormData(node)), node);
     if (problem) { error.textContent = problem; error.classList.remove("hidden"); } else closeSheet();
   });
   openSheet(title, [sub ? el("p", { class: "muted", text: sub }) : null, node], { close: false });
@@ -111,23 +128,32 @@ function settle(result, { said = false } = {}) {
   if (!said) window.dispatchEvent(new CustomEvent("office-turn", { detail: result }));
   const ask = result.confirmations?.[0];
   const share = result.shares?.[0];
+  const exported = result.result?.export;
+  if (exported?.files?.length) { openSheet(t("export.ready"), exportCard(exported)); draw({ quiet: true }); return; }
   if (ask) {
     openSheet(null, confirmCard(ask, { onAnswered: (answer) => {
       closeSheet();
       if (answer) settle(answer, { said: true }); else show("talk");
     } }));
-  } else if (share) openSheet(null, shareCard(share));
+  } else if (result.shares?.length > 1) openSheet(t("made.tell"), el("div", { class: "shares" }, result.shares.map(shareCard)));
+  else if (share) openSheet(null, shareCard(share));
   else { closeSheet(); toast((result.reply || "").replace(/^✓\s*/, "")); }
   draw({ quiet: true });
   count();
 }
 
-async function act(payload, from = null) {
+/** One tap that does something. `say` is spoken once it is done (not when it became a question):
+ *  money that came in is heard, the way a soundbox says it. */
+async function act(payload, from = null, { say = null } = {}) {
   if (from) from.disabled = true;
   try {
-    settle(await api("/api/office/act", { json: { seller_id: seller.id, ...payload } }));
+    const result = await api("/api/office/act", { json: { seller_id: seller.id, ...payload } });
+    settle(result);
+    if (say && !result.confirmations?.length) speak(say);
   } catch (e) { toast(e.message); } finally { if (from) from.disabled = false; }
 }
+
+const heard = (amount, name) => (name ? t("say.received", { amount: inr(amount), name }) : t("say.received_plain", { amount: inr(amount) }));
 
 async function remind(r, action, from) {
   from.disabled = true;
@@ -138,6 +164,57 @@ async function remind(r, action, from) {
 }
 
 // ---------- pieces shared by screens ----------
+
+/** Something waiting for the owner's word: an order from the shop page, a customer saying they paid, or a
+ * question the assistant held. Answered with one tap; the words on the buttons say what the tap does. */
+function waitingCard(q) {
+  const answer = (value) => (e) => act({ action: "answer", proposal: q.proposal_id, answer: value, question: q.question }, e.currentTarget);
+  if (q.kind === "page_order") {
+    const how = q.fulfilment === "delivery" ? t("waiting.delivery", { a: q.address || "" }) : t("waiting.pickup");
+    return el("article", { class: "card waiting" },
+      el("div", { class: "line1" }, el("span", { class: "who", text: q.customer || "—" }), el("span", { class: "no", text: q.phone || "" }),
+        el("span", { class: "tag received", text: t("waiting.neworder") }), el("span", { class: "amt", text: inr(q.total_inr) })),
+      el("div", { class: "what", text: q.items }),
+      el("div", { class: "meta" }, el("span", { text: how + (q.slot ? " · " + q.slot : "") }),
+        q.pay && q.pay !== "upi" ? el("span", { class: "tag " + (q.pay === "khata" ? "owes" : "packed"), text: t("waiting.pay_" + q.pay) }) : null,
+        q.note ? el("span", { text: "“" + q.note + "”" }) : null, el("span", { text: q.asked })),
+      el("div", { class: "actions" },
+        button(t("waiting.accept"), answer("yes"), "small primary"),
+        button(t("waiting.decline"), answer("no"), "small ghost"),
+        q.whatsapp ? el("a", { class: "btn small", href: q.whatsapp, target: "_blank", rel: "noopener", text: t("waiting.whatsapp") }) : null));
+  }
+  if (q.kind === "payment_claim") {
+    return el("article", { class: "card waiting" },
+      el("div", { class: "line1" }, el("span", { class: "who", text: q.customer || "—" }), el("span", { class: "no", text: q.order || "" }),
+        el("span", { class: "tag packed", text: t("waiting.paid") }), el("span", { class: "amt in", text: inr(q.amount_inr) })),
+      el("div", { class: "meta" }, el("span", { text: q.note || "" }), el("span", { text: q.asked })),
+      el("div", { class: "actions" },
+        button(t("waiting.received"), (e) => act({ action: "answer", proposal: q.proposal_id, answer: "yes", question: q.question },
+          e.currentTarget, { say: heard(q.amount_inr, q.customer) }), "small primary"),
+        button(t("waiting.notreceived"), answer("no"), "small ghost")));
+  }
+  return el("article", { class: "card waiting" + (q.readback?.length ? " has-readback" : "") },
+    readbackRows(q) || el("div", { class: "what", text: q.question }),
+    el("div", { class: "meta" }, el("span", { text: t("chip.ask") }), q.asked ? el("span", { text: q.asked }) : null),
+    el("div", { class: "actions" },
+      button(t("common.yes"), answer("yes"), "small primary"),
+      button(t("common.no"), answer("no"), "small ghost")));
+}
+
+/** The files an export made, to download. */
+function exportCard(x) {
+  const label = (f) => (f.kind === "excel" ? "Excel · " : "CSV · ") + f.name;
+  return el("div", { class: "export" },
+    el("p", { class: "s", text: t("export.hint") }),
+    el("div", { class: "rows" }, (x.files || []).map((f) => el("a", { class: "btn", href: f.link, download: f.name, text: label(f) }))));
+}
+
+function exportSheet() {
+  openSheet(t("money.export"), el("div", { class: "export" },
+    el("p", { class: "s", text: t("export.pick") }),
+    el("div", { class: "rows" }, ["this_month", "last_month", "three_months"].map((p) =>
+      button(t("export." + p), (e) => act({ action: "export", export: "all", period: p }, e.currentTarget), "")))));
+}
 
 function orderCard(o, { late = false } = {}) {
   const balance = Number(o.balance_inr || 0), total = Number(o.total_inr || 0);
@@ -155,6 +232,7 @@ function orderCard(o, { late = false } = {}) {
       tag(o.status), el("span", { class: "amt", text: inr(total) })),
     o.what ? el("div", { class: "what", text: o.what }) : null,
     el("div", { class: "meta" },
+      o.from_page ? el("span", { text: o.fulfilment === "delivery" ? t("waiting.delivery", { a: o.address || "" }) : t("orders.frompage") }) : null,
       o.due ? el("span", { class: late ? "late" : "", text: t("orders.due", { d: o.due }) }) : null,
       o.placed ? el("span", { text: t("orders.placed", { d: o.placed }) }) : null,
       balance > 0 ? el("span", { class: "owes", text: t("orders.collect", { a: inr(balance) }) })
@@ -243,9 +321,56 @@ async function readBack(text) {
   } catch { /* the entry is saved either way */ }
 }
 
+/** The three questions of a morning, one card each, each spoken on a tap. */
+function todayCards(p, ordersToday) {
+  const speaker = (text) => el("button", { class: "round tc-say", type: "button", "aria-label": t("stage.listen"),
+    onclick: (e) => { e.stopPropagation(); speak(text, { force: true }); } }, icon("speaker", 18));
+  const cameIn = Number(p.came_in_inr || 0);
+  const inNames = (p.came_in || []).map((x) => `${x.name || t("today.counter")} ${inr(x.amount_inr)}`).join(" · ");
+  const making = (p.to_make || []).map((m) => `${m.product} ${m.qty}`).join(" · ");
+  const top = (p.to_collect || [])[0];
+  const card = (cls, view, label, big, small, extra = null, said = "") => el("article", { class: "tcard " + cls },
+    el("div", { class: "tc-head" }, el("span", { class: "tc-l", text: label }), said ? speaker(said) : null),
+    el("button", { class: "tc-main", type: "button", onclick: () => show(view) },
+      el("span", { class: "tc-n", text: big }), small ? el("span", { class: "tc-s", text: small }) : null),
+    extra);
+  return el("div", { class: "tcards" },
+    card("in", "money", t("today.came_in") + (p.came_in_count ? " · " + t("today.pay_n", { n: p.came_in_count }) : ""),
+      cameIn ? inr(cameIn) : t("today.nothing_in"), inNames,
+      null, cameIn ? t("say.in", { amount: inr(cameIn), n: p.came_in_count }) : ""),
+    card("make", "making", t("today.to_make") + (ordersToday ? " · " + t("today.orders_n", { n: ordersToday }) : ""),
+      making || (ordersToday ? t("today.orders_n", { n: ordersToday }) : t("today.nothing_make")), null,
+      null, making ? t("say.make", { what: making }) : ""),
+    top
+      ? card("owe", "money", t("today.to_collect") + (top.days ? " · " + t("today.days", { n: top.days }) : ""),
+        `${top.name} ${inr(top.pending_inr)}`, (p.to_collect.length > 1 ? t("today.and_more", { n: p.to_collect.length - 1 }) : null),
+        el("button", { class: "btn small wa", type: "button",
+          onclick: (e) => act({ action: "remind_payment", person: top.name }, e.currentTarget) }, t("today.remind_wa")),
+        t("say.collect", { name: top.name, amount: inr(top.pending_inr), n: top.days || 0 }))
+      : card("clear", "money", t("today.to_collect"), t("today.nobody_owes"), null));
+}
+
+/** The day in time order: what is late, then each order and reminder at its hour. */
+function timeline(p, late, due, tasks) {
+  const hour = (iso) => (iso ? new Date(iso).toLocaleTimeString(LOCALE[language()] || "en-IN", { hour: "numeric", minute: "2-digit" }) : "");
+  const items = [
+    ...late.map((o) => ({ at: o.at, late: true, kind: "order", o })),
+    ...due.map((o) => ({ at: o.at, kind: "order", o })),
+    ...tasks.map((r) => ({ at: r.at, late: r.overdue, kind: "task", r })),
+  ].sort((a, b) => (a.late === b.late ? String(a.at || "").localeCompare(String(b.at || "")) : a.late ? -1 : 1));
+  if (!items.length) return none(t("today.nothing"));
+  return el("ol", { class: "timeline" }, items.map((x) => el("li", { class: x.late ? "late" : "" },
+    el("span", { class: "tl-time", text: x.late ? t("today.overdue") : hour(x.at) }),
+    x.kind === "order"
+      ? el("div", { class: "tl-body" }, el("div", { class: "t", text: `${x.o.customer || ""} · ${x.o.order}` }),
+        el("div", { class: "s", text: [x.o.what, Number(x.o.balance_inr) > 0 ? t("today.owes", { a: inr(x.o.balance_inr) }) : null].filter(Boolean).join(" · ") }))
+      : el("div", { class: "tl-body" }, el("div", { class: "t", text: x.r.title }), x.r.about ? el("div", { class: "s", text: x.r.about }) : null))));
+}
+
 async function today() {
   const p = await get("today");
   const late = p.orders_overdue || [], due = p.orders_due || [], tasks = p.reminders_and_tasks || [], coming = p.coming_up || [];
+  const waiting = p.waiting || [];
   const collect = Number(p.pending_money_inr || 0);
   const name = business?.display_name || "";
   const stat = (n, label, view, extra = null) => el("button", { class: "stat", type: "button", onclick: () => show(view) },
@@ -256,18 +381,49 @@ async function today() {
     if (await previewBrief()) show("talk"); else b.disabled = false;
   }, "small on-dark");
   const date = new Date().toLocaleDateString(LOCALE[language()] || "en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const listen = el("button", { class: "btn small on-dark", type: "button", onclick: async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      const said = await api("/api/brief", { json: { seller_id: seller.id } });
+      if (said.text) await speak(said.text, { force: true }); else toast(t("today.nothing"));
+    } catch (err) { toast(err.message); } finally { b.disabled = false; }
+  } }, icon("speaker", 18), el("span", { text: t("today.listen") }));
   const hero = el("section", { class: "hero" },
     el("div", { class: "hero-top" },
       el("div", {}, el("div", { class: "hi", text: name ? t("today.hi", { name }) : t("nav.today") }),
         el("div", { class: "date", text: date + (p.calendar === "closed" ? " · " + t("today.closedday") : "") })),
-      brief),
+      el("div", { class: "hero-actions" }, listen, brief)),
     el("span", { class: "bar" }),
-    el("div", { class: "stats" },
-      stat(inr(collect), t("today.collect"), "money", collect ? t("today.from", { n: p.people_owing }) : null),
-      stat(String(due.length + late.length), t("today.due"), "orders"),
-      stat(String(tasks.length), t("today.tasks"), "reminders")));
+    todayCards(p, due.length + late.length));
+  const chips = [
+    ...(p.stock_short || []).map((m) => el("button", { class: "tchip owes", type: "button", onclick: () => show("stock"),
+      text: t("today.short", { m: m.material, q: m.to_buy }) })),
+    p.festival ? el("button", { class: "tchip fest", type: "button", onclick: () => show("festival"),
+      text: t("fest.chip", { name: p.festival.name, n: p.festival.days }) }) : null,
+    el("button", { class: "tchip", type: "button", onclick: (e) => act({ action: "menu_card" }, e.currentTarget), text: t("card.make") }),
+    p.quiet_regulars?.length ? el("button", { class: "tchip", type: "button", onclick: () => show("people"),
+      text: t("today.quiet", { names: p.quiet_regulars.map((q) => q.name).join(", ") }) }) : null,
+  ].filter(Boolean);
+  const said = (p.feedback || []).map((f) => el("div", { class: "row said " + (f.good ? "good" : "bad") },
+    el("span", { class: "said-mark", "aria-hidden": "true" }),
+    el("div", { class: "grow" }, el("div", { class: "t", text: `${f.customer || "—"} · ${f.order || ""}` }),
+      el("div", { class: "s", text: f.text ? "“" + f.text + "”" : t(f.good ? "said.good" : "said.bad") })),
+    el("span", { class: "s", text: f.when })));
+  let view = "cards";
+  try { view = localStorage.getItem("bb.todayView") || "cards"; } catch { /* the default */ }
+  const pick = el("div", { class: "seg views" }, [["cards", t("today.view_cards")], ["day", t("today.view_day")]].map(([v, label]) =>
+    el("button", { type: "button", class: view === v ? "on" : "", text: label, onclick: () => {
+      try { localStorage.setItem("bb.todayView", v); } catch { /* this visit only */ }
+      draw({ quiet: true });
+    } })));
+  if (view === "day") return [hero, pick, timeline(p, late, due, tasks)];
   return [
     hero,
+    pick,
+    chips.length ? el("div", { class: "tchips" }, chips) : null,
+    said.length ? [eyebrow(t("said.title")), el("div", { class: "rows" }, said)] : null,
+    waiting.length ? [eyebrow(t("today.waiting")), el("div", { class: "list" }, waiting.map(waitingCard))] : null,
     quickMoney(),
     late.length ? [eyebrow(t("today.overdue")), el("div", { class: "list" }, late.map((o) => orderCard(o, { late: true })))] : null,
     eyebrow(t("today.due")),
@@ -279,13 +435,67 @@ async function today() {
   ];
 }
 
+/** What to make today, by product: the owner's question is "how much avakaya", not "which order". */
+async function making() {
+  const b = await get("making");
+  const product = (p) => el("article", { class: "card making" + (p.made ? " made" : "") },
+    el("div", { class: "line1" }, el("span", { class: "mk-name", text: `${p.name} · ${p.qty}` }),
+      el("span", { class: "tag " + (p.made ? "delivered" : "received"), text: p.made ? t("made.done") : t("today.orders_n", { n: p.orders.length }) })),
+    el("div", { class: "chips mk-orders" }, p.orders.map((o) => el("span", { class: o.made ? "done" : o.late ? "late" : "",
+      text: `${o.customer || o.order} ${o.qty}` + (o.due ? ` · ${o.due}` : "") }))),
+    p.made ? null : el("div", { class: "actions" },
+      button(t("made.btn"), (e) => act({ action: "made", item: p.name }, e.currentTarget), "primary"),
+      el("span", { class: "s", text: t("made.hint") })));
+  return [
+    b.products?.length ? el("div", { class: "list making-list" }, b.products.map(product)) : none(t("today.nothing_make")),
+    b.tomorrow?.length ? [eyebrow(t("making.tomorrow")), el("div", { class: "rows" }, b.tomorrow.map((p) =>
+      el("div", { class: "row" }, el("div", { class: "grow" }, el("div", { class: "t", text: p.name })),
+        el("span", { class: "s", text: `${p.qty} · ${t("today.orders_n", { n: p.orders })}` }))))] : null,
+  ];
+}
+
+/** The festival fortnight on one screen: last year's week from the records, what can be made in a week now,
+ *  who bought then and has gone quiet, when to open pre-orders. */
+async function festival() {
+  const f = await get("festival");
+  const ly = f.last_year || {};
+  const hero = el("section", { class: "card fest-hero" },
+    el("div", { class: "fest-name", text: t("fest.title", { name: f.festival, n: f.days_left }) }),
+    f.has_history
+      ? el("div", { class: "stats" },
+        el("div", { class: "stat light" }, el("div", { class: "n", text: String(ly.orders) }), el("div", { class: "l", text: t("fest.orders") })),
+        el("div", { class: "stat light" }, el("div", { class: "n", text: inr(ly.value_inr) }), el("div", { class: "l", text: t("fest.value") })),
+        ly.times_a_usual_week ? el("div", { class: "stat light" }, el("div", { class: "n", text: `${ly.times_a_usual_week}×` }),
+          el("div", { class: "l", text: t("fest.usual") })) : null)
+      : el("p", { class: "s", text: t("fest.nohistory") }),
+    el("p", { class: "s", text: t("fest.preorders", { d: day(f.preorders_from) }) }));
+  const rows = (f.products || []).map((p) => el("div", { class: "row" + (p.short ? " short" : "") },
+    el("div", { class: "grow" }, el("div", { class: "t", text: p.name }),
+      el("div", { class: "s", text: [p.last_year ? t("fest.lastyear", { q: p.last_year }) : null,
+        p.per_week ? t("fest.perweek", { q: p.per_week }) : t("fest.nolimit"),
+        p.lead_days ? t("today.days", { n: p.lead_days }) : null].filter(Boolean).join(" · ") })),
+    p.short ? el("span", { class: "tag owes", text: t("fest.short") }) : null));
+  const tell = f.tell?.count ? el("section", { class: "card" },
+    el("div", { class: "t", text: t("fest.quiet", { n: f.tell.count }) }),
+    el("div", { class: "s", text: f.tell.quiet_buyers.join(", ") }),
+    el("div", { class: "actions" }, button(t("card.make"), (e) => act({ action: "menu_card" }, e.currentTarget), "primary"),
+      button(t("fest.ask"), () => { show("talk"); draft(t("fest.draft", { name: f.festival })); }, "ghost"))) : null;
+  return [head(t("fest.head")), hero, eyebrow(t("fest.products")), el("div", { class: "rows" }, rows), tell];
+}
+
 async function orders() {
   const status = picked.orders;
+  const byProduct = picked.ordersView === "making";
+  const views = el("div", { class: "seg views" }, [["list", t("making.by_order")], ["making", t("making.by_product")]].map(([v, label]) =>
+    el("button", { type: "button", class: (picked.ordersView || "list") === v ? "on" : "", text: label,
+      onclick: () => { picked.ordersView = v; draw(); } })));
+  if (byProduct) return [head(t("nav.orders")), views, await making()];
   const data = await get("orders", "&status=" + status);
   const filters = el("div", { class: "filters" }, ["open", "all", "delivered", "cancelled"].map((s) =>
     el("button", { type: "button", class: s === status ? "on" : "", text: t("orders." + s), onclick: () => { picked.orders = s; draw(); } })));
   return [
     head(t("nav.orders"), data.orders.length && status === "open" ? shareButton("orders") : null),
+    views,
     filters,
     data.orders.length ? el("div", { class: "list" }, data.orders.map((o) => orderCard(o))) : none(t("orders.none")),
   ];
@@ -299,7 +509,8 @@ function addEntry() {
     const amount = rupees(v.amount);
     if (!v.person?.trim()) return t("common.needname");
     if (!amount) return t("common.needamount");
-    act({ action: "payment", person: v.person.trim(), amount_inr: amount, direction: v.direction });
+    act({ action: "payment", person: v.person.trim(), amount_inr: amount, direction: v.direction }, null,
+      { say: v.direction === "out" ? null : heard(amount, v.person.trim()) });
     return null;
   });
 }
@@ -333,7 +544,7 @@ async function money() {
     el("div", { class: "actions" },
       button(t("money.remind"), (e) => act({ action: "remind_payment", person: p.name }, e.currentTarget), "small primary"),
       button(t("orders.gotpaid"), () => askAmount(`${t("orders.gotpaid")} · ${p.name}`, p.pending_inr,
-        (amount) => act({ action: "payment", person: p.name, amount_inr: amount })), "small"),
+        (amount) => act({ action: "payment", person: p.name, amount_inr: amount }, null, { say: heard(amount, p.name) })), "small"),
       button(t("money.statement"), (e) => act({ action: "share", kind: "statement", person: p.name }, e.currentTarget), "small ghost")));
   const entry = (x) => {
     const came = x.what === "received";
@@ -343,7 +554,7 @@ async function money() {
       el("span", { class: "amt" + (came ? " in" : ""), text: (came ? "+ " : "− ") + inr(x.amount_inr) }));
   };
   return [
-    head(t("nav.money"), button(t("money.add"), addEntry, "primary")),
+    head(t("nav.money"), button(t("money.export"), exportSheet, "ghost"), button(t("money.add"), addEntry, "primary")),
     el("div", { class: "stats" }, stat(inr(owed), t("money.collect"), owed ? "owes" : ""),
       stat(inr(book.received_inr), t("money.received")), stat(inr(book.paid_out_inr), t("money.spent"))),
     eyebrow(t("money.where")),
@@ -364,7 +575,7 @@ async function person(p) {
     owed > 0 ? el("span", { class: "amt owes", text: inr(owed) }) : null);
   const actions = el("div", { class: "actions" },
     owed > 0 ? button(t("orders.gotpaid"), () => askAmount(`${t("orders.gotpaid")} · ${p.name}`, owed,
-      (amount) => act({ action: "payment", person: p.name, amount_inr: amount })), "small primary") : null,
+      (amount) => act({ action: "payment", person: p.name, amount_inr: amount }, null, { say: heard(amount, p.name) })), "small primary") : null,
     owed > 0 ? button(t("money.remind"), (e) => act({ action: "remind_payment", person: p.name }, e.currentTarget), "small") : null,
     p.orders ? button(t("money.statement"), (e) => act({ action: "share", kind: "statement", person: p.name }, e.currentTarget), "small") : null,
     button(t("people.ask"), () => { closeSheet(); show("talk"); draft(t("ask.person", { name: p.name })); }, "small ghost"));
@@ -478,6 +689,8 @@ async function products() {
         el("div", { class: "product-main" },
           el("div", { class: "line1" }, el("span", { class: "who", text: p.name }), p.active ? null : el("span", { class: "tag", text: t("products.off") })),
           el("div", { class: "price" }, p.price_inr === null ? "—" : inr(p.price_inr), el("small", { text: " / " + p.unit })),
+          p.today ? el("span", { class: "tag " + { out: "owes", full: "owes", notice: "packed", left: "delivered" }[p.today.state],
+            text: t("products.today_" + p.today.state, { left: p.today.left, n: p.today.days, next: p.today.next || "" }) }) : null,
           el("div", { class: "meta" },
             p.sold_last_30_days ? el("span", { text: t("products.sold", { q: p.sold_last_30_days }) }) : null,
             p.also_called?.length ? el("span", { text: t("products.also", { x: p.also_called.join(", ") }) }) : null))),
@@ -490,6 +703,7 @@ async function products() {
   const missing = data.products.filter((p) => p.active && !pictures[p.id]).length;
   return [
     head(t("nav.products"), data.products.length ? shareButton("price_list", t("products.share")) : null,
+      data.products.length ? button(t("card.make"), (e) => act({ action: "menu_card" }, e.currentTarget), "ghost") : null,
       button(t("products.add"), addProduct, "primary")),
     data.products.length && missing && missing < data.products.length ? el("p", { class: "hint", text: t("products.missing", { n: missing }) }) : null,
     data.products.length ? el("div", { class: "grid2" }, data.products.map(card)) : none(t("products.none")),
@@ -505,9 +719,15 @@ async function reminders() {
 }
 
 async function stock() {
-  const rows = (await get("stock")).materials || [];
+  const data = await get("stock");
+  const rows = data.materials || [];
+  const short = data.short || [];
   return [
     head(t("nav.stock"), rows.length ? shareButton("stock") : null),
+    short.length ? el("section", { class: "card short-card" }, el("div", { class: "t", text: t("stock.short") }),
+      el("div", { class: "rows" }, short.map((m) => el("div", { class: "row" }, el("div", { class: "grow" },
+        el("div", { class: "t", text: m.material }), el("div", { class: "s", text: t("stock.have_need", { have: m.in_stock, need: m.needed }) })),
+        el("span", { class: "amt owes", text: t("stock.buy", { q: m.to_buy }) }))))) : null,
     rows.length ? el("div", { class: "rows" }, rows.map((m) => el("div", { class: "row" },
       el("div", { class: "grow t", text: m.material }), el("span", { class: "amt", text: m.in_stock })))) : none(t("stock.none")),
   ];
@@ -535,20 +755,87 @@ async function shared() {
         button(t("shared.stop"), (e) => act({ action: "stop_sharing", view: l.id, item: l.title }, e.currentTarget), "small danger")) : null);
   };
   return [
-    head(t("nav.shared")),
+    head(t("nav.shared"), button(t("card.make"), (e) => act({ action: "menu_card" }, e.currentTarget), "primary")),
     el("div", { class: "make" }, el("div", { class: "s", text: t("shared.new") }), make),
     links.length ? el("div", { class: "list" }, links.map(card)) : none(t("shared.none")),
   ];
 }
 
 // On a phone, everything that does not fit in the five tabs.
+/** What it knows about the shop. There are no settings: each line is something the owner said once,
+ *  and saying it again changes it. What customers see is marked; what is missing comes with a sentence to say. */
+async function about() {
+  const k = await get("about");
+  const value = (v) => (typeof v === "string" ? v : JSON.stringify(v));
+  const row = (f) => el("div", { class: "row" },
+    el("div", { class: "grow" }, el("div", { class: "s", text: t("about." + f.key) }), el("div", { class: "t", text: value(f.value) })),
+    f.on_page ? el("span", { class: "tag delivered", text: t("about.onpage") }) : null);
+  const say = (key) => el("div", { class: "row" },
+    el("div", { class: "grow" }, el("div", { class: "t", text: t("about." + key) }), el("div", { class: "s", text: "“" + t("about.say." + key) + "”" })),
+    button(t("about.sayit"), () => { show("talk"); draft(t("about.say." + key)); }, "small"));
+  return [
+    head(t("nav.about")),
+    el("p", { class: "hint", text: t("about.hint") }),
+    k.facts?.length ? el("div", { class: "rows" }, k.facts.map(row)) : none(t("about.none")),
+    k.missing?.length ? [eyebrow(t("about.missing")), el("div", { class: "rows" }, k.missing.map(say))] : null,
+  ];
+}
+
+/** Family and helpers: who else uses this business on their own phone, and what they may change. The owner's. */
+async function helpers() {
+  const list = (await api(`/api/helpers?seller_id=${encodeURIComponent(seller.id)}`)).helpers || [];
+  const POWERS = ["orders", "money", "shop"];
+  const save = async (body, from) => {
+    if (from) from.disabled = true;
+    try { return await api("/api/helpers", { json: { seller_id: seller.id, ...body } }); }
+    catch (e) { toast(e.message); return null; } finally { if (from) from.disabled = false; }
+  };
+  const row = (h) => el("article", { class: "card helper" },
+    el("div", { class: "line1" }, avatar(h.name), el("span", { class: "who", text: h.name }), el("span", { class: "no", text: phone(h.phone) }),
+      el("span", { class: "tag " + (h.state === "joined" ? "delivered" : "received"), text: t("helpers." + h.state) })),
+    el("div", { class: "chips" }, POWERS.map((p) => el("button", { type: "button", class: h.powers.includes(p) ? "on" : "",
+      text: t("helpers.power_" + p), onclick: async (e) => {
+        const next = h.powers.includes(p) ? h.powers.filter((x) => x !== p) : [...h.powers, p];
+        if (await save({ helper: h.id, powers: next.length ? next : ["orders"] }, e.currentTarget)) draw({ quiet: true });
+      } }))),
+    el("div", { class: "actions" }, button(t("helpers.remove"), async (e) => {
+      if (await save({ helper: h.id, remove: true }, e.currentTarget)) { toast(t("helpers.removed", { name: h.name })); draw({ quiet: true }); }
+    }, "small ghost danger")));
+  const invite = () => {
+    const picks = el("div", { class: "chips" }, POWERS.map((p) => el("label", { class: "chip-check" },
+      el("input", { type: "checkbox", name: "power", value: p, checked: p === "orders" }), el("span", { text: t("helpers.power_" + p) }))));
+    form(t("helpers.invite"), [field(t("helpers.name"), "name"), field(t("helpers.phone"), "phone"), picks], (v, box) => {
+      const powers = [...box.querySelectorAll("input[name=power]:checked")].map((x) => x.value);
+      save({ name: (v.name || "").trim(), phone: (v.phone || "").trim(), powers }).then((made) => {
+        if (!made) return;
+        const text = t("helpers.message", { name: (v.name || "").trim(), link: made.link });
+        openSheet(t("helpers.send"), shareCard({ kind: "message", to: (v.name || "").trim(), phone: null, text,
+          link: "https://wa.me/?text=" + encodeURIComponent(text) }));
+        draw({ quiet: true });
+      });
+      return null;
+    });
+  };
+  return [
+    head(t("nav.helpers"), button(t("helpers.invite"), invite, "primary")),
+    el("p", { class: "hint", text: t("helpers.hint") }),
+    list.length ? el("div", { class: "list" }, list.map(row)) : none(t("helpers.none")),
+  ];
+}
+
 function more() {
   const go = (view) => el("button", { type: "button", onclick: () => show(view) }, icon(view, 26), t("nav." + view));
   const names = [["te", "తెలుగు"], ["hi", "हिन्दी"], ["en", "English"]];
   const notify = $("#notify");
   return [
     head(t("nav.more")),
-    el("div", { class: "more-grid" }, ["people", "products", "reminders", "stock", "shared"].map(go)),
+    el("div", { class: "more-grid" }, ["people", "products", "reminders", "stock", "shared", "about",
+      ...(OWNER && !business?.helper ? ["helpers"] : [])].map(go)),
+    el("label", { class: "switch big-switch" }, el("input", { type: "checkbox", id: "large-type",
+      checked: document.documentElement.classList.contains("large"), onchange: (e) => {
+        document.documentElement.classList.toggle("large", e.target.checked);
+        try { localStorage.setItem("bb.large", e.target.checked ? "1" : "0"); } catch { /* this visit only */ }
+      } }), el("span", { text: t("more.large") })),
     eyebrow(t("more.language")),
     el("div", { class: "lang" }, names.map(([code, name]) =>
       el("button", { type: "button", dataset: { lang: code }, class: code === language() ? "on" : "", text: name }))),
@@ -557,7 +844,7 @@ function more() {
   ];
 }
 
-const SCREENS = { today, orders, money, people, products, reminders, stock, shared, more };
+const SCREENS = { today, orders, money, people, products, reminders, stock, shared, more, festival, about, helpers };
 
 // ---------- moving between screens ----------
 
@@ -566,7 +853,9 @@ async function draw({ quiet = false } = {}) {
   const mine = ++drawn, view = current;
   if (!quiet) office.replaceChildren(head(t("nav." + view)), skeleton());
   try {
+    earlier = false;
     const nodes = flat(await SCREENS[view]());
+    if (earlier) nodes.unshift(el("p", { class: "offline-note", text: t("offline.earlier") }));
     if (mine === drawn) office.replaceChildren(...nodes);
   } catch (e) {
     if (mine === drawn && !quiet) office.replaceChildren(head(t("nav." + view)), none(t("common.failed"), e.message));
@@ -585,6 +874,7 @@ async function count() {
 }
 
 export function show(view, { push = true } = {}) {
+  if (view === "making") { picked.ordersView = "making"; view = "orders"; }
   if (view !== "talk" && !SCREENS[view]) view = "talk";
   current = view;
   $("#view-talk").classList.toggle("hidden", view !== "talk");

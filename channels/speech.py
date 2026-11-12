@@ -3,6 +3,7 @@ the reply."""
 from __future__ import annotations
 
 import base64
+import json
 import time
 from typing import Any
 
@@ -58,13 +59,18 @@ class Speech:
 
     async def transcribe(
         self, audio: bytes, filename: str = "audio.webm", content_type: str = "audio/webm",
-        language: str | None = None, seconds: float | None = None,
+        language: str | None = None, seconds: float | None = None, keyterms: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Audio in, text out. `language` is the seller's language; pass 'auto' to detect."""
+        """Audio in, text out. `language` is the seller's language; pass 'auto' to detect. `keyterms`
+        are this owner's names (people, products, places): the recogniser is nudged towards them, so
+        "Sunitha" comes back as Sunitha and not as a dictionary word."""
         data = {"model": self.settings.stt_model,
                 "language_code": "unknown" if language == "auto" else language_code(language)}
         if self.settings.stt_mode:
             data["mode"] = self.settings.stt_mode
+        terms = [t.strip()[:64] for t in (keyterms or []) if t and t.strip()][:50]
+        if terms and self.settings.stt_model.startswith("saaras:v4"):
+            data["keyterms"] = json.dumps(terms, ensure_ascii=False)
         started = time.perf_counter()
         response = await self._http.post(
             STT_URL, headers=self._headers(), data=data,
@@ -78,7 +84,7 @@ class Speech:
             "language": body.get("language_code"),
             "language_probability": body.get("language_probability"),
             "model": self.settings.stt_model, "ms": ms, "seconds": seconds, "bytes": len(audio),
-            "request_id": body.get("request_id"),
+            "request_id": body.get("request_id"), "keyterms": len(terms) if "keyterms" in data else 0,
         }
 
     async def synthesize(self, text: str, language: str | None = None) -> bytes:

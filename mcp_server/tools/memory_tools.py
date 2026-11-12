@@ -11,6 +11,7 @@ from ..memory import (MENTION_THRESHOLD, NEUTRAL_RELATION, RELATION_ROLES, ROLE_
                       role_from_relation,
                       entity_cards, find_mentions, give_role, link_to_business, queue_embed, render_card,
                       semantic_hits)
+from ..learning import is_kin_word
 from ..policy import Plan, applier, planner, submit
 from ..refs import describe_candidates, match_entities, pick_entity
 from ..registry import SellerCtx, ToolProblem, tool
@@ -124,6 +125,11 @@ async def plan_remember_entity(sc: SellerCtx, a: RememberEntityArgs) -> Plan:
     name = a.name.strip()
     if not name:
         raise ToolProblem("invalid", "A name is needed.")
+    if kind == "person" and is_kin_word(name):
+        # "amma", "bhaiya ji", "akka": who the owner means depends on who is speaking. Saving the word
+        # as a person would make it the name of one customer for ever.
+        raise ToolProblem("invalid", f"'{name}' is a relation word, not a name. Ask the owner who that is, save them"
+                                     f" by their name, and then remember that '{name}' means them (remember_vocabulary).")
     phone = norm_phone(a.phone)
     reasons: list[str] = []
     target: dict[str, Any] | None = None
@@ -508,8 +514,12 @@ async def plan_vocabulary(sc: SellerCtx, a: VocabularyArgs) -> Plan:
 @applier("remember_vocabulary")
 async def apply_vocabulary(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]:
     existing = await sc.conn.fetchval(
-        "select id from vocabulary where lower(phrase) = lower($1) and target_entity_id is not distinct from $2",
-        d["phrase"], d["entity_id"])
+        "select id from vocabulary where lower(phrase) = lower($1) and target_entity_id is not distinct from $2"
+        " and target_kind <> 'not_entity'", d["phrase"], d["entity_id"])
+    if d["entity_id"]:
+        await sc.conn.execute(
+            "delete from vocabulary where lower(phrase) = lower($1) and target_entity_id = $2 and target_kind = 'not_entity'",
+            d["phrase"], d["entity_id"])
     if existing:
         await sc.conn.execute(
             "update vocabulary set target_value = $2, confirmed = true, last_used_at = now() where id = $1",
@@ -559,7 +569,8 @@ class ForgetArgs(BaseModel):
 @planner("forget", ForgetArgs)
 async def plan_forget(sc: SellerCtx, a: ForgetArgs) -> Plan:
     if a.what == "word":
-        row = await sc.conn.fetchrow("select id, phrase from vocabulary where lower(phrase) = lower($1)", a.subject.strip())
+        row = await sc.conn.fetchrow(
+            "select id, phrase from vocabulary where lower(phrase) = lower($1) and target_kind <> 'not_entity'", a.subject.strip())
         if row is None:
             raise ToolProblem("not_found", f"I have no saved word '{a.subject}'.")
         return Plan("forget", "destructive", f"Forget the word \"{row['phrase']}\"",

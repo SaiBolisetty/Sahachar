@@ -23,7 +23,7 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 
 from mcp_server.config import Settings, get_settings
 from mcp_server.state import make_chat_client
@@ -73,6 +73,7 @@ class WhatsAppChannel:
         self._locks: dict[str, asyncio.Lock] = {}
         self._handled: OrderedDict[str, None] = OrderedDict()   # message ids: Meta delivers more than once
         self._recent: dict[str, deque[float]] = {}
+        self._terms: dict[str, tuple[float, list[str]]] = {}   # seller id -> (when fetched, names for the recogniser)
 
     # ----- lifecycle --------------------------------------------------------
 
@@ -173,6 +174,19 @@ class WhatsAppChannel:
                 except Exception:  # noqa: BLE001
                     logger.exception("and the apology could not be sent either")
 
+    async def _speech_terms(self, seller_id: str) -> list[str]:
+        """This owner's names for the recogniser, fetched at most every five minutes."""
+        cached = self._terms.get(seller_id)
+        if cached and time.monotonic() - cached[0] < 300:
+            return cached[1]
+        try:
+            found = list((await self.brain.call("speech_terms", {}, seller_id=seller_id)).get("terms") or [])
+        except Exception:
+            logger.exception("speech terms could not be fetched")
+            found = cached[1] if cached else []
+        self._terms[seller_id] = (time.monotonic(), found)
+        return found
+
     async def _turn(self, seller_id: str, language: str, message: dict[str, Any]) -> dict[str, Any] | None:
         kind = message.get("type")
         if kind == "text":
@@ -183,7 +197,7 @@ class WhatsAppChannel:
             return await self.agent.run_turn(seller_id, text[:4000], channel="whatsapp") if text else None
         if kind == "audio":
             data, mime = await self.client.media(str((message.get("audio") or {}).get("id")))
-            heard = await self.speech.transcribe(data, "voice.ogg", mime, language)
+            heard = await self.speech.transcribe(data, "voice.ogg", mime, language, keyterms=await self._speech_terms(seller_id))
             if not heard.get("text"):
                 return {"reply": said(HEARD_NOTHING, language)}
             return await self.agent.run_turn(seller_id, heard["text"], channel="whatsapp", stt=heard)
@@ -327,6 +341,26 @@ class WhatsAppChannel:
             return {"status": "ok", "configured": self.client.ready}
 
         return app
+
+
+def forward_webhook(app: FastAPI, target: str, client: httpx.AsyncClient | None = None) -> None:
+    """On a host that gives one public port, Meta's calls arrive at the owner's app and are passed
+    on to the channel listening on the container's own loopback. The body and Meta's signature go
+    through untouched, so the channel's own check still decides. `client` is for tests."""
+    http = client or httpx.AsyncClient(timeout=25)
+
+    @app.api_route("/webhook", methods=["GET", "POST"], include_in_schema=False)
+    async def webhook(request: Request) -> Response:
+        body = await request.body()
+        if len(body) > 1_000_000:
+            raise HTTPException(413, "too large")
+        keep = {k: v for k, v in request.headers.items() if k.lower() in ("content-type", "x-hub-signature-256")}
+        try:
+            got = await http.request(request.method, f"{target}/webhook", params=request.query_params.multi_items(),
+                                     content=body, headers=keep)
+        except httpx.HTTPError as e:
+            raise HTTPException(502, "the WhatsApp channel did not answer") from e
+        return Response(got.content, status_code=got.status_code, media_type=got.headers.get("content-type"))
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

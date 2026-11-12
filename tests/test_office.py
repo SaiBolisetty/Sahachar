@@ -97,11 +97,13 @@ async def test_a_shared_list_opens_by_link_until_the_owner_stops_it(http, shop):
     share = (await act(http, shop, action="share", kind="price_list"))["shares"][0]
     assert share["kind"] == "list" and share["page"].startswith("/v/") and share["count"] == 2
     page = await http.get(share["page"])
-    assert page.status_code == 200 and "<script" not in page.text
-    assert "Price list" in page.text and "Sai Pickles" in page.text and "Avakaya" in page.text and "₹400 / kg" in page.text
-    assert "https://wa.me/" in page.text                                        # each row can be ordered on WhatsApp
+    assert page.status_code == 200 and page.text.count("<script") == 1           # the shop page: one fixed script, hashed
+    # the owner's language first (Telugu here): "Price list" is ధరల జాబితా
+    assert "ధరల జాబితా" in page.text and "Sai Pickles" in page.text and "Avakaya" in page.text and "₹400" in page.text
+    assert "https://wa.me/" in page.text                                        # the WhatsApp way to order stays
     policy = page.headers["content-security-policy"]
-    assert "default-src 'none'" in policy and "script" not in policy and page.headers["x-robots-tag"] == "noindex"
+    from channels.storefront import SCRIPT_HASH
+    assert "default-src 'none'" in policy and f"script-src {SCRIPT_HASH}" in policy and page.headers["x-robots-tag"] == "noindex"
     statement = (await act(http, shop, action="share", kind="statement", person="Lakshmi"))["shares"][0]
     text = (await http.get(statement["page"])).text
     assert "Statement: Lakshmi" in text and "Balance" in text and "₹500" in text
@@ -133,6 +135,29 @@ async def test_every_element_a_script_reaches_for_is_on_the_page():
     for style in re.findall(r'href="(/static/[^"]+)"', page) + re.findall(r'src="(/static/[^"]+)"', page):
         assert (STATIC / style.removeprefix("/static/")).exists(), style
     assert '<html lang="en">' in page and "emoji" not in page                   # the owner's app marks this exact tag
+
+
+async def test_the_first_minutes_put_the_mic_in_the_middle_and_speak_the_owners_language():
+    """A new owner meets one invitation and a big mic, not a chat box; and what the mic says while
+    listening ("Listening… 0:04") is a translated word, not English in a Telugu screen."""
+    html, js = read("chat.html"), read("chat.js")
+    assert 'id="stage"' in html and 'id="stage-mic"' in html and 'id="stage-type"' in html and 'id="stage-skip"' in html
+    assert "Listening…" not in js and 't("mic.listening"' in js and 't("mic.tap_again"' in js
+    for english in ("Hold on a little longer", "Microphone permission", "cannot record audio", "could not use that recording",
+                    "Could not read the reply aloud"):
+        assert english not in js, english
+    assert "refreshGetting({ aloud: true })" in js          # the owner's own tap lets the first question be spoken
+
+
+async def test_the_mic_holds_like_whatsapp_and_reads_money_back():
+    """Hold and let go sends, slide up locks, a tap starts and a second tap sends; a question with
+    values shows them big with a speaker, and the reason is in the owner's language."""
+    js = read("chat.js")
+    assert "function talkButton" in js and '"pointerdown"' in js and '"pointerup"' in js and "setPointerCapture" in js
+    assert 'holdMode = "locked"' in js and 't("mic.let_go")' in js and 't("mic.slide_lock")' in js
+    assert "talkButton(micButton)" in js and "talkButton(stageMic)" in js
+    assert "export function readbackRows" in js and 't("why." + code)' in js
+    assert "readbackRows(q)" in read("office.js")
 
 
 async def test_every_word_on_a_screen_exists_in_all_three_languages():

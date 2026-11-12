@@ -102,7 +102,7 @@ async def test_a_bill_is_drawn_from_the_saved_order(shop):
     assert "2 kg Avakaya × ₹400 = ₹800" in share["text"]
     assert "Total ₹800" in share["text"] and "Paid ₹300" in share["text"] and "Balance ₹500" in share["text"]
     assert share["image"].startswith("/bill/") and share["image"].endswith(".svg")
-    assert by_number["says"] == "Bill for order #1 (Lakshmi): total ₹800, paid ₹300, balance ₹500."
+    assert by_number["says"] == "Invoice INV/26-27/0001 for order #1 (Lakshmi): total ₹800, paid ₹300, balance ₹500."
     assert (await shop("make_bill", order="99"))["status"] == "not_found"
     assert (await shop("make_bill"))["status"] == "invalid"
 
@@ -124,7 +124,7 @@ async def test_a_customer_opens_the_bill_and_the_payment_page_by_link_only(shop,
     assert "Sai Pickles" in svg.text and "₹500" in svg.text
     assert "default-src 'none'" in svg.headers["content-security-policy"]
     html = await http.get(picture.removesuffix(".svg"))
-    assert html.status_code == 200 and "<svg" in html.text and "<script" not in html.text
+    assert html.status_code == 200 and "Invoice" in html.text and "<script" not in html.text     # the page is the invoice itself
 
     reminder = await shop("share_message", to="Lakshmi", text="Payment pending undi.", ask_payment=True)
     pay = await http.get(reminder["share"]["payment"]["page"])

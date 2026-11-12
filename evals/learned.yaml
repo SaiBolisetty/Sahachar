@@ -1,0 +1,15 @@
+# Draft replay cases from owners' answers to confirmations. Review, give each a business the
+# harness can rebuild, then move it into cases.yaml. Written by scripts/cases_from_answers.py.
+cases:
+- id: learned-ha-1-share-ni-allocate-chei--9db3
+  business: '<Hostels: add a setup block for it>'
+  tags:
+  - learned
+  - te
+  say: ha 1 share ni allocate chei alaney advance 6k kottadu
+  expect:
+    calls_any:
+    - record_money
+    saved_or_asks:
+    - money in 6000.*who=Nagasai
+  from: '2026-11-06'

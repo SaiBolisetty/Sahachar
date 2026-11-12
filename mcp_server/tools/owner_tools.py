@@ -58,12 +58,19 @@ def phone_digits(phone: str) -> str:
     return "91" + digits if len(digits) == 10 else digits
 
 
-async def open_session(conn: Any, seller_id: Any, days: int, user_agent: str | None) -> str:
+async def open_session(conn: Any, seller_id: Any, days: int, user_agent: str | None, helper_id: Any = None) -> str:
     token = secrets.token_urlsafe(32)
     await conn.execute(
-        "insert into owner_sessions (seller_id, token_hash, expires_at, user_agent) values ($1, $2, now() + $3, $4)",
-        seller_id, hashlib.sha256(token.encode()).hexdigest(), timedelta(days=days), (user_agent or "")[:200])
+        "insert into owner_sessions (seller_id, token_hash, expires_at, user_agent, helper_id) values ($1, $2, now() + $3, $4, $5)",
+        seller_id, hashlib.sha256(token.encode()).hexdigest(), timedelta(days=days), (user_agent or "")[:200], helper_id)
     return token
+
+
+async def helper_card(conn: Any, helper_id: Any) -> dict[str, Any] | None:
+    if helper_id is None:
+        return None
+    row = await conn.fetchrow("select id, name, powers from helpers where id = $1 and removed_at is null", helper_id)
+    return {"id": str(row["id"]), "name": row["name"], "powers": list(row["powers"])} if row else None
 
 
 # The wording of what the owner agrees to before anything is kept. The text itself is in the app
@@ -161,12 +168,25 @@ class JoinArgs(BaseModel):
       description="Owner app use: use an invite to set the PIN and sign in. The invite then stops working.")
 async def owner_join(app: Any, identity: Identity, a: JoinArgs) -> dict[str, Any]:
     claim = unsign(a.invite, app.settings.share_secret)
-    if not claim or claim.get("k") != "join":
+    if not claim or claim.get("k") not in ("join", "hjoin"):
         return {"status": "invalid", "problems": ["This link is not valid, or it has expired. Ask for a new one."]}
     if not _PIN.match(a.pin) or weak(a.pin):
         return {"status": "invalid", "problems": ["Choose a PIN of six digits that is not one digit repeated or a "
                                                   "run such as 123456."]}
     hashed = await asyncio.to_thread(hash_pin, a.pin, app.settings.share_secret)
+    if claim["k"] == "hjoin":
+        # A helper's own PIN, for their own phone; the owner's PIN and sessions are untouched.
+        async with app.db.admin_tx() as conn:
+            nonce = await conn.fetchval("select invite_nonce from helpers where id = $1 and seller_id = $2"
+                                        " and removed_at is null for update", str(claim.get("h")), str(claim.get("s")))
+            if not nonce or not hmac.compare_digest(nonce, str(claim.get("n"))):
+                return {"status": "invalid", "problems": ["This link has already been used. Ask for a new one."]}
+            await conn.execute("update helpers set pin_hash = $2, invite_nonce = null, failed_attempts = 0, locked_until = null,"
+                               " joined_at = coalesce(joined_at, now()) where id = $1", claim["h"], hashed)
+            await conn.execute("delete from owner_sessions where helper_id = $1", claim["h"])
+            session = await open_session(conn, claim["s"], app.settings.session_days, a.user_agent, claim["h"])
+            return {"status": "done", "session": session, "seller": await seller_card(conn, claim["s"], consent_version(app.settings)),
+                    "helper": await helper_card(conn, claim["h"])}
     async with app.db.admin_tx() as conn:
         nonce = await conn.fetchval(
             "select invite_nonce from owner_logins where seller_id = $1 for update", str(claim.get("s")))
@@ -175,7 +195,7 @@ async def owner_join(app: Any, identity: Identity, a: JoinArgs) -> dict[str, Any
         await conn.execute(
             "update owner_logins set pin_hash = $2, invite_nonce = null, failed_attempts = 0, locked_until = null,"
             " updated_at = now() where seller_id = $1", claim["s"], hashed)
-        await conn.execute("delete from owner_sessions where seller_id = $1", claim["s"])
+        await conn.execute("delete from owner_sessions where seller_id = $1 and helper_id is null", claim["s"])
         session = await open_session(conn, claim["s"], app.settings.session_days, a.user_agent)
         return {"status": "done", "session": session, "seller": await seller_card(conn, claim["s"], consent_version(app.settings))}
 
@@ -196,6 +216,12 @@ async def owner_login(app: Any, identity: Identity, a: LoginArgs) -> dict[str, A
             " left join owner_logins l on l.seller_id = s.id"
             " where regexp_replace(s.phone, '[^0-9]', '', 'g') = $1 for update of s", digits)
         row = rows[0] if len(rows) == 1 else None
+        if row is None:
+            helped = await conn.fetch(
+                "select id, seller_id, pin_hash, locked_until, failed_attempts from helpers"
+                " where phone = $1 and removed_at is null and pin_hash is not null for update", digits)
+            if len(helped) == 1:
+                return await _helper_login(app, conn, dict(helped[0]), a)
         if row and row["locked_until"] and row["locked_until"] > await conn.fetchval("select now()"):
             return {"status": "locked", "problems": ["Too many wrong tries. Wait fifteen minutes and try again."]}
         right = await asyncio.to_thread(pin_matches, a.pin, row["pin_hash"] if row else None, app.settings.share_secret)
@@ -214,6 +240,22 @@ async def owner_login(app: Any, identity: Identity, a: LoginArgs) -> dict[str, A
         return {"status": "done", "session": session, "seller": await seller_card(conn, row["id"], consent_version(app.settings))}
 
 
+async def _helper_login(app: Any, conn: Any, h: dict[str, Any], a: Any) -> dict[str, Any]:
+    now = await conn.fetchval("select now()")
+    if h["locked_until"] and h["locked_until"] > now:
+        return {"status": "locked", "problems": ["Too many wrong tries. Wait fifteen minutes and try again."]}
+    right = await asyncio.to_thread(pin_matches, a.pin, h["pin_hash"], app.settings.share_secret)
+    if not right:
+        locking = h["failed_attempts"] + 1 >= LOCK_AFTER
+        await conn.execute("update helpers set failed_attempts = $2, locked_until = $3 where id = $1",
+                           h["id"], 0 if locking else h["failed_attempts"] + 1, now + LOCK_FOR if locking else None)
+        return {"status": "invalid", "problems": [WRONG]}
+    await conn.execute("update helpers set failed_attempts = 0, locked_until = null where id = $1", h["id"])
+    session = await open_session(conn, h["seller_id"], app.settings.session_days, a.user_agent, h["id"])
+    return {"status": "done", "session": session, "seller": await seller_card(conn, h["seller_id"], consent_version(app.settings)),
+            "helper": await helper_card(conn, h["id"])}
+
+
 class SessionArg(BaseModel):
     session: str
 
@@ -225,10 +267,14 @@ async def owner_session(app: Any, identity: Identity, a: SessionArg) -> dict[str
     async with app.db.admin_tx() as conn:
         row = await conn.fetchrow(
             "update owner_sessions set last_seen_at = now(), expires_at = now() + $2 where token_hash = $1"
-            " and expires_at > now() returning seller_id", hashed, timedelta(days=app.settings.session_days))
+            " and expires_at > now() returning seller_id, helper_id", hashed, timedelta(days=app.settings.session_days))
         if row is None:
             return {"status": "not_found"}
-        return {"status": "ok", "seller": await seller_card(conn, row["seller_id"], consent_version(app.settings))}
+        helper = await helper_card(conn, row["helper_id"])
+        if row["helper_id"] is not None and helper is None:          # removed since: the session ends
+            await conn.execute("delete from owner_sessions where token_hash = $1", hashed)
+            return {"status": "not_found"}
+        return {"status": "ok", "seller": await seller_card(conn, row["seller_id"], consent_version(app.settings)), "helper": helper}
 
 
 @tool("owner_logout", model=SessionArg, scope="ops", kind="write", needs_seller=False, log=False,

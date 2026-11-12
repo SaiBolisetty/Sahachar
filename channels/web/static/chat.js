@@ -7,6 +7,9 @@ const input = $("#input");
 const sendButton = $("#send");
 const micButton = $("#mic");
 const note = $("#note");
+const stage = $("#stage");
+const stageMic = $("#stage-mic");
+const speakSwitch = $("#speak");
 const restNote = () => { note.textContent = t("talk.note"); };
 
 // Something in the records may have changed: the back-office screens draw themselves again.
@@ -44,6 +47,13 @@ let lastNotification = new Date(Date.now() - 60_000).toISOString();
 let seenNotifications = new Set();
 let language = "te";
 let poller = null;
+
+// Large type, as this phone was last set.
+try { if (localStorage.getItem("bb.large") === "1") document.documentElement.classList.add("large"); } catch { /* the default */ }
+
+// Read aloud: on for an owner until they switch it off. The choice is kept on this phone.
+try { const kept = localStorage.getItem("speak"); speakSwitch.checked = kept === null ? OWNER : kept === "1"; } catch { speakSwitch.checked = OWNER; }
+speakSwitch.addEventListener("change", () => { try { localStorage.setItem("speak", speakSwitch.checked ? "1" : "0"); } catch { /* kept for this visit only */ } });
 
 // ---------- rendering ----------
 
@@ -92,10 +102,41 @@ function chip(step) {
   return el("span", { class: `chip ${step.status || ""}` }, t(key));
 }
 
+/** Why a question is asked, in the owner's language when the reason is a known one. */
+function whyLine(c) {
+  const known = (c.why_codes || []).filter((code) => code !== "other");
+  if (OWNER && known.length) return known.map((code) => t("why." + code)).join(" ");
+  return c.why?.length ? "Checking because " + c.why.join("; ") + "." : "";
+}
+
+/** The values a misheard word would change, big, with a speaker: who, how much, what, when. */
+export function readbackRows(c) {
+  if (!c.readback?.length) return null;
+  const said = c.readback.map((r) => `${t("rb." + r.k)}: ${r.v}`).join(". ");
+  return el("div", { class: "readback" },
+    el("div", { class: "rb-head" }, el("b", { text: t("rb.title") }),
+      el("button", { class: "round small-round", type: "button", "aria-label": t("stage.listen"),
+        onclick: () => speak(said, { force: true }) }, icon("i-speaker"))),
+    ...c.readback.map((r) => el("div", { class: "rb-row" + (r.big ? " big" : "") },
+      el("span", { class: "rb-k", text: t("rb." + r.k) }), el("span", { class: "rb-v", text: r.v }))));
+}
+
+function icon(id) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "ic"); svg.setAttribute("width", "20"); svg.setAttribute("height", "20");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#" + id);
+  svg.append(use);
+  return svg;
+}
+
 export function confirmCard(c, { onAnswered = null } = {}) {
-  const card = el("div", { class: "card-q" },
-    el("div", { class: "q", text: c.question }),
-    c.why?.length ? el("div", { class: "why", text: "Checking because " + c.why.join("; ") + "." }) : null);
+  const rows = readbackRows(c);
+  const why = whyLine(c);
+  const card = el("div", { class: "card-q" + (rows ? " has-readback" : "") },
+    rows || el("div", { class: "q", text: c.question }),
+    why ? el("div", { class: "why", text: why }) : null);
   const actions = el("div", { class: "actions" });
   const answer = async (choice, label) => {
     actions.querySelectorAll("button").forEach((b) => { b.disabled = true; });
@@ -115,8 +156,8 @@ export function confirmCard(c, { onAnswered = null } = {}) {
     if (option.id === "edit") {
       actions.append(el("button", { class: "btn small", type: "button", text: option.label, onclick: () => {
         if (onAnswered) { onAnswered(null); return; }      // from a back-office screen: go and say it
-        input.focus();
-        note.textContent = "Say or type what should change, and it will correct the saved question.";
+        note.textContent = t("rb.change_hint");
+        if (OWNER && !micButton.disabled && !recorder) { holdMode = "tap"; startRecording(); } else input.focus();
       } }));
     } else {
       actions.append(el("button", { class: "btn small" + (option.id === "yes" ? " primary" : ""), type: "button",
@@ -240,7 +281,35 @@ function placesBlock(found) {
 }
 
 // A list is a page of its own behind a link: the card shows the first lines and where it goes.
+/** Today's menu card: the picture itself goes through the phone's share sheet to a WhatsApp group or
+ *  status; where a browser cannot share files it is saved instead, with the caption ready to paste. */
+function pictureCard(share) {
+  const card = el("div", { class: "share-card" },
+    el("div", { class: "kicker", text: share.title }),
+    el("img", { class: "menu-card", src: share.image, alt: share.title }));
+  const send = async (e) => {
+    const b = e.currentTarget;
+    try {
+      const blob = await (await fetch(share.image)).blob();
+      const file = new File([blob], share.name || "menu.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: share.text }); return; }
+      el("a", { href: URL.createObjectURL(blob), download: share.name || "menu.png" }).click();
+      b.textContent = t("share.saved");
+    } catch (err) { if (err?.name !== "AbortError") toast(err.message || String(err)); }
+  };
+  const copy = async (e) => {
+    try { await navigator.clipboard.writeText(share.text); e.target.textContent = t("common.copied"); }
+    catch { toast("Could not copy. Select the text and copy it by hand."); }
+  };
+  card.append(el("div", { class: "actions" },
+    el("button", { class: "btn small primary", type: "button", text: t("share.picture_send"), onclick: send }),
+    el("a", { class: "btn small", href: share.link, target: "_blank", rel: "noopener noreferrer", text: t("share.wa") }),
+    el("button", { class: "btn small ghost", type: "button", text: t("share.copy"), onclick: copy })));
+  return card;
+}
+
 export function shareCard(share) {
+  if (share.kind === "image") return pictureCard(share);
   const card = el("div", { class: "share-card" });
   const list = share.kind === "list";
   if (share.kind === "bill") card.append(el("img", { class: "bill", src: share.image, alt: `Bill for order ${share.order}` }));
@@ -297,6 +366,7 @@ function assistantMessage(result, { reminder = false } = {}) {
       el("a", { href: `/graph?turn=${result.turn_id}`, text: "See it in the memory graph" })), holder);
   } else if (result.at) node.append(el("div", { class: "under" }, dayAndClock(result.at)));
   thread.append(node);
+  if (stageOn() && result.reply && !reminder) stageSay(result.reply);   // the next question, where the mic is
   if (result.budget) paintBudget($("#meter"), result.budget);
   scrollDown();
   return node;
@@ -369,14 +439,14 @@ function setBusy(state) {
   $("#attach").disabled = state;
 }
 
-async function speak(text) {
-  if (!$("#speak").checked || !text) return;
+export async function speak(text, { force = false } = {}) {
+  if ((!speakSwitch.checked && !force) || !text) return;
   try {
     const blob = await api("/api/tts", { json: { seller_id: seller.id, text }, blob: true });
     const audio = new Audio(URL.createObjectURL(blob));
     audio.addEventListener("ended", () => URL.revokeObjectURL(audio.src));
     await audio.play();
-  } catch (e) { toast("Could not read the reply aloud: " + e.message); }
+  } catch (e) { toast(t("talk.aloud_fail", { why: e.message })); }
 }
 
 // Something lasting the owner said in passing, kept after the reply was already on screen.
@@ -547,7 +617,45 @@ async function sendText(text) {
   } finally { setBusy(false); input.focus(); }
 }
 
-async function sendVoice(blob, durationMs) {
+// Voice notes recorded without a signal wait on this phone and go out in order when it returns.
+const WAITING = "sahachar-waiting";
+function waitingStore(mode, work) {
+  return new Promise((done, fail) => {
+    const opened = indexedDB.open(WAITING, 1);
+    opened.onupgradeneeded = () => opened.result.createObjectStore("voice", { autoIncrement: true });
+    opened.onerror = () => fail(opened.error);
+    opened.onsuccess = () => {
+      const tx = opened.result.transaction("voice", mode);
+      const out = work(tx.objectStore("voice"));
+      tx.oncomplete = () => done(out?.result ?? out);
+      tx.onerror = () => fail(tx.error);
+    };
+  });
+}
+
+async function keepForLater(blob, durationMs) {
+  await waitingStore("readwrite", (s) => s.add({ blob, durationMs, seller: seller.id, at: Date.now() }));
+  ownerBubble(t("offline.voice_kept"), { tap: true });
+}
+
+let flushing = false;
+async function sendWaiting() {
+  if (flushing || !navigator.onLine || !seller.id) return;
+  flushing = true;
+  try {
+    const keys = await waitingStore("readonly", (s) => s.getAllKeys());
+    for (const key of keys || []) {
+      const note = await waitingStore("readonly", (s) => s.get(key));
+      if (!note || note.seller !== seller.id) continue;
+      await waitingStore("readwrite", (s) => s.delete(key));
+      await sendVoice(note.blob, note.durationMs, { queued: true });
+    }
+  } catch { /* tried again when the signal next returns */ } finally { flushing = false; }
+}
+window.addEventListener("online", sendWaiting);
+
+async function sendVoice(blob, durationMs, { queued = false } = {}) {
+  if (!navigator.onLine && !queued) { await keepForLater(blob, durationMs).catch((e) => toast(e.message)); return; }
   setBusy(true);
   const placeholder = ownerBubble("…");
   typing();
@@ -577,21 +685,40 @@ async function sendVoice(blob, durationMs) {
   } catch (e) {
     placeholder.remove();
     $("#typing")?.remove();
-    assistantMessage({ reply: "I could not use that recording: " + e.message });
+    // The signal dropped on the way: the note waits on the phone instead of being lost.
+    if (e instanceof TypeError && !queued) { await keepForLater(blob, durationMs).catch(() => {}); }
+    else assistantMessage({ reply: t("mic.failed", { why: e.message }) });
   } finally { setBusy(false); }
 }
 
 // ---------- voice ----------
 
 let recorder = null, chunks = [], startedAt = 0, ticker = null, stream = null;
+// "tap": tap again to send. "hold": letting go sends, sliding up locks. "locked": tap again to send.
+let holdMode = "tap", starting = false, stopWhenReady = false;
+
+function stopRecording() {
+  if (recorder) recorder.stop(); else if (starting) stopWhenReady = true;
+}
 
 async function toggleRecording() {
-  if (recorder) { recorder.stop(); return; }
-  if (busy) return;
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast("This browser cannot record audio."); return; }
+  if (recorder || starting) { stopRecording(); return; }
+  holdMode = "tap";
+  await startRecording();
+}
+
+function listeningLine(seconds) {
+  const clock = t("mic.listening", { t: `0:${String(seconds).padStart(2, "0")}` });
+  return `${clock}  ·  ${holdMode === "hold" ? t("mic.let_go") + "  ·  " + t("mic.slide_lock") : t("mic.tap_again")}`;
+}
+
+async function startRecording() {
+  if (recorder || starting || busy) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast(t("mic.cannot")); return; }
+  starting = true; stopWhenReady = false;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-  } catch { toast("Microphone permission was not given."); return; }
+  } catch { starting = false; toast(t("mic.denied")); return; }
   const type = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
   recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
   chunks = []; startedAt = performance.now();
@@ -602,20 +729,53 @@ async function toggleRecording() {
     stream.getTracks().forEach((t) => t.stop());
     clearInterval(ticker);
     recorder = null; stream = null;
-    micButton.classList.remove("recording");
-    micButton.setAttribute("aria-label", "Record a voice message");
-    restNote();
-    if (duration < 600) { toast("Hold on a little longer and speak."); return; }
+    recordingUi(false);
+    if (duration < 600) { toast(t("mic.short")); return; }
     sendVoice(blob, duration);
   });
   recorder.start();
-  micButton.classList.add("recording");
-  micButton.setAttribute("aria-label", "Stop recording and send");
+  starting = false;
+  recordingUi(true);
   ticker = setInterval(() => {
     const s = Math.floor((performance.now() - startedAt) / 1000);
-    note.textContent = `Listening… 0:${String(s).padStart(2, "0")}  ·  tap the mic again to send`;
+    const line = listeningLine(s);
+    note.textContent = line;
+    stageState(line);
     if (s >= 28 && recorder) recorder.stop();
   }, 250);
+  if (stopWhenReady) stopRecording();
+}
+
+/** A mic the way WhatsApp taught it: hold and let go to send, slide up to keep it going; a tap
+ *  starts and a second tap sends. A keyboard's Enter or Space toggles. */
+function talkButton(button) {
+  let down = 0, startY = 0, pressing = false;
+  button.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    warm();
+    if (recorder || starting) { stopRecording(); return; }          // the second tap sends
+    if (busy || button.disabled) return;
+    pressing = true; down = performance.now(); startY = e.clientY; holdMode = "hold";
+    try { button.setPointerCapture(e.pointerId); } catch { /* not every browser */ }
+    startRecording();
+  });
+  button.addEventListener("pointermove", (e) => {
+    if (!pressing || holdMode !== "hold" || startY - e.clientY < 56) return;
+    holdMode = "locked";                                               // slid up: keeps listening
+    for (const b of [micButton, stageMic]) b.classList.add("locked");
+  });
+  const up = () => {
+    if (!pressing) return;
+    pressing = false;
+    if (holdMode !== "hold") return;
+    if (performance.now() - down > 450) stopRecording();              // held, then let go: send
+    else holdMode = "tap";                                             // a quick tap: tap again to send
+  };
+  button.addEventListener("pointerup", up);
+  button.addEventListener("pointercancel", up);
+  button.addEventListener("click", (e) => { if (e.detail === 0) { warm(); toggleRecording(); } });
+  button.addEventListener("contextmenu", (e) => e.preventDefault());   // a long press is not a menu
 }
 
 // ---------- reminders that arrive ----------
@@ -668,18 +828,50 @@ async function openBusiness(id) {
 }
 
 // ---------- a new owner's first minutes ----------
-// The assistant leads: it asks, the owner talks. A strip above the box shows what it knows so far.
+// The assistant leads, and the mic is the screen: one invitation to talk, a big mic, the four
+// things it wants to learn. The box is a tap away for an owner who would rather type.
 
 let getting = null;       // how far the first conversation has got, as the server last said
 
+const stageOn = () => !stage.classList.contains("hidden");
+function stageState(text) { $("#stage-state").textContent = text; }
+
+/** The question the owner is being asked, in big type where the mic is. */
+function stageSay(text, { aloud = false, opening = false } = {}) {
+  $("#stage-q").textContent = text;
+  stage.dataset.said = text;
+  stage.dataset.opening = opening ? "1" : "";
+  if (aloud) speak(text);
+}
+
+function showStage(on) {
+  const view = $("#view-talk");
+  stage.classList.toggle("hidden", !on);
+  view.classList.toggle("voice-first", on);
+  if (!on) view.classList.remove("typing");
+}
+
+/** Both mics, the note and the stage follow the recorder, in the owner's language. */
+function recordingUi(on) {
+  for (const button of [micButton, stageMic]) {
+    button.classList.toggle("recording", on);
+    if (!on) button.classList.remove("locked");
+    button.setAttribute("aria-label", on ? t("mic.stop") : t("mic.record"));
+  }
+  $("#stage-state").classList.toggle("live", on);
+  if (!on) { restNote(); stageState(stageOn() ? t("stage.tap") : ""); }
+}
+
 function paintGetting() {
   const running = Boolean(getting) && !getting.finished;
-  $("#getting").classList.toggle("hidden", !running);
+  $("#getting").classList.toggle("hidden", !running || stageOn());
   if (!running) return;
-  $("#getting-steps").replaceChildren(...getting.steps.map((step) =>
-    el("li", { class: step.done ? "done" : step.key === getting.next ? "now" : "", text: t("onboard." + step.key) })));
-  const opening = $("#opening .bubble");
-  if (opening) opening.textContent = t("onboard.hello");
+  const steps = () => getting.steps.map((step) =>
+    el("li", { class: step.done ? "done" : step.key === getting.next ? "now" : "", text: t("onboard." + step.key) }));
+  $("#getting-steps").replaceChildren(...steps());
+  $("#stage-steps").replaceChildren(...steps());
+  if (stage.dataset.opening) stageSay(t("onboard.hello"), { opening: true });
+  if (!stageMic.classList.contains("recording")) recordingUi(false);
 }
 
 function finishedCard() {
@@ -693,27 +885,49 @@ function finishedCard() {
   scrollDown();
 }
 
-async function refreshGetting() {
+async function refreshGetting({ aloud = false } = {}) {
   if (!seller.id) return;
   try {
     getting = await api(`/api/onboarding?seller_id=${encodeURIComponent(seller.id)}`);
-    if (!getting.finished && $("#empty")) {
-      // Nothing has been said yet, so the assistant speaks first.
-      $("#empty").replaceWith(el("div", { class: "msg assistant", id: "opening" }, el("div", { class: "bubble", text: t("onboard.hello") })));
+    if (!getting.finished) {
+      $("#empty")?.remove();
+      if (!stageOn()) {
+        // The question on the stage is the last one asked, or the invitation if nothing has been said.
+        const last = [...thread.querySelectorAll(".msg.assistant .bubble")].pop();
+        showStage(true);
+        stageSay(last ? last.textContent : t("onboard.hello"), { opening: !last });
+      }
+      if (aloud) speak(stage.dataset.said);
+    } else if (stageOn()) {
+      showStage(false);
+      if (!thread.childElementCount) thread.append(emptyState());
     }
     paintGetting();
     if (getting.finished_now) finishedCard();
-  } catch { /* the conversation works without the strip */ }
+  } catch { /* the conversation works without the stage */ }
+}
+
+async function skipGetting() {
+  try {
+    await api("/api/onboarding/skip", { json: { seller_id: seller.id } });
+    await refreshGetting();
+  } catch (e) { toast(e.message); }
 }
 
 window.addEventListener("records-changed", refreshGetting);
-$("#getting-skip").addEventListener("click", async () => {
-  try {
-    await api("/api/onboarding/skip", { json: { seller_id: seller.id } });
-    if ($("#opening") && thread.childElementCount === 1) $("#opening").replaceWith(emptyState());
-    await refreshGetting();
-  } catch (e) { toast(e.message); }
+$("#getting-skip").addEventListener("click", skipGetting);
+$("#stage-skip").addEventListener("click", skipGetting);
+talkButton(stageMic);
+$("#stage-listen").addEventListener("click", () => speak(stage.dataset.said, { force: true }));
+$("#stage-type").addEventListener("click", (event) => {
+  const typing = $("#view-talk").classList.toggle("typing");
+  event.currentTarget.dataset.t = typing ? "stage.type_off" : "stage.type";
+  event.currentTarget.textContent = t(event.currentTarget.dataset.t);
+  if (typing) input.focus();
 });
+// With nothing said yet the stage sits in the middle of the screen; once the thread has words it moves down to them.
+new MutationObserver(() => $("#view-talk").classList.toggle("fresh", !thread.childElementCount)).observe(thread, { childList: true });
+$("#view-talk").classList.toggle("fresh", !thread.childElementCount);
 
 // Which services an owner's words are sent to, by the chat model that is switched on. Meaning-based
 // memory uses Google either way, so Google is always named.
@@ -776,7 +990,7 @@ input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendText(input.value); }
 });
 $("#composer").addEventListener("submit", (e) => { e.preventDefault(); sendText(input.value); });
-micButton.addEventListener("click", () => { warm(); toggleRecording(); });
+talkButton(micButton);
 
 const connectDialog = $("#connect-dialog");
 $("#connect").addEventListener("click", () => {
@@ -830,13 +1044,22 @@ async function setupReminders(registration, serverKey) {
 async function setupOwner() {
   $("#logout").addEventListener("click", async () => {
     await fetch("/api/logout", { method: "POST" }).catch(() => {});
+    // What this phone kept of the business goes with the session.
+    try { Object.keys(localStorage).filter((k) => k.startsWith("bb.last:")).forEach((k) => localStorage.removeItem(k)); } catch { /* nothing kept */ }
+    try { indexedDB.deleteDatabase("sahachar-waiting"); } catch { /* nothing waiting */ }
     location.replace("/login");
   });
+  setTimeout(sendWaiting, 1500);
   try {
     const me = await api("/api/me");
     $("#business-name").textContent = me.seller.business_name || me.seller.display_name;
+    if (me.helper) {
+      // A helper's own phone: the business they help, and their name, so nobody mistakes it for the owner's.
+      $("#business-name").textContent += " · " + t("helpers.you", { name: me.helper.name });
+      document.documentElement.classList.add("helper");
+    }
     $("#top-name").textContent = $("#business-name").textContent;
-    if (!me.consented) { await welcome(me.seller); refreshGetting(); }
+    if (!me.consented) { await welcome(me.seller); refreshGetting({ aloud: true }); }   // their tap lets the question be spoken
     if ("serviceWorker" in navigator) await setupReminders(await navigator.serviceWorker.register("/sw.js"), me.push);
   } catch { /* the conversation works without any of this */ }
 }

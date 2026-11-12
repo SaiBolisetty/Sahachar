@@ -54,6 +54,7 @@ class Services:
     worker: asyncio.Task | None = None
     locks: dict[str, asyncio.Lock]
     languages: dict[str, str]
+    terms: dict[str, tuple[float, list[str]]]       # seller id -> (when fetched, names for the recogniser)
     tasks: set[asyncio.Task]
     warmed: float = 0.0
 
@@ -77,6 +78,16 @@ class ReminderIn(BaseModel):
     label: str | None = None
 
 
+class HelperIn(BaseModel):
+    """The owner inviting someone, changing what they may do, or removing them."""
+    seller_id: str = ""
+    name: str = Field("", max_length=60)
+    phone: str = Field("", max_length=20)
+    powers: list[str] = Field(default_factory=lambda: ["orders"])
+    helper: str = Field("", max_length=64)
+    remove: bool = False
+
+
 class SellerIn(BaseModel):
     phone: str = Field(min_length=6)
     display_name: str = Field(min_length=1)
@@ -94,7 +105,7 @@ class ActIn(BaseModel):
     """Something the owner did with their own hands in the back office."""
     seller_id: str = ""
     action: Literal["order_status", "order_paid", "payment", "price", "product", "share", "bill", "remind_payment",
-                    "stop_sharing", "unpicture", "quick"]
+                    "stop_sharing", "unpicture", "quick", "answer", "export", "made", "menu_card"]
     order: str | None = Field(None, max_length=40)
     status: str | None = Field(None, max_length=40)
     person: str | None = Field(None, max_length=120)
@@ -107,6 +118,11 @@ class ActIn(BaseModel):
     view: str | None = Field(None, max_length=120)
     head: str | None = Field(None, max_length=30)          # quick money out: what it was for
     note: str | None = Field(None, max_length=200)
+    proposal: str | None = Field(None, max_length=64)      # answer: the waiting question
+    answer: Literal["yes", "no"] | None = None
+    question: str | None = Field(None, max_length=240)
+    period: Literal["this_month", "last_month", "three_months"] | None = None    # export
+    export: Literal["sales", "money", "gst", "all"] | None = None
 
 
 # A payment reminder sent from a button has no words of the owner's to go by, so these are fixed.
@@ -132,7 +148,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
     database's real reminders from a test process."""
     settings = settings or get_settings()
     svc = Services()
-    svc.settings, svc.locks, svc.languages, svc.tasks = settings, {}, {}, set()
+    svc.settings, svc.locks, svc.languages, svc.tasks, svc.terms = settings, {}, {}, set(), {}
 
     async def tell(seller_id: str, sent: dict[str, Any]) -> None:
         """A reminder or the brief, by every way this owner can be reached when the page is
@@ -159,6 +175,9 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
                     logger.info("reminder for %s: %s", job["seller_id"][:8], sent.get("text") or sent.get("reason"))
                     if sent.get("sent"):
                         await tell(job["seller_id"], sent)
+                for nudge in (await svc.brain.call("nudges_due", {})).get("nudges", []):
+                    logger.info("nudge for %s: %s", nudge["seller_id"][:8], nudge["text"][:80])
+                    await tell(nudge["seller_id"], nudge)
                 if settings.morning_brief and time.monotonic() - last_brief > 60:
                     last_brief = time.monotonic()
                     for seller_id in (await svc.brain.call("brief_due", {})).get("sellers", []):
@@ -274,11 +293,26 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
             raise HTTPException(400, "That recording is too long. Keep it under 30 seconds.")
         return data, await language_of(seller_id)
 
-    async def transcribe(data: bytes, audio: UploadFile, duration_ms: int, language: str) -> dict[str, Any]:
+    async def terms_for(seller_id: str) -> list[str]:
+        """This owner's names for the recogniser, fetched at most every five minutes."""
+        cached = svc.terms.get(seller_id)
+        if cached and time.monotonic() - cached[0] < 300:
+            return cached[1]
+        try:
+            found = list((await brain_call("speech_terms", seller_id=seller_id)).get("terms") or [])
+        except Exception:                                    # a recording is never lost over hints
+            logger.exception("speech terms could not be fetched")
+            found = cached[1] if cached else []
+        svc.terms[seller_id] = (time.monotonic(), found)
+        return found
+
+    async def transcribe(data: bytes, audio: UploadFile, duration_ms: int, language: str,
+                         seller_id: str | None = None) -> dict[str, Any]:
         try:
             return await svc.speech.transcribe(
                 data, audio.filename or "audio.webm", audio.content_type or "audio/webm", language,
-                seconds=duration_ms / 1000 if duration_ms else None)
+                seconds=duration_ms / 1000 if duration_ms else None,
+                keyterms=await terms_for(seller_id) if seller_id else None)
         except SpeechError as e:
             raise HTTPException(502, str(e)) from e
 
@@ -305,6 +339,27 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         """The public front page, here for a look from either app; the owner's app also shows it at / to visitors."""
         return landing_page()
 
+    @app.get("/businesses", include_in_schema=False)
+    async def businesses_page() -> Response:
+        console_only()      # every business at once: the operator's, never an owner's
+        if mode != "console":
+            raise HTTPException(404, "Not here.")
+        return page("businesses.html")
+
+    @app.get("/api/businesses")
+    async def businesses() -> dict[str, Any]:
+        console_only()
+        if mode != "console":
+            raise HTTPException(404, "Not here.")
+        return await brain_call("sellers_overview", {})
+
+    @app.get("/api/learned-words")
+    async def learned(seller_id: str = Query(...)) -> dict[str, Any]:
+        console_only()
+        if mode != "console":
+            raise HTTPException(404, "Not here.")
+        return await brain_call("learned_words", {"seller_id": seller_id})
+
     @app.get("/graph", include_in_schema=False)
     async def graph_page() -> Response:
         console_only()      # the memory graph is a tool for whoever runs the service
@@ -313,7 +368,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     # Bill and payment pages. A customer is not signed in: the signed link is the permission,
     # so these reach the core directly, not through the owner's guard.
-    add_public_pages(app, settings, lambda: svc.core)
+    add_public_pages(app, settings, lambda: svc.core, notify=tell)
 
     # ----- setup -----------------------------------------------------------
 
@@ -407,7 +462,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         data, seller_language = await hear(seller_id, audio, duration_ms, language)
 
         async def run(emit: Emit) -> dict[str, Any]:
-            heard = await transcribe(data, audio, duration_ms, language or seller_language)
+            heard = await transcribe(data, audio, duration_ms, language or seller_language, seller_id)
             if not heard["text"]:
                 return heard_nothing(heard, seller_language)
             await emit({"type": "heard", "text": heard["text"], "heard": heard})
@@ -422,7 +477,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
     ) -> dict[str, Any]:
         seller_id = sid(seller_id)
         data, seller_language = await hear(seller_id, audio, duration_ms, language)
-        heard = await transcribe(data, audio, duration_ms, language or seller_language)
+        heard = await transcribe(data, audio, duration_ms, language or seller_language, seller_id)
         if not heard["text"]:
             return heard_nothing(heard, seller_language)
         async with lock_for(seller_id):
@@ -463,6 +518,26 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
                                        "tool": tool}] if asking else [],
                     "shares": [result["share"]] if isinstance(result.get("share"), dict) else []}
 
+    @app.get("/api/helpers")
+    async def helpers(seller_id: str = Query("")) -> dict[str, Any]:
+        return await brain_call("helpers_list", {}, seller_id=sid(seller_id or None))
+
+    @app.post("/api/helpers")
+    async def helper_invite_or_change(body: HelperIn) -> dict[str, Any]:
+        """The owner invites someone, changes what they may do, or removes them. Never a helper."""
+        who = sid(body.seller_id or None)
+        allowed = [p for p in body.powers if p in ("orders", "money", "shop")]
+        if body.helper:
+            args: dict[str, Any] = {"helper": body.helper, "remove": body.remove}
+            if not body.remove:
+                args["powers"] = allowed
+            done = await brain_call("helper_change", args, seller_id=who)
+        else:
+            done = await brain_call("helper_invite", {"name": body.name, "phone": body.phone, "powers": allowed}, seller_id=who)
+        if done.get("status") not in ("done", "ok"):
+            raise HTTPException(400 if done.get("status") != "not_allowed" else 403, "; ".join(done.get("problems") or ["That did not work."]))
+        return done
+
     @app.post("/api/confirm")
     async def confirm(body: ConfirmIn) -> dict[str, Any]:
         label = body.label or ("Yes" if body.answer == "yes" else "No")
@@ -501,6 +576,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         "people": ("compute", {"kind": "people"}), "products": ("compute", {"kind": "products"}),
         "reminders": ("compute", {"kind": "reminders"}), "stock": ("compute", {"kind": "stock_on_hand"}),
         "shared": ("compute", {"kind": "shared"}), "money_summary": ("compute", {"kind": "money_summary"}),
+        "making": ("making_board", {}), "festival": ("festival_plan", {}), "about": ("shop_knows", {}),
     }
 
     @app.get("/api/office/{screen}")
@@ -553,6 +629,21 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         elif a.action == "bill":
             need("order")
             label, tool, args = f"Bill for order {a.order}", "make_bill", {"order": a.order}
+        elif a.action == "answer":
+            # A waiting question answered with a tap on the Today screen: an order from the shared page, mostly.
+            need("proposal", "answer")
+            label = ("Yes" if a.answer == "yes" else "No") + (f": {a.question}" if a.question else "")
+            tool, args = "confirm", {"proposal_id": a.proposal, "answer": a.answer}
+        elif a.action == "export":
+            today = date.today()
+            first, last = today.replace(day=1), today
+            if a.period == "last_month":
+                last = first - timedelta(days=1)
+                first = last.replace(day=1)
+            elif a.period == "three_months":
+                first = (first - timedelta(days=62)).replace(day=1)
+            label = f"Export {a.export or 'all'}: {first:%d %b} to {last:%d %b}"
+            tool, args = "export_books", {"kind": a.export or "all", "date_from": first.isoformat(), "date_to": last.isoformat()}
         elif a.action == "remind_payment":
             need("person")
             words = REMIND.get((await language_of(who))[:2], REMIND["en"]).format(name=a.person)
@@ -570,12 +661,17 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
                 args = {"direction": "out", "amount_inr": a.amount_inr, "counterparty": a.person, "method": a.method,
                         "category": a.head or "other", "note": a.note}
             tool = "record_money"
+        elif a.action == "menu_card":
+            label, tool, args = "Today's menu card", "menu_card", {}
+        elif a.action == "made":
+            need("item")
+            label, tool, args = f"Made: {a.item}", "mark_made", {"product": a.item}
         elif a.action == "unpicture":
             need("item")
             label, tool, args = f"Picture off {a.item}", "set_item", {"name": a.item, "image": "none"}
         else:
             label, tool, args = "Stop sharing" + (f": {a.item or a.view}" if a.item or a.view else ""), "stop_sharing", {"view": a.view}
-        if tool not in ("make_bill", "share_message"):
+        if tool not in ("make_bill", "share_message", "confirm", "export_books", "menu_card"):
             args["confidence"] = 1.0        # the owner did this with their own hands
         return await button_turn(who, label, tool, {k: v for k, v in args.items() if v is not None})
 

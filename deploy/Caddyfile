@@ -18,11 +18,13 @@
 	}
 }
 
-# The operator console, only when OPS_DOMAIN is set. Its own sign-in (ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET)
-# stands in front of every route; set CONSOLE_URL=https://ops.<domain> and CONSOLE_BEHIND_PROXY=1 in .env.
-{$OPS_DOMAIN} {
-	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy app:8610 {
-		flush_interval -1
-	}
-}
+# The operator console on its own address: off unless you take the # off the six lines below.
+# Left in while OPS_DOMAIN is empty, the block has no address and Caddy refuses to start, taking
+# the owner's app down with it. Its own sign-in (ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET) stands in
+# front of every route; set OPS_DOMAIN, CONSOLE_URL=https://ops.<domain> and CONSOLE_BEHIND_PROXY=1 in .env.
+#{$OPS_DOMAIN} {
+#	header Strict-Transport-Security "max-age=31536000"
+#	reverse_proxy app:8610 {
+#		flush_interval -1
+#	}
+#}

@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+# the server's settings template has no secrets and the deploy guide starts from it
+!.env.production.example
 .venv/
 __pycache__/
 *.pyc
@@ -15,3 +17,20 @@ __pycache__/
 node_modules/
 .DS_Store
 Thumbs.db
+# films: voice clip cache and rendered videos
+films/.cache/
+films/out/
+
+# the server: nightly database copies hold every business's data
+deploy/backups/
+*.dump
+# the archive deploy/gcp/pack.py makes holds deploy/.env, so every secret
+sahachar-deploy*.tar.gz
+# Google Cloud service account keys, wherever they are saved
+*service-account*.json
+sahachar-vertex*.json
+# editors and test coverage
+.vscode/
+.idea/
+.coverage
+htmlcov/

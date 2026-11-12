@@ -34,8 +34,13 @@ def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def sign(payload: dict[str, Any], secret: str, life: int = LINK_LIFE) -> str:
-    body = _b64(json.dumps({**payload, "x": int(time.time()) + life}, separators=(",", ":"), ensure_ascii=False).encode())
+def sign(payload: dict[str, Any], secret: str, life: int = LINK_LIFE, step: int = 1) -> str:
+    """A signed link that expires `life` seconds from now. With a `step`, the expiry is rounded down to
+    that many seconds, so the same payload gives the same link for a while (a picture link that changed
+    every second would never be cached)."""
+    expires = int(time.time()) + life
+    expires -= expires % max(step, 1)
+    body = _b64(json.dumps({**payload, "x": expires}, separators=(",", ":"), ensure_ascii=False).encode())
     return body + "." + _b64(hmac.new(secret.encode(), body.encode(), hashlib.sha256).digest()[:18])
 
 
@@ -70,9 +75,12 @@ def upi_link(upi_id: str, name: str, amount: Any = None, note: str | None = None
 
 def bill_text(b: dict[str, Any]) -> str:
     """The bill as plain text, ready to paste into a chat. Every figure is from the records."""
-    out = [b["business"], f"Bill #{b['order_no']} · {b['date']}"]
+    out = [b["business"], f"{b.get('title') or 'Bill'} {b.get('invoice_no') or '#' + str(b['order_no'])} · {b['date']}"]
+    seller = b.get("seller") or {}
+    if seller.get("gstin"):
+        out.append(f"GSTIN {seller['gstin']}")
     if b.get("customer"):
-        out.append(b["customer"])
+        out.append(b["customer"] + (f" · GSTIN {b['customer_gstin']}" if b.get("customer_gstin") else ""))
     out.append("")
     out += [f"{line['qty']} {line['name']} × {inr(line['unit_price'])} = {inr(line['total'])}" for line in b["lines"]]
     out.append("")
@@ -81,6 +89,10 @@ def bill_text(b: dict[str, Any]) -> str:
     if float(b["delivery"]):
         out.append(f"Delivery {inr(b['delivery'])}")
     out.append(f"Total {inr(b['total'])}")
+    tax = b.get("tax")
+    if tax:
+        t = tax["totals"]
+        out.append(f"Includes GST {inr(t['tax'])}" + (f" (IGST)" if b.get("interstate") else f" (CGST {inr(t['cgst'])} + SGST {inr(t['sgst'])})"))
     if float(b["paid"]):
         out.append(f"Paid {inr(b['paid'])}")
     out.append(f"Balance {inr(b['balance'])}" if float(b["balance"]) > 0 else "Fully paid. Thank you!")
@@ -101,8 +113,14 @@ def bill_svg(b: dict[str, Any]) -> str:
     if float(b["paid"]):
         sums.append(("Paid", inr(b["paid"]), False))
     sums.append(("Balance", inr(b["balance"]), True) if float(b["balance"]) > 0 else ("Fully paid", "Thank you!", True))
+    tax = b.get("tax")
+    if tax:
+        t = tax["totals"]
+        sums.append(("Includes GST " + ("(IGST)" if b.get("interstate") else f"(CGST {inr(t['cgst'])} + SGST {inr(t['sgst'])})"),
+                     inr(t["tax"]), False))
     asks = bool(b.get("upi_id")) and float(b["balance"]) > 0
-    height = 250 + 44 * len(rows) + 40 * len(sums) + (50 if asks else 0)
+    seller = b.get("seller") or {}
+    height = 250 + 44 * len(rows) + 40 * len(sums) + (50 if asks else 0) + (30 if seller.get("gstin") else 0)
 
     def t(value: Any) -> str:
         return escape(str(value), quote=True)
@@ -113,11 +131,17 @@ def bill_svg(b: dict[str, Any]) -> str:
         f'<rect width="720" height="{height}" fill="#ffffff"/>',
         '<rect width="720" height="10" fill="#FFC21A"/>',
         f'<text x="40" y="70" font-size="34" font-weight="700" fill="#1A1611">{t(b["business"])}</text>',
-        f'<text x="40" y="108" font-size="20" fill="#72695D">Bill #{t(b["order_no"])} · {t(b["date"])}</text>',
-        f'<text x="40" y="150" font-size="24" fill="#1A1611">{t(b.get("customer") or "")}</text>',
-        '<line x1="40" y1="172" x2="680" y2="172" stroke="#ECE6DA" stroke-width="2"/>',
+        f'<text x="40" y="108" font-size="20" fill="#72695D">{t(b.get("title") or "Bill")} {t(b.get("invoice_no") or "#" + str(b["order_no"]))} · {t(b["date"])}</text>',
     ]
-    y = 214
+    y0 = 0
+    if seller.get("gstin"):
+        out.append(f'<text x="40" y="136" font-size="18" fill="#72695D">GSTIN {t(seller["gstin"])}</text>')
+        y0 = 30
+    out += [
+        f'<text x="40" y="{150 + y0}" font-size="24" fill="#1A1611">{t(b.get("customer") or "")}</text>',
+        f'<line x1="40" y1="{172 + y0}" x2="680" y2="{172 + y0}" stroke="#ECE6DA" stroke-width="2"/>',
+    ]
+    y = 214 + y0
     for what, price, total in rows:
         out.append(f'<text x="40" y="{y}" font-size="22" fill="#1A1611">{t(what)}</text>')
         out.append(f'<text x="470" y="{y}" font-size="20" fill="#72695D" text-anchor="end">{t(price)}</text>')

@@ -21,7 +21,7 @@ from .. import embeddings
 from ..memory import add_usage, build_context, graph_snapshot, node_detail, recent_turns, turn_trace
 from ..registry import Identity, SellerCtx, ToolProblem, tool
 from ..timeparse import human
-from ..util import fold, inr, jsonable, sid
+from ..util import fold, inr, jsonable, looks_like_id, sid
 from .time_tools import next_occurrence, queue_reminder
 
 # ---------------------------------------------------------------------------
@@ -313,7 +313,7 @@ class PollArgs(BaseModel):
 async def notifications_poll(sc: SellerCtx, a: PollArgs) -> dict[str, Any]:
     after = datetime.fromisoformat(a.after) if a.after else sc.now - timedelta(hours=12)
     rows = await sc.conn.fetch(
-        "select id, kind, occurred_at, payload from events where kind in ('reminder_sent', 'brief_sent')"
+        "select id, kind, occurred_at, payload from events where kind in ('reminder_sent', 'brief_sent', 'order_request', 'payment_claim', 'order_nudge')"
         " and payload->>'text' is not null and occurred_at > $1 order by occurred_at limit 30", after)
     return {"status": "ok", "notifications": [
         {"id": str(r["id"]), "type": r["kind"], "at": jsonable(r["occurred_at"]), **r["payload"]} for r in rows]}
@@ -342,7 +342,11 @@ async def episode_build(sc: SellerCtx, a: EpisodeArgs) -> dict[str, Any]:
         "   order by r.occurred_at desc limit 1) as reply"
         " from events t where t.kind = 'message_in' and t.occurred_at >= $1 and t.occurred_at < $2"
         " order by t.occurred_at", start, end)
-    if not turns:
+    # What happened on the shop page is part of the day even when nobody spoke to the assistant.
+    on_page = [r["text"] for r in await c.fetch(
+        "select payload->>'text' as text from events where kind in ('order_request', 'payment_claim')"
+        " and occurred_at >= $1 and occurred_at < $2 order by occurred_at", start, end)]
+    if not turns and not on_page:
         return {"status": "ok", "built": False, "reason": "nothing happened that day"}
     done = await c.fetch(
         "select r.payload->'result'->>'summary' as summary from events r join events k on k.id = r.parent_event_id"
@@ -363,6 +367,7 @@ async def episode_build(sc: SellerCtx, a: EpisodeArgs) -> dict[str, Any]:
             "State facts only: orders taken and for whom, money received or paid, promises and reminders "
             "made, new people or products, anything left unresolved. Use names. No preamble.\n\n"
             "THINGS THAT WERE SAVED:\n" + ("\n".join(f"- {x}" for x in actions) or "- nothing") +
+            ("\n\nON THE SHOP PAGE:\n" + "\n".join(f"- {x}" for x in on_page[:12]) if on_page else "") +
             "\n\nCONVERSATION:\n" + transcript)
         try:
             response = await sc.app.chat.aio.models.generate_content(
@@ -375,12 +380,14 @@ async def episode_build(sc: SellerCtx, a: EpisodeArgs) -> dict[str, Any]:
             summary = None
             reason = f"{type(e).__name__}: {str(e)[:120]}"
     if summary is None:
-        summary = f"{len(turns)} messages. " + ("Saved: " + "; ".join(actions[:8]) if actions else "Nothing was saved.")
+        summary = (f"{len(turns)} messages. " + ("Saved: " + "; ".join(actions[:8]) if actions else "Nothing was saved.")
+                   + (f" On the shop page: {'; '.join(x.split('. Open')[0] for x in on_page[:4])}." if on_page else ""))
     await c.execute("delete from episodes where period_start = $1", start)
     episode_id = await c.fetchval(
         "insert into episodes (seller_id, period_start, period_end, summary, highlights, entity_ids)"
         " values ($1, $2, $3, $4, $5, $6) returning id",
-        sc.seller_id, start, end, summary, [{"type": "saved", "text": x} for x in actions[:20]], entity_ids)
+        sc.seller_id, start, end, summary,
+        [{"type": "saved", "text": x} for x in actions[:20]] + [{"type": "page", "text": x} for x in on_page[:10]], entity_ids)
     s = sc.app.settings
     cost = (tokens[0] * s.price_in_usd_per_mtok + tokens[1] * s.price_out_usd_per_mtok) / 1_000_000 * s.usd_inr
     await add_usage(c, sc.seller_id, budget_inr=s.budget_inr, tokens_in=tokens[0], tokens_out=tokens[1], cost_inr=cost)
@@ -402,6 +409,7 @@ async def maintenance_tick(app: Any, identity: Identity, a: Empty) -> dict[str, 
 
     async with app.db.admin_tx() as conn:
         await conn.execute("select app.purge_expired()")
+        await conn.execute("delete from files where expires_at is not null and expires_at < now()")   # week-old exports
         sellers = await conn.fetch(
             "select s.id, s.timezone, (select max(period_start) from episodes ep where ep.seller_id = s.id) as last_episode,"
             " (select max(occurred_at) from events ev where ev.seller_id = s.id and ev.kind = 'message_in') as last_turn"
@@ -429,6 +437,42 @@ async def maintenance_tick(app: Any, identity: Identity, a: Empty) -> dict[str, 
             episodes += 1 if result.get("built") else 0
     return {"status": "ok", "sellers": len(sellers), "embedded": embedded, "episodes_built": episodes,
             "people_linked": linked}
+
+
+@tool("speech_terms", model=Empty, scope="ops", kind="read", log=False,
+      description="Channel use: the names the speech recogniser should listen for: this owner's business, "
+                  "products, people and places, and the words they have confirmed.")
+async def speech_terms(sc: SellerCtx, a: Empty) -> dict[str, Any]:
+    from ..learning import is_kin_word
+    rows = await sc.conn.fetch(
+        "select e.id, e.kind, e.name, e.aliases, coalesce(i.active, false) as is_item,"
+        " (select max(occurred_at) from events ev where ev.payload->'mentions' ? e.id::text) as last_said"
+        " from entities e left join items i on i.entity_id = e.id where e.status = 'active'")
+    words = await sc.conn.fetch(
+        "select phrase from vocabulary where confirmed and target_kind <> 'not_entity' order by hit_count desc limit 20")
+    rank = {"business": 0, "item": 1, "person": 2, "place": 3}
+    ordered = sorted(
+        (dict(r) for r in rows),
+        key=lambda r: (rank.get("item" if r["is_item"] else r["kind"], 4),
+                       -(r["last_said"].timestamp() if r["last_said"] else 0)))
+    terms: list[str] = []
+    seen: set[str] = set()
+
+    def keep(text: str | None) -> None:
+        text = (text or "").strip()
+        if len(text) < 3 or len(text) > 64 or looks_like_id(text) or is_kin_word(text) or fold(text) in seen:
+            return
+        seen.add(fold(text))
+        terms.append(text)
+
+    for r in ordered:
+        keep(r["name"])
+    for r in ordered:
+        for alias in r["aliases"] or []:
+            keep(alias)
+    for w in words:
+        keep(w["phrase"])
+    return {"status": "ok", "terms": terms[:50]}
 
 
 @tool("sellers_list", model=Empty, scope="ops", kind="read", needs_seller=False, log=False,

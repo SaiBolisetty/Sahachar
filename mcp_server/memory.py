@@ -17,8 +17,9 @@ from typing import Any, Iterable
 
 from .db import vec
 from .registry import SellerCtx
-from .timeparse import human
+from .timeparse import human, upcoming_festivals
 from .util import best_mention, fold, inr, jsonable, qty_str, sid
+from .learning import near_names, owner_examples, rejected_spellings
 
 MENTION_THRESHOLD = 0.75
 SEMANTIC_THRESHOLD = 0.55
@@ -488,7 +489,22 @@ async def find_mentions(sc: SellerCtx, text: str, limit: int = 8) -> list[dict[s
         if score >= MENTION_THRESHOLD:
             scored.append({"id": str(e["id"]), "kind": e["kind"], "name": e["name"], "matched": matched,
                            "score": round(score, 2)})
+    # A spelling the owner has twice said does not mean this person is not a fuzzy match for them.
+    rejected = await rejected_spellings(sc)
+    if rejected:
+        said = set(tokens)
+        scored = [m for m in scored if m["score"] >= 0.99 or not (rejected.get(m["id"], set()) & said)]
     scored.sort(key=lambda m: -m["score"])
+    # A name said one letter off (a recogniser's slip, a new spelling) still points at the person,
+    # marked with what was heard so the assistant can say so and the owner can confirm once.
+    by_id = {m["id"]: m for m in scored}
+    for near in await near_names(sc, text):
+        already = by_id.get(near["id"])
+        if already is not None:
+            if already["score"] < 0.99:                                   # a fuzzy hit: now we know which word it was
+                already["heard"] = near["heard"]
+        elif len(scored) < limit:
+            scored.append({**near, "matched": near["heard"]})
     return scored[:limit]
 
 
@@ -529,7 +545,8 @@ async def build_context(sc: SellerCtx, text: str) -> dict[str, Any]:
         " join entities e on e.id = i.entity_id where i.active and e.status = 'active' order by i.name")
     vocabulary = await c.fetch(
         "select v.phrase, v.target_value, e.name as entity_name from vocabulary v"
-        " left join entities e on e.id = v.target_entity_id where v.confirmed order by v.hit_count desc limit 60")
+        " left join entities e on e.id = v.target_entity_id where v.confirmed and v.target_kind <> 'not_entity'"
+        " order by v.hit_count desc limit 60")
     calendar = await c.fetch(
         "select day, status, note from calendar_days where day between $1 and $2 and status <> 'open' order by day",
         now.date(), now.date() + timedelta(days=14))
@@ -620,6 +637,10 @@ async def build_context(sc: SellerCtx, text: str) -> dict[str, Any]:
         out.append("CALENDAR: " + "; ".join(
             f"{human(_at(d['day'], now), now, with_time=False)} {d['status']}" + (f" ({d['note']})" if d["note"] else "")
             for d in calendar))
+    ahead = upcoming_festivals(now.date())
+    if ahead:
+        out.append("FESTIVALS AHEAD (dates the tools know; no web lookup needed): " +
+                   "; ".join(f"{name} {day:%a %d %b %Y}" for name, day in ahead))
     if due:
         out.append("REMINDERS AND TASKS DUE SOON:")
         for d in due:
@@ -671,6 +692,15 @@ async def build_context(sc: SellerCtx, text: str) -> dict[str, Any]:
             out += [f"- {kind}: " + ", ".join(names) for kind, names in sorted(by_kind.items())]
     elif directory:
         out.append(f"I know {len(directory)} people, places and things. Use recall to look any of them up.")
+    heard = [m for m in mentions if m.get("heard")]
+    if heard:
+        out.append("LIKELY NAMES IN THIS MESSAGE (said one letter off a known name; use the known one, and if you save "
+                   "anything with it the spelling is learned): " + "; ".join(
+                       f"\"{m['heard']}\" -> {m['name']} [{sid(m['id'])}]" for m in heard))
+    examples = await owner_examples(sc, text)
+    if examples:
+        out.append("HOW THIS OWNER SAID SIMILAR THINGS BEFORE, AND WHAT WAS DONE (follow their way of putting it):")
+        out += examples
     if thread:
         out.append("RECENT CONVERSATION:")
         out += [f"{t['role']}: {t['text']}" for t in reversed(thread)]

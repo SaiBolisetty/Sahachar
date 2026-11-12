@@ -56,12 +56,16 @@ async def build(sc: SellerCtx, kind: str, spec: dict[str, Any]) -> dict[str, Any
     subtitle = None
     if kind == "price_list":
         rows = await c.fetch(
-            "select i.name, i.unit, app.price_at(i.id) as price, i.image_file_id as picture from items i"
+            "select i.name, i.unit, app.price_at(i.id) as price, i.image_file_id as picture, i.entity_id from items i"
             " join entities e on e.id = i.entity_id"
             " where i.active and e.status = 'active' and app.price_at(i.id) is not null order by i.name")
         # With pictures, the page is a catalogue: the same rows, each with its photo.
-        sections.append(_section([[r["name"], f"{inr(r['price'])} / {r['unit']}"] for r in rows], ["Item", "Price"], align="lr",
-                                 images=[file_path(sc, r["picture"]) if r["picture"] else None for r in rows]))
+        section = _section([[r["name"], f"{inr(r['price'])} / {r['unit']}"] for r in rows], ["Item", "Price"], align="lr",
+                           images=[file_path(sc, r["picture"]) if r["picture"] else None for r in rows])
+        # The page can take an order: each row carries the product's id, so a quantity can be sent back.
+        section["items"] = [{"id": str(r["entity_id"]), "name": r["name"], "unit": r["unit"], "price_inr": str(r["price"])}
+                            for r in rows]
+        sections.append(section)
     elif kind == "orders":
         listed = await list_orders(sc, ComputeArgs(
             kind="orders", status=spec.get("status"), person=spec.get("person_id"),
@@ -139,6 +143,9 @@ class ShareListArgs(BaseModel):
     lines: list[str] = Field(default_factory=list, description="custom: the list, one thing per line, written out in full.")
     note: str | None = Field(None, description="One line shown under the title, such as how to order or till when it holds.")
     days: int | None = Field(None, ge=1, le=365, description="How many days the link should work. Leave empty for the usual.")
+    accept_orders: bool | None = Field(None, description=(
+        "price_list: false when customers should not place orders from the page (they can still message). "
+        "Orders are taken by default and wait for the owner's yes."))
     add_to: str | None = Field(None, description=(
         "custom: to change a list of your own that is already shared, its id or title. `lines` are added to what "
         "is there and the same link shows the longer list. Nothing new is made."))
@@ -164,6 +171,8 @@ async def plan_share_list(sc: SellerCtx, a: ShareListArgs) -> Plan:
         spec.update({k: v for k, v in (("date_from", a.date_from), ("date_to", a.date_to)) if v})
     elif a.kind == "custom":
         spec["lines"] = [line.strip()[:240] for line in a.lines if line.strip()][:80]
+    if a.kind == "price_list" and a.accept_orders is not None:
+        spec["accept_orders"] = a.accept_orders
     earlier = None
     if a.add_to and a.kind == "custom":
         earlier = await own_list(sc, a.add_to)
@@ -318,8 +327,25 @@ async def view_data(sc: SellerCtx, a: ViewArgs) -> dict[str, Any]:
         return {"status": "gone"}
     content = await build(sc, row["kind"], row["spec"] or {})
     digits = "".join(ch for ch in sc.seller["phone"] or "" if ch.isdigit())
-    return {"status": "ok", "view": {
-        **content, "title": row["title"], "note": row["note"], "business": business_name(sc),
+    shop, avail = None, None
+    if row["kind"] == "price_list":
+        from .customer_tools import shop_profile
+        from .page_tools import availability
+        shop = await shop_profile(sc)
+        avail = await availability(sc)
+        for section in content["sections"]:
+            for item in section.get("items") or []:
+                item["available"] = item["id"] not in avail["sold_out"]
+                lim = (avail.get("items") or {}).get(item["id"])
+                if lim:
+                    item["limit"] = {k: v for k, v in lim.items() if not k.startswith("_")}
+        await sc.conn.execute(
+            "insert into events (seller_id, channel, kind, actor, thread_key, payload) values ($1, 'web', 'page_open', 'system', 'page', $2)",
+            sc.seller_id, {"view_id": str(a.view_id)})
+    return {"status": "ok", "view": {"shop": shop, "availability": avail,
+        **content, "title": row["title"], "note": row["note"], "business": business_name(sc), "view_id": str(a.view_id),
         "updated": f"{sc.now:%d %b %Y, %I:%M %p}".replace(" 0", " "),
-        # A price list is for customers: each item can be asked for on WhatsApp, at the business's own number.
-        "order_phone": digits if row["kind"] == "price_list" and len(digits) >= 10 else None}}
+        # A price list is for customers: each item can be asked for on WhatsApp, at the business's own number,
+        # or ordered on the page itself, which holds the order as a question for the owner.
+        "order_phone": digits if row["kind"] == "price_list" and len(digits) >= 10 else None,
+        "accept_orders": row["kind"] == "price_list" and (row["spec"] or {}).get("accept_orders") is not False}}

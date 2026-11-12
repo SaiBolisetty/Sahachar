@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Businesses · Sahachar operator</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/brand/icons/icon-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/ui.css">
+<style>
+  body { background: var(--soft); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .top h1 { font: 800 28px/1.2 var(--disp); margin: 0; flex: 1; }
+  .box { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 980px; }
+  th, td { text-align: left; padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--neelam-soft); color: var(--neelam); font: 700 13px var(--disp); border-top: 0; white-space: nowrap; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--soft); color: var(--ink-3); }
+  .tag.onboarded { background: var(--patta-soft); color: var(--patta); } .tag.getting { background: var(--haldi-soft); color: var(--haldi-ink); }
+  .tag.test { background: var(--kumkum-soft); color: var(--kumkum); }
+  .words { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+  .words span { padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 13px; }
+  .words span.no { background: var(--kumkum-soft); color: var(--kumkum); }
+  .muted { color: var(--ink-3); font-size: 13px; }
+  button.link { border: 0; background: none; padding: 0; color: var(--neelam); font: inherit; text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1>Businesses</h1>
+    <span class="muted" id="sum"></span>
+    <a class="btn small" href="/">Back to the console</a>
+  </div>
+  <p class="muted">Owners' words are never shown here. Open a business only to fix a problem.</p>
+  <div class="box">
+    <table>
+      <thead><tr><th>Business</th><th>Owner</th><th>State</th><th>Last heard</th><th class="n">Orders this month</th>
+        <th class="n">From the page</th><th class="n">Helpers</th><th class="n">Turns</th><th class="n">Spend</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script type="module" src="/static/businesses.js"></script>
+</body>
+</html>

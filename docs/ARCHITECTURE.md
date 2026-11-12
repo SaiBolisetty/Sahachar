@@ -552,7 +552,8 @@ the owner's app on 8630.
   `items.image_file_id`. `file_put` / `file_get` (`mcp_server/tools/files_tools.py`) are ops-scope tools
   the model never sees; `set_item` takes `image` = a stored file's id, the word `photo` (the photo in
   this message, which the agent stores first) or `none`. The customer page shows a picture through a
-  signed `/f/<token>` path (`k=file`), cached as immutable. A picture replaced or taken off is deleted
+  signed `/f/<token>` path (`k=file`), cached as immutable; its expiry is rounded to the day, so the same
+  picture keeps the same link all day and the cache is worth having. A picture replaced or taken off is deleted
   when nothing points at it. The browser shrinks a photo to 1280 px JPEG before upload; the server caps
   it at 1.5 MB and never decodes it (no image library). The consent wording changed accordingly
   (`CONSENT_WORDING = 2026-11-pilot-3`), so every owner is asked again.
@@ -567,3 +568,178 @@ the owner's app on 8630.
 - **History.** `/api/turns` now returns `places` and `sources` from the stored tool results, so the chat
   page redraws map cards and web sources after a reload; `registry._trim` drops a big result's longest
   texts before falling back to a cut preview, so the result keeps its shape in the event log.
+
+## 15. Added 2026-11-09: learning from use, and the language-mix test set
+
+- **Learning loop** (`mcp_server/learning.py`). `confirm` now calls `learn_from_confirmation` after an owner's
+  yes or edit: the name fields of the proposed arguments, against the one entity the plan resolved to, become
+  aliases and confirmed `vocabulary` rows (`remember_heard`). Guards: nothing shorter than three letters, no
+  ids, no kinship words (`KIN_WORDS`), never a short form of the target's own name ("Sai" for Sai Kumar), and
+  never a spelling that also fits another person, so ambiguity still produces a question. Only an owner's
+  answer teaches; a guess the assistant acted on by itself does not.
+- **Near names.** `find_mentions` adds `near_names`: a word one letter away (after `fold`) from a name or
+  alias of five letters or more, when the exact name is absent, marked with what was heard. The context
+  shows it as "LIKELY NAMES IN THIS MESSAGE"; when the assistant then saves with it and the owner confirms,
+  the spelling is learned.
+- **Owner examples.** `owner_examples` puts up to three of this owner's earlier messages that share words
+  with the new one, with the tools that ran, into the context ("HOW THIS OWNER SAID SIMILAR THINGS BEFORE").
+  Button turns, corrections and undone turns are left out.
+- **Kinship words are never names.** `remember_entity` (for people) and `create_node` refuse "amma",
+  "bhaiya ji", "akka" and the like as a name: who they mean depends on who is speaking. The tool answers
+  with what to do instead: ask who it is, save the person by name, then `remember_vocabulary` the word.
+- **The clock is not a figure.** `figures()` drops the context's `NOW:` line and clock times before
+  collecting the amounts the records showed, so at 12:50 a "₹50" the owner never said is still questioned.
+- **Cases from answers.** `scripts/cases_from_answers.py` turns `eval_cases` rows (written by `confirm`) into
+  draft replay cases in `evals/learned.yaml` for review.
+- **Language-mix set.** `evals/cases.yaml` gains a Hindi-first business (`kirana`) and cases tagged `mixed`:
+  the same kinds of sentence in Telugu, Hindi and English, in Roman and native script, with number words,
+  fractions, honorifics, kinship words, lexicon synonyms, time words and festivals. They are the "right
+  person, right product, right amount" measure per language. Running them costs model calls, so they run
+  only when asked.
+- Also in this round, by parallel work: number words and fractions in `spoken_numbers`, an Indic phonetic
+  key in `fold`, Hindi and Telugu time words and a festival table in `timeparse`, and the trade lexicon
+  (`mcp_server/lexicon.py`) used by `match_entities` and `set_item`.
+
+### 15a. After the first mixed-language replay (2026-11-09, DeepSeek, 32/39 then 37/39)
+
+The whole set then ran once: 123/126 (all 39 mixed passed; the three misses were cases written too
+strictly, since corrected, and a Bakrid question now carries the lookup test). 127 cases in the set.
+Spend for the day's replays: about ₹26 on DeepSeek flash plus ₹1.16 on Sarvam.
+
+- **Speech hints.** Sarvam's `saaras:v4` takes up to 50 `keyterms`. The channels fetch this owner's
+  names (`speech_terms`: business, products, people, places, confirmed words; no kin words, no ids),
+  cache them five minutes, and send them with every recording. Measured on Sarvam's own voice the
+  names were already right without hints; the hints cost nothing and should help on real phones.
+- **Native-script transcripts.** `saaras:v4` returns Telugu and Devanagari script. `fold` now treats
+  `c` as k or s by what follows, knows Devanagari's candra vowels (ऑर्डर), and `near_names` also
+  accepts two words with the same consonant skeleton (ట్రేడర్స్ "tredars" for Traders), so an English
+  word heard in an Indic script still points at the node, marked as heard, and is learned on confirmation.
+- **Learning from no.** `confirm(no)` calls `learn_from_rejection`: a name the plan resolved by
+  guessing is noted against that entity (`vocabulary.target_kind = 'not_entity'`, `miss_count`). One
+  no is only noted; after the second the guess is no longer offered (`rejected_spellings` in
+  `near_names` and `find_mentions`). A later yes or edit for the pair clears the note.
+- **Before a day.** `parse_when` shifts "Sankranti ki mundu", "Diwali se pehle", "before Sunday" to
+  the day before; "lopu", "tak", "by" remain deadlines. `upcoming_festivals` feeds a FESTIVALS AHEAD
+  line into the context so the model does not web-search a date the tools know.
+- **Prompt rules from the failures.** A thing to do by a day is a reminder even without an order on
+  record; a price asked for something not in PRODUCTS gets "not in your list, what is it?" and never
+  a market range; a festival under FESTIVALS AHEAD needs no lookup. A reply in Latin letters to an
+  owner who wrote in an Indic script fails the reply check (`wrong_script`) and is rewritten once.
+- **Per-language margin.** `LANGUAGE_CONFIDENCE_MARGIN=hi:0.05` raises the bar for asking in that
+  language. Default empty: the first run showed no language gap (kirana 17/20, pickles 15/19).
+- **Harness.** Reminder and due times are printed in Indian time, so a case can say `18:00`.
+- **Review loop.** `scripts/cases_from_answers.py --promote` moves drafts marked `reviewed: true`
+  with a known business from `evals/learned.yaml` into `evals/cases.yaml`, then reloads the set.
+- Telugu halves said as one word: rendunnara 2.5, moodunnara 3.5, onnara 1.5, రెండున్నర.
+
+## 16. Added 2026-11-09: orders from the shared page, numbered invoices with GST, book exports
+
+- **The customer flow.** A shared price list (`/v/<token>`) is a shop page (`channels/storefront.py`): who the
+  shop is (facts on the business: `address`, `hours`, `delivery`, `about`, `upi_id`; WhatsApp, call and
+  directions links), product cards with photo, name and price, Add and a − 1 + stepper, a cart bar, and a
+  checkout sheet: name, mobile number, pickup or delivery (with the address), a note. Underneath it is a
+  plain HTML form; the one inline script is fixed text whose SHA-256 hash is the page's `script-src`.
+  Placing the order posts to `/v/<token>/order`; the channel checks the token, a per-address and per-list
+  rate, a honeypot field and the input, then calls `order_request` (`mcp_server/tools/request_tools.py`).
+  The core prices the lines from the records, plans the order through `plan_record_order`, decides who the
+  customer is by the **phone number**, and holds it as a proposal with a pending question for seven days.
+  The customer is redirected (303) to **their own order page**, `/o/<token>` (`order_page_data`,
+  `mcp_server/tools/customer_tools.py`): the stage (Sent, Confirmed, Preparing, Ready or On the way,
+  Delivered; or declined, expired, cancelled), the items and what is due, pickup place and hours or the
+  delivery address. Once the owner accepts and the shop has a UPI id, the page shows **Pay by UPI**: the
+  `upi://pay` link, a QR code (segno) and "I have paid" with an optional UPI reference, which posts to
+  `/o/<token>/paid` -> `payment_claim`: a `record_money` plan held as a question ("Payment from your page:
+  ... says they paid"). Nothing enters the books until the owner says yes. The page also links the invoice
+  once one exists. The owner's Today screen shows each waiting item as a card that says what the tap does:
+  **Accept / Decline** for an order (with items, pickup or delivery, address, note and a "WhatsApp them"
+  link carrying the order page), **Received / Not received** for a payment claim. Orders placed on the
+  page carry `attributes.fulfilment`, `address`, `note`, `page`, and the order card says so.
+- **The page adapts, and the records learn from it** (`mcp_server/tools/page_tools.py`). `availability`
+  reads the calendar, a capacity (business fact `capacity_orders_per_day`, or a limited day's
+  `max_orders`) against open orders due per day, and the recipes against the stock on hand: the page says
+  "Taking orders for Tuesday (today is closed / full)" and dates a page order for that day; a product whose
+  recipe cannot be made once from the stock shows "Out today" and is refused. Accepting any order with
+  recipes behind it runs the same arithmetic as a stock move (`commit_materials` -> `plan_rework_stock`):
+  reminders resting on that material move and the reply lists them under `moved`. A status change on a
+  page order (`update_order`) returns a `share`: the WhatsApp message for the customer with the order
+  page link, sent by the owner with one tap. `nudges_due` (worker, every pass) puts a page order or a
+  payment claim that has waited two hours in front of the owner again, once a day, as `order_nudge`
+  events delivered like reminders. `page_stats` and `availability` feed the morning brief ("Waiting for
+  your word: 2 orders from the shop page (the oldest 3 hours ago)", "Shop page this week: ..."), and the
+  day's episode takes the page's events even on a day nobody spoke to the assistant. Every open of the
+  page is a `page_open` event.
+- **A making limit per product.** `set_item(name, daily_capacity=10)` (in the product's unit; 0 removes it).
+  `availability` adds up what is already ordered per product per open day (orders not yet packed); the
+  card shows "1 kg left today" or "Full today · next Tue 10 Nov"; `fit_day` dates a page order for the
+  first open day on which every line fits, refuses a line above a whole day's limit, and the brief says
+  "Making today: Gongura 4 of 5 kg ordered". The order-count capacity and the recipe-based sold-out
+  check still apply alongside.
+- **The owner's own ordering rules**, as facts in their words (`order_rules` in `page_tools.py`): `order_cutoff`
+  ("6 pm": later orders are for the next day; the page says "Same-day orders until 6 PM" or the reason),
+  `order_notice_days` ("1 day"), `closed_days` ("Sunday", any language's weekday words; a "closed Sunday"
+  inside the `hours` fact is read as well), and a product's own notice, `set_item(lead_days=2)`, shown on the
+  card as "Needs 2 days' notice · from Thu 12 Nov". `availability` reports `reason_text` in those terms, and
+  `fit_day` honours lead days per line. Nothing about days or hours is assumed by the code.
+- **Invoices.** `make_bill` now gives every order a number, consecutive within the financial year
+  (`invoices` table, migration 0012; `INV/26-27/0007`; the prefix is the business fact `invoice_prefix`).
+  With a valid GSTIN saved on the business (facts `gstin`, `address`, `state`, `gst_rate`) it is a **Tax
+  Invoice**: prices are taken as GST-inclusive (the way a small shop quotes them), each line shows its
+  taxable value and the tax inside it, CGST and SGST in the state or IGST across states
+  (`interstate=true`, or by itself when the customer's own GSTIN is from another state). A product's
+  HSN code and rate come through `set_item(hsn, gst_rate)`; a line with no rate is shown untaxed and
+  the tool says so. A discount is spread over the lines before tax; delivery is taxed at the usual rate.
+  The page at `/bill/<token>` is the invoice itself (parties, HSN, tax columns, print styles); the
+  `.svg` stays for a WhatsApp preview. The arithmetic is in `mcp_server/gst.py`; the bill as drawn is
+  kept in `invoices.snapshot` for the register.
+- **Exports.** `export_books(kind, date_from, date_to)` writes an Excel workbook (`mcp_server/xlsx.py`,
+  a small writer: no library is installed) and, for one kind, a CSV with a byte-order mark so Excel
+  reads Indian names right. Sales (orders, payments, invoice numbers), Money (every rupee in and out),
+  GST register and GST by rate (from the invoice snapshots). Files go into `files` with a name and a
+  seven-day expiry, are served through the signed `/f/` link with a `Content-Disposition` header, and
+  are cleared by `maintenance_tick`. The Money screen has **Export to Excel** (this month, last month,
+  three months); in the conversation the owner asks in their own words.
+
+## 17. Added 2026-11-10: the research rounds (voice first, the customer's language, the day's work)
+
+Built from the research note "Sahachar Through Their Eyes" and the screen mock-ups. In three rounds:
+
+**Round 1.**
+- *Say it back.* Money heard by voice is read back and asked before it is saved (`policy.submit`,
+  `heard_by_voice`), unless the owner said not to check. A question carries `readback` (who, how much, what,
+  when) and `why_codes`; the owner app shows them big with a speaker, in the owner's language.
+- *Hold to talk.* Both mics: hold and let go to send, slide up to lock, tap to start and tap to send.
+- *The customer's language.* Shop, order, bill and pay pages in Telugu, Hindi and English
+  (`mcp_server/page_words.py`): the link's `?l=`, else the phone's saved choice, else the owner's language.
+  Every refusal has a code the page words; a second order from a waiting number opens the waiting one.
+- *Same as last time.* The phone keeps its last order from a shop (a cookie only `/v/` receives); the shop
+  page offers it, `?again=1` fills the cart and opens the checkout. The order page has "Order again".
+- *Trust line.* FSSAI (14 digits) and the year the shop began are facts on the business; they show on the page
+  and the bill.
+- *Today as three cards.* Came in, to make, to collect, each spoken on a tap; the brief is listened to;
+  money in by a tap is said aloud.
+- Fixed on the way: the owner app refused the shop page's own form post (`Origin: null` under no-referrer)
+  and asked customers to sign in for their order page (`/o/` was not public).
+
+**Round 2.**
+- *Making today* (`making_tools.py`): orders grouped by product; `mark_made` marks a product made on every open
+  order, an order is ready only when all of it is made, and each ready customer gets a message in the
+  language they ordered in (`page_tools.status_text`).
+- *Checkout choices:* the times the owner stated (`slots`) and how the customer pays (UPI, cash, or khata
+  where `khata_on_page` allows it).
+- *How was it:* once ready, the customer's page asks; the word goes to the owner only (Today, a push).
+- *Today's menu card* (`card_tools.py`, `cardimage.py`): a PNG from the records, shaped by HarfBuzz and drawn
+  by FreeType so Telugu and Hindi conjuncts are right; Noto fonts in the server image, Nirmala UI on Windows.
+- *Festival plan* (`festival_tools.py`): last year's festival week from the records against today's limits,
+  quiet buyers, when to open pre-orders. Forecasts nothing.
+- *Your shop:* every shop fact the owner said, what customers see, and a sentence to say for what is missing.
+- Products show today's state; Stock opens with what today's and tomorrow's orders are short of.
+
+**Round 3.**
+- *Family and helpers* (migration 0013, `helper_tools.py`): their own PIN on their own phone; reading is open,
+  changes only within the powers the owner chose (orders, money, the shop); every turn is recorded as
+  "[Name, helper]"; removal ends their sessions at once (helper sessions are never cached).
+- *Large type* and *the day in time order* on Today.
+- *Without a signal:* each screen's last copy is kept on the owner's own phone and shown marked; a voice note
+  waits in IndexedDB and is sent when the signal returns; both are wiped at log-out.
+- *Operator:* `/businesses` lists every business's state, last activity, month's figures and spend, and the
+  words learned for each; never an owner's words; console only.

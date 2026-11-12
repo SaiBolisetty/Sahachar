@@ -15,3 +15,7 @@ cryptography>=44
 PyJWT>=2.9
 pytest>=9
 pytest-asyncio>=1.4
+segno>=1.6            # QR codes for UPI payment on the customer pages (pure Python)
+pillow>=11            # today's menu card, drawn as a picture
+uharfbuzz>=0.40       # shapes Telugu and Hindi letters into the right glyphs for the card
+freetype-py>=2.4      # draws those glyphs

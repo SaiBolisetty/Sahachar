@@ -204,3 +204,23 @@ async def test_on_https_the_cookie_is_marked_secure(app, brain):
                 assert "secure" in joined.headers["set-cookie"].lower()
     finally:
         await purge_seller(app, seller)
+
+
+async def test_a_customer_order_form_posts_with_a_null_origin(rig, brain):
+    """The shop page is sent with no-referrer, so its own form post says Origin: null. That is this app's own
+    page (Sec-Fetch-Site says so) and must not be refused; a post from another site still is."""
+    call = lambda tool, **a: brain.call(tool, a, seller_id=rig["mine"])   # noqa: E731
+    await call("set_item", name="Avakaya", price_inr=400, unit="kg", confidence=1.0)
+    page = (await call("share_list", kind="price_list", confidence=1.0))["share"]["page"]
+    token = page.split("/v/")[1]
+    item = next(c for c in (await rig["http"].get(page)).text.split('name="q:')[1:])[:36]
+    same = {"origin": "null", "sec-fetch-site": "same-origin"}
+    sent = await rig["http"].post(f"/v/{token}/order", headers=same,
+                                  data={f"q:{item}": "1", "name": "Lakshmi", "phone": "9848012345"})
+    assert sent.status_code == 303 and sent.headers["location"].startswith("/o/")
+    mine = await rig["http"].get(sent.headers["location"])                # no sign-in for the customer's own page
+    assert mine.status_code == 200 and "Lakshmi" in mine.text
+    foreign = {"origin": "null", "sec-fetch-site": "cross-site"}
+    refused = await rig["http"].post(f"/v/{token}/order", headers=foreign,
+                                     data={f"q:{item}": "1", "name": "Lakshmi", "phone": "9848012345"})
+    assert refused.status_code == 403
