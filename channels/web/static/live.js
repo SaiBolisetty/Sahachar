@@ -42,6 +42,9 @@ let words = WORDS.en;
 let sellerId = new URLSearchParams(location.search).get("seller_id") || "";
 let socket = null, audio = null, micStream = null, micNode = null, idleTimer = null;
 let playAt = 0, asking = null, on = false;
+// Response time, as the owner experiences it: from the last moment they were speaking to the
+// first sound of the reply. `quiet` follows the room's own noise, so a noisy shop is not "speech".
+let quiet = 0.02, lastSpoke = 0, waiting = false, lastLatency = null;
 const playing = new Set();
 
 function speak(key) { el.state.textContent = words[key] || ""; }
@@ -82,6 +85,12 @@ function play(buffer) {
   const source = audio.createBufferSource();
   source.buffer = piece;
   source.connect(audio.destination);
+  if (waiting && lastSpoke) {
+    waiting = false;
+    lastLatency = Math.round(performance.now() - lastSpoke);
+    showLatency(lastLatency);
+    tell({ type: "latency", ms: lastLatency });
+  }
   const at = Math.max(audio.currentTime + 0.03, playAt);
   source.start(at);
   playAt = at + piece.duration;
@@ -130,14 +139,17 @@ function addStep(step) {
 }
 
 function addTurnLine(turn) {
-  if (turn.first_audio_ms == null && !turn.interrupted) return;
+  const timed = turn.timing && turn.timing.voice_ms != null;
+  const priced = turn.usage && turn.usage.priced && turn.usage.cost_inr > 0;
+  if (!timed && !priced && !turn.interrupted) return;
   const row = document.createElement("li");
   row.className = "turn";
   const what = document.createElement("span");
   what.textContent = turn.interrupted ? words.cut : "";
   const ms = document.createElement("span");
   const cost = turn.usage && turn.usage.priced && turn.usage.cost_inr > 0 ? ` · ₹${turn.usage.cost_inr.toFixed(2)}` : "";
-  ms.textContent = (turn.first_audio_ms == null ? "" : `${words.replied} ${seconds(turn.first_audio_ms)}`) + cost;
+  const took = turn.timing && turn.timing.voice_ms != null ? turn.timing.voice_ms : null;
+  ms.textContent = (took == null ? "" : `${words.replied} ${seconds(took)}`) + cost;
   row.append(what, ms);
   el.trail.prepend(row);
 }
@@ -269,7 +281,12 @@ async function start() {
       const pcm = new Int16Array(piece.data);
       let energy = 0;
       for (let i = 0; i < pcm.length; i += 8) energy += Math.abs(pcm[i]);
-      el.mic.style.setProperty("--level", Math.min(1, energy / (pcm.length / 8) / 6000).toFixed(2));
+      const level = Math.min(1, energy / (pcm.length / 8) / 6000);
+      el.mic.style.setProperty("--level", level.toFixed(2));
+      if (!playing.size) {
+        if (level > Math.max(0.05, quiet * 3)) { lastSpoke = performance.now(); waiting = true; }
+        else quiet = quiet * 0.97 + level * 0.03;
+      }
     };
     audio.createMediaStreamSource(micStream).connect(micNode);
     restIdle();
@@ -287,6 +304,7 @@ function stop(why) {
   if (audio) { audio.close().catch(() => {}); audio = null; }
   el.mic.setAttribute("aria-pressed", "false");
   el.mic.style.removeProperty("--level");
+  waiting = false; lastSpoke = 0;
   speak("tap");
   el.hint.textContent = why === "idle" ? words.idle : words.hintIdle;
 }

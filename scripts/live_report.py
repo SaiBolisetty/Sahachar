@@ -14,7 +14,7 @@ import argparse
 import asyncio
 import statistics
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -51,12 +51,16 @@ async def summarise(conn: Any, seller_id: str, since: datetime) -> dict[str, Any
     by_turn: dict[Any, list[Any]] = {}
     for call in calls:
         by_turn.setdefault(call["turn"], []).append(call)
-    first, cost, tokens_in, tokens_out, priced = [], 0.0, 0, 0, False
+    first, device, cost, tokens_in, tokens_out, priced = [], [], 0.0, 0, 0, False
     saved_turns = asked = said_yes = to_owner = refused = cut = flagged = entries = 0
     for turn in turns:
         reply = turn["reply"] or {}
         timing, usage = reply.get("timing") or {}, reply.get("live_usage") or {}
-        if timing.get("first_audio_ms") is not None:
+        # Speech is timed on the owner's device (voice_ms). The server's own figure is right only
+        # for a typed line: the transcript of speech arrives late, so for speech it reads near zero.
+        if timing.get("voice_ms") is not None:
+            device.append(int(timing["voice_ms"]))
+        elif timing.get("first_audio_ms") is not None:
             first.append(int(timing["first_audio_ms"]))
         cost += float(usage.get("cost_inr") or 0)
         tokens_in += int(usage.get("tokens_in") or 0)
@@ -75,8 +79,9 @@ async def summarise(conn: Any, seller_id: str, since: datetime) -> dict[str, Any
         "turns": len(turns), "turns_that_saved": saved_turns, "entries_saved_by_voice": entries,
         "questions_asked": asked, "answered_by_voice": said_yes, "answered_by_tap": int(taps or 0),
         "sent_to_owner": to_owner, "refused": refused, "interruptions": cut, "amounts_flagged": flagged,
-        "first_word_ms": {"median": int(statistics.median(first)) if first else None, "p90": percentile(first, 0.9),
-                          "measured_turns": len(first)},
+        "first_word_ms": {"median": int(statistics.median(device or first)) if (device or first) else None,
+                          "p90": percentile(device or first, 0.9), "measured_turns": len(device or first),
+                          "on_device": bool(device)},
         "tokens_in": tokens_in, "tokens_out": tokens_out, "priced": priced, "cost_inr": round(cost, 2),
         "cost_per_entry_inr": round(cost / entries, 2) if priced and entries else None,
     }
@@ -98,7 +103,8 @@ def show(found: dict[str, Any]) -> str:
         f"Interruptions                    {found['interruptions']}",
         f"Spoken amounts flagged           {found['amounts_flagged']}",
         "Time to the first word           " + (
-            f"median {speed['median'] / 1000:.1f} s, 9 in 10 within {speed['p90'] / 1000:.1f} s ({speed['measured_turns']} turns)"
+            f"median {speed['median'] / 1000:.1f} s, 9 in 10 within {speed['p90'] / 1000:.1f} s ({speed['measured_turns']} turns, "
+            + ("timed on the owner's device)" if speed["on_device"] else "timed on the server: not a figure for speech)")
             if speed["median"] is not None else "not measured"),
         f"Tokens in / out                  {found['tokens_in']:,} / {found['tokens_out']:,}",
         "Cost                             " + (
@@ -120,7 +126,7 @@ async def main(who: str, since: str | None) -> int:
         if seller is None:
             print(f"No business matches {who}.")
             return 2
-        start = datetime.fromisoformat(since).astimezone() if since else datetime.fromtimestamp(0).astimezone()
+        start = datetime.fromisoformat(since).astimezone() if since else datetime(2000, 1, 1, tzinfo=timezone.utc)
         async with app.db.seller_tx(seller["id"]) as conn:
             found = await summarise(conn, seller["id"], start)
         print(f"{seller['business_name'] or seller['display_name']}: live voice" + (f" since {since}" if since else ""))

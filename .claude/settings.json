@@ -6,7 +6,8 @@
       "mcp__claude-in-chrome__tabs_context_mcp",
       "ClaudeInChromeDomain(www.linkedin.com)",
       "ClaudeInChromeDomain(hack2skill.com)",
-      "ClaudeInChromeDomain(127.0.0.1:8641)"
+      "ClaudeInChromeDomain(127.0.0.1:8641)",
+      "mcp__claude-in-chrome__tabs_create_mcp"
     ]
   }
 }

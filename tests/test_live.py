@@ -203,6 +203,21 @@ async def test_the_count_that_arrives_just_after_the_last_word_is_in_that_turn(b
     assert second["usage"]["tokens_in"] == 0 and LiveSettings.load({"LIVE_TOOLS": "confirm, undo_last"}).tools == ("confirm", "undo_last")
 
 
+async def test_the_response_time_of_speech_is_the_one_the_owners_device_measured(app, brain, shop):
+    page, model = Page(), StandIn([heard("ela unnav"), AUDIO, said("Bagunnanu."), DONE])
+    session = LiveSession(brain=brain, seller_id=shop, send=page, live=LIVE)
+    await session.open()
+    session.heard_to_voice(1840)
+    session.heard_to_voice("nonsense")              # a page that sends rubbish changes nothing
+    await session.run(model)
+    turn = page.of("turn")[0]
+    assert turn["timing"]["voice_ms"] == 1840
+    async with app.db.seller_tx(shop) as conn:
+        kept = await conn.fetchval("select payload->'timing'->>'voice_ms' from events where parent_event_id = $1"
+                                   " and kind = 'reply_out'", turn["turn_id"])
+    assert kept == "1840"
+
+
 async def test_a_tap_on_the_screen_is_told_to_the_model(brain, shop):
     page, model = Page(), StandIn([])
     session = LiveSession(brain=brain, seller_id=shop, send=page, live=LIVE)

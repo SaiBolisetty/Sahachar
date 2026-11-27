@@ -121,6 +121,8 @@ def install(app: FastAPI, settings: Settings, mode: str, *, live: LiveSettings |
                     return
                 if said.get("type") == "tapped" and isinstance(said.get("text"), str):
                     await session.tapped(said["text"])
+                elif said.get("type") == "latency":
+                    session.heard_to_voice(said.get("ms"))
 
         try:
             opened = await session.open()

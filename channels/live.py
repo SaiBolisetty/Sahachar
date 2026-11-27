@@ -268,6 +268,15 @@ class LiveSession:
         """True between the tools' results going back and the model saying something about them."""
         return self.turn_id is not None and self.answered_at is not None and not self.spoke_since
 
+    def heard_to_voice(self, ms: Any) -> None:
+        """What the owner's own device measured: from when they stopped speaking to when they heard
+        the first word of the reply. With real speech this is the response time: the transcript of
+        what was said arrives late, about when the reply starts, so the server cannot time it."""
+        try:
+            self.marks.setdefault("voice_ms", max(0, min(int(ms), 60_000)))
+        except (TypeError, ValueError):
+            pass
+
     async def tapped(self, text: str) -> None:
         """The owner answered on the screen, not aloud. The model is told, so it does not ask again."""
         if self.model is not None:
