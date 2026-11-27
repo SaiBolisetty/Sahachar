@@ -3,6 +3,7 @@ real MCP layer, in-process. No model or speech API is called here."""
 from __future__ import annotations
 
 import dataclasses
+import os
 import secrets
 from typing import Any
 
@@ -11,6 +12,11 @@ import pytest_asyncio
 from channels.brain_client import Brain
 from mcp_server.server import build_server
 from mcp_server.state import AppState
+
+# Tests never open a live voice session with a real model, whatever this machine's .env has switched on.
+# A test that needs the live routes installs them itself, with a stand-in for the model.
+os.environ["LIVE_VOICE"] = "0"
+os.environ["DEMO_MODE"] = "0"       # nor is any test app open to whoever asks, unless the test says so
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")

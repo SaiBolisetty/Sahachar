@@ -216,7 +216,46 @@ function exportSheet() {
       button(t("export." + p), (e) => act({ action: "export", export: "all", period: p }, e.currentTarget), "")))));
 }
 
-function orderCard(o, { late = false } = {}) {
+/** An open order's quantities, date, discount, delivery and note; or cancel it. Lines typed as free words
+ *  (no product behind them) are shown but not changed here: say the change instead. */
+function editOrder(o, d) {
+  const lines = d.lines || [];
+  const qty = lines.map((x) => x.item
+    ? field(`${x.name} (${x.unit || ""})`, "q:" + x.item, { value: x.qty, inputmode: "decimal" })
+    : el("div", { class: "s", text: `${x.qty} × ${x.name}` }));
+  const cancel = el("div", { class: "edit-danger" },
+    button(t("edit.cancel_order"), (e) => { closeSheet(); act({ action: "order_status", order: o.order, status: "cancelled" }, e.currentTarget); }, "small danger"));
+  form(`${t("edit.order")} · ${o.customer || ""} ${o.order}`, [
+    lines.length ? el("div", { class: "edit-lines" }, eyebrow(t("edit.quantities")), qty) : null,
+    el("p", { class: "s", text: t("edit.zero_removes") }),
+    field(t("edit.due"), "due", { type: "date", value: d.due || "" }),
+    field(t("edit.discount"), "discount", { inputmode: "decimal", value: Number(d.discount_inr) ? String(Number(d.discount_inr)) : "", placeholder: "0" }),
+    field(t("edit.delivery"), "delivery", { inputmode: "decimal", value: Number(d.delivery_inr) ? String(Number(d.delivery_inr)) : "", placeholder: "0" }),
+    field(t("edit.note"), "note", { value: d.notes || "", maxlength: "200" }),
+    cancel,
+  ], (v) => {
+    const body = { action: "order_edit", order: o.order };
+    const quantities = [];
+    for (const x of lines.filter((l) => l.item)) {
+      const n = typedNumber(v["q:" + x.item]);
+      if (n === null || Number.isNaN(n)) return t("edit.badnumber");
+      if (n !== Number(x.qty)) quantities.push({ item: x.item, qty: n });
+    }
+    if (quantities.length) body.quantities = quantities;
+    if (v.due && v.due !== (d.due || "")) body.due = v.due;
+    const discount = typedNumber(v.discount), delivery = typedNumber(v.delivery);
+    if (Number.isNaN(discount) || Number.isNaN(delivery)) return t("edit.badnumber");
+    if ((discount ?? 0) !== Number(d.discount_inr || 0)) body.discount_inr = discount ?? 0;
+    if ((delivery ?? 0) !== Number(d.delivery_inr || 0)) body.delivery_inr = delivery ?? 0;
+    const note = (v.note || "").trim();
+    if (note && note !== (d.notes || "")) body.note = note;
+    if (Object.keys(body).length === 2) return t("edit.nochange");
+    act(body);
+    return null;
+  });
+}
+
+function orderCard(o, { late = false, edit = null } = {}) {
   const balance = Number(o.balance_inr || 0), total = Number(o.total_inr || 0);
   const closed = ["delivered", "cancelled"].includes(o.status);
   const next = closed ? null : ["packed", "shipped"].includes(o.status) ? ["delivered", t("orders.give")] : ["packed", t("orders.packed")];
@@ -227,6 +266,7 @@ function orderCard(o, { late = false } = {}) {
       (amount) => act({ action: "order_paid", order: o.order, amount_inr: amount })), "small"));
   }
   if (o.status !== "cancelled") actions.append(button(t("orders.bill"), (e) => act({ action: "bill", order: o.order }, e.currentTarget), "small ghost"));
+  if (edit && !closed) actions.append(button(t("edit.btn"), () => editOrder(o, edit), "small ghost"));
   return el("article", { class: "card" },
     el("div", { class: "line1" }, el("span", { class: "who", text: o.customer || "—" }), el("span", { class: "no", text: o.order }),
       tag(o.status), el("span", { class: "amt", text: inr(total) })),
@@ -248,7 +288,28 @@ function taskRow(r, { actions = true } = {}) {
     r.overdue ? el("span", { class: "tag late", text: t("today.late") }) : null,
     actions && r.id ? el("div", { class: "row-actions" },
       button(t("reminders.done"), (e) => remind(r, "done", e.currentTarget), "small primary"),
-      button(t("reminders.tomorrow"), (e) => remind(r, "snooze", e.currentTarget), "small")) : null);
+      button(t("reminders.tomorrow"), (e) => remind(r, "snooze", e.currentTarget), "small"),
+      button(t("edit.btn"), () => editReminder(r), "small ghost")) : null);
+}
+
+/** A reminder's words and time, or cancel it. The time is picked on the phone's own calendar and clock. */
+function editReminder(r) {
+  const cancel = el("div", { class: "edit-danger" },
+    button(t("edit.cancel_reminder"), (e) => { closeSheet(); act({ action: "reminder_edit", ref: r.id, status: "cancelled", item: r.title }, e.currentTarget); }, "small danger"));
+  form(t("edit.reminder"), [
+    field(t("edit.what"), "title", { value: r.title || "", maxlength: "120" }),
+    field(t("edit.when"), "when", { type: "datetime-local" }),
+    el("p", { class: "s", text: r.when ? t("edit.now_at", { w: r.when }) : t("edit.no_time") }),
+    cancel,
+  ], (v) => {
+    const body = { action: "reminder_edit", ref: r.id, item: r.title };
+    const title = (v.title || "").trim();
+    if (title && title !== r.title) body.name = title;
+    if (v.when) body.when = v.when;
+    if (!body.name && !body.when) return t("edit.nochange");
+    act(body);
+    return null;
+  });
 }
 
 // ---------- screens ----------
@@ -497,7 +558,7 @@ async function orders() {
     head(t("nav.orders"), data.orders.length && status === "open" ? shareButton("orders") : null),
     views,
     filters,
-    data.orders.length ? el("div", { class: "list" }, data.orders.map((o) => orderCard(o))) : none(t("orders.none")),
+    data.orders.length ? el("div", { class: "list" }, data.orders.map((o) => orderCard(o, { edit: data._display?.edit?.[o.order] }))) : none(t("orders.none")),
   ];
 }
 
@@ -513,6 +574,20 @@ function addEntry() {
       { say: v.direction === "out" ? null : heard(amount, v.person.trim()) });
     return null;
   });
+}
+
+/** A money entry saved wrong: the right amount, or take it out. The old entry is kept in the history. */
+function fixEntry(x, who) {
+  const label = `${x.what === "received" ? "+" : "−"} ${inr(x.amount_inr)} · ${who} · ${x.when}`;
+  const remove = el("div", { class: "edit-danger" },
+    button(t("edit.remove_entry"), (e) => { closeSheet(); act({ action: "money_fix", ref: x.id, remove: true, note: label }, e.currentTarget); }, "small danger"));
+  form(t("edit.fix_title"), [amountField(x.amount_inr, t("edit.right_amount")), remove], (v) => {
+    const amount = rupees(v.amount);
+    if (!amount) return t("common.needamount");
+    if (amount === Number(x.amount_inr)) return t("edit.nochange");
+    act({ action: "money_fix", ref: x.id, amount_inr: amount });
+    return null;
+  }, { sub: label });
 }
 
 function moneyOverview(sum) {
@@ -548,10 +623,12 @@ async function money() {
       button(t("money.statement"), (e) => act({ action: "share", kind: "statement", person: p.name }, e.currentTarget), "small ghost")));
   const entry = (x) => {
     const came = x.what === "received";
+    const who = x.with || role(x.for) || x.note || "—";
     return el("div", { class: "row" },
-      el("div", { class: "grow" }, el("div", { class: "t", text: x.with || role(x.for) || x.note || "—" }),
+      el("div", { class: "grow" }, el("div", { class: "t", text: who }),
         el("div", { class: "s", text: [x.when, x.with ? role(x.for) : null, x.by, x.order].filter(Boolean).join(" · ") })),
-      el("span", { class: "amt" + (came ? " in" : ""), text: (came ? "+ " : "− ") + inr(x.amount_inr) }));
+      el("span", { class: "amt" + (came ? " in" : ""), text: (came ? "+ " : "− ") + inr(x.amount_inr) }),
+      x.id ? button(t("edit.fix"), () => fixEntry(x, who), "small ghost") : null);
   };
   return [
     head(t("nav.money"), button(t("money.export"), exportSheet, "ghost"), button(t("money.add"), addEntry, "primary")),
@@ -566,6 +643,25 @@ async function money() {
   ];
 }
 
+/** A customer's or supplier's name, phone and other names. The old name stays findable as another name. */
+function editPerson(p, before = []) {
+  form(`${t("edit.person")} · ${p.name}`, [
+    field(t("helpers.name"), "name", { value: p.name }),
+    field(t("helpers.phone"), "phone", { value: p.phone || "", inputmode: "tel" }),
+    field(t("edit.also"), "also", { value: before.join(", "), placeholder: t("edit.also_hint") }),
+  ], (v) => {
+    const name = (v.name || "").trim();
+    if (!name) return t("common.needname");
+    const body = { action: "person_edit", ref: p.id, person: p.name, name, ...otherNames(before, v.also) };
+    const digits = (s) => String(s || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+    const typed = digits(v.phone);
+    if (typed && typed !== digits(p.phone)) body.phone = typed;
+    if (name === p.name && !body.phone && !body.aliases && !body.forget_aliases) return t("edit.nochange");
+    act(body);
+    return null;
+  });
+}
+
 // One person: what is known about them, their orders and payments, and what to do next.
 async function person(p) {
   const owed = Number(p.pending_inr || 0);
@@ -578,11 +674,14 @@ async function person(p) {
       (amount) => act({ action: "payment", person: p.name, amount_inr: amount }, null, { say: heard(amount, p.name) })), "small primary") : null,
     owed > 0 ? button(t("money.remind"), (e) => act({ action: "remind_payment", person: p.name }, e.currentTarget), "small") : null,
     p.orders ? button(t("money.statement"), (e) => act({ action: "share", kind: "statement", person: p.name }, e.currentTarget), "small") : null,
-    button(t("people.ask"), () => { closeSheet(); show("talk"); draft(t("ask.person", { name: p.name })); }, "small ghost"));
+    button(t("people.ask"), () => { closeSheet(); show("talk"); draft(t("ask.person", { name: p.name })); }, "small ghost"),
+    button(t("edit.btn"), () => editPerson(p, known), "small"));
+  let known = [];     // their other names, once the details below have come
   const rest = el("div", { class: "sheet-rest" }, el("div", { class: "skeleton" }));
   openSheet(null, [top, actions, rest]);
   try {
     const d = await api(`/api/node/${p.id}?seller_id=${encodeURIComponent(seller.id)}`);
+    known = d.node?.aliases || [];
     const facts = (d.facts || []).filter((f) => !f.valid_to && f.object_value).slice(0, 8);
     rest.replaceChildren(...flat([
       facts.length ? [eyebrow(t("people.facts")),
@@ -602,9 +701,29 @@ async function person(p) {
   } catch { rest.replaceChildren(); }
 }
 
+/** Someone the owner wants to keep, typed in rather than spoken: a customer, a supplier, a helper. */
+function addPerson() {
+  const roles = ["customer", "supplier", "helper", "tenant", "student"];
+  form(t("people.add"), [
+    field(t("helpers.name"), "name"),
+    field(t("helpers.phone"), "phone", { inputmode: "tel", placeholder: "98480 12345" }),
+    el("label", { class: "field" }, t("people.role"), el("select", { name: "role" },
+      roles.map((r) => el("option", { value: r, text: t("people.r_" + r) })))),
+    field(t("edit.also"), "also", { placeholder: t("edit.also_hint") }),
+  ], (v) => {
+    const name = (v.name || "").trim();
+    if (!name) return t("common.needname");
+    const digits = String(v.phone || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+    const aliases = String(v.also || "").split(",").map((x) => x.trim()).filter(Boolean);
+    act({ action: "person_add", name, role: v.role || "customer", phone: digits || null, aliases });
+    return null;
+  });
+}
+
 async function people() {
   const data = await get("people");
-  if (!data.people.length) return [head(t("nav.people")), none(t("people.none"))];
+  const add = button(t("people.add"), addPerson, "primary");
+  if (!data.people.length) return [head(t("nav.people"), add), none(t("people.none_add"))];
   const list = el("div", { class: "rows" });
   const row = (p) => el("button", { class: "row click", type: "button", onclick: () => person(p) }, avatar(p.name),
     el("div", { class: "grow" }, el("div", { class: "t" }, p.name, el("span", { class: "role", text: role(p.role) })),
@@ -619,7 +738,7 @@ async function people() {
   };
   fill("");
   return [
-    head(t("nav.people")),
+    head(t("nav.people"), add),
     el("input", { class: "search", type: "search", placeholder: t("people.search"), "aria-label": t("people.search"),
       oninput: (e) => fill(e.target.value.trim().toLowerCase()) }),
     list,
@@ -678,27 +797,185 @@ function pickPicture(p, from) {
   input.click();
 }
 
+// ---------- editing what is already there ----------
+// Each Edit form sends only what the owner changed, by the thing's id, through the same checks as a sentence.
+
+const splitNames = (text) => String(text || "").split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+/** The other names before and as typed now: which to add and which to stop using. */
+function otherNames(before, text) {
+  const after = splitNames(text);
+  const aliases = after.filter((x) => !before.some((y) => sameName(x, y)));
+  const forget = before.filter((y) => !after.some((x) => sameName(x, y)));
+  return { ...(aliases.length ? { aliases } : {}), ...(forget.length ? { forget_aliases: forget } : {}) };
+}
+/** A number typed in a form: null when empty, NaN when it is not a number. */
+function typedNumber(text) {
+  const s = String(text ?? "").replace(/[₹,\s]/g, "");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+const checkBox = (label, name, checked) => el("label", { class: "check" },
+  el("input", { type: "checkbox", name, checked: Boolean(checked) }), el("span", { text: label }));
+const GST_RATES = ["0", "0.25", "3", "5", "12", "18", "28"];
+
+// ---------- a product's pictures: up to six, the first is the cover ----------
+// Each change goes through at once (it is a stored file, not a typed field), and the Edit form comes back
+// with what is true now, so the owner sees the strip change under their finger.
+const MOST_PHOTOS = 6;
+
+async function reopenProduct(id) {
+  const data = await get("products");
+  draw({ quiet: true });
+  const p = data.products.find((x) => x.id === id);
+  if (p) editProduct(p, data._display?.details?.[id] || {}, data._display?.photos?.[id] || []);
+  else closeSheet();
+}
+
+async function photoStep(p, run) {
+  try {
+    const result = await run();
+    if (result.confirmations?.length) { settle(result); return; }
+    window.dispatchEvent(new CustomEvent("office-turn", { detail: result }));
+    if (!result.ok) toast((result.reply || t("edit.photo_failed")).replace(/^✓\s*/, ""));
+    await reopenProduct(p.id);
+  } catch (e) { toast(e.message); }
+}
+
+const productAct = (p, more) => api("/api/office/act", { json: { seller_id: seller.id, action: "product_edit", ref: p.id, item: p.name, name: p.name, ...more } });
+
+function addPhotos(p, have, from) {
+  const input = el("input", { type: "file", accept: "image/*", multiple: true, style: "display:none" });
+  input.onchange = async () => {
+    const files = Array.from(input.files || []).slice(0, MOST_PHOTOS - have);
+    input.remove();
+    if (!files.length) return;
+    if ((input.files?.length || 0) > files.length) toast(t("edit.photos_most", { n: MOST_PHOTOS }));
+    from.disabled = true;
+    await photoStep(p, async () => {
+      let last = { ok: true };
+      for (const file of files) {
+        const small = await shrink(file);
+        if (small.size > 1_500_000) throw new Error(t("products.toobig"));
+        const body = new FormData();
+        body.append("seller_id", seller.id);
+        body.append("item", p.name);
+        body.append("ref", p.id);
+        body.append("mode", "add");
+        body.append("image", small, "picture.jpg");
+        last = await api("/api/office/picture", { form: body });
+        if (!last.ok || last.confirmations?.length) break;
+      }
+      return last;
+    });
+  };
+  document.body.append(input);
+  input.click();
+}
+
+function photoStrip(p, photos) {
+  const strip = el("div", { class: "photo-strip" });
+  photos.forEach((ph, i) => {
+    const cover = i === 0;
+    strip.append(el("div", { class: "photo-tile" + (cover ? " cover" : "") },
+      el("button", { type: "button", class: "photo-pick", "aria-label": cover ? t("edit.cover") : t("edit.make_cover"),
+        title: cover ? t("edit.cover") : t("edit.make_cover"),
+        onclick: cover ? null : (e) => { e.currentTarget.disabled = true; photoStep(p, () => productAct(p, { cover: ph.id })); } },
+        el("img", { src: ph.url, alt: "" })),
+      cover ? el("span", { class: "cover-tag", text: t("edit.cover") }) : null,
+      el("button", { type: "button", class: "photo-x", "aria-label": t("edit.remove_photo", { n: i + 1 }), text: "×",
+        onclick: (e) => { e.currentTarget.disabled = true; photoStep(p, () => productAct(p, { remove_images: [ph.id] })); } })));
+  });
+  if (photos.length < MOST_PHOTOS) {
+    strip.append(el("button", { type: "button", class: "photo-add", onclick: (e) => addPhotos(p, photos.length, e.currentTarget) },
+      el("span", { class: "plus", text: "+" }), el("span", { text: t("edit.add_photo") })));
+  }
+  return el("div", { class: "field photo-field" },
+    el("span", {}, t("edit.photos"), el("small", { class: "s", text: " " + t("edit.photos_hint", { n: MOST_PHOTOS }) })),
+    strip,
+    photos.length > 1 ? el("small", { class: "s", text: t("edit.tap_cover") }) : null);
+}
+
+function editProduct(p, d = {}, photos = []) {
+  const before = d.also_called || p.also_called || [];
+  const said = d.description ?? p.description ?? "";
+  const rate = d.gst_rate == null ? "" : String(Number(d.gst_rate));
+  const gst = el("details", { class: "more-fields", open: Boolean(d.hsn || rate) }, el("summary", { text: t("edit.gst") }),
+    field(t("edit.hsn"), "hsn", { value: d.hsn || "", inputmode: "numeric", maxlength: "8" }),
+    el("label", { class: "field" }, t("edit.gst_rate"), el("select", { name: "gst_rate" },
+      el("option", { value: "", text: "—" }),
+      GST_RATES.map((r) => el("option", { value: r, text: r + "%", selected: r === rate })))));
+  form(`${t("edit.product")} · ${p.name}`, [
+    photoStrip(p, photos),
+    field(t("products.name"), "name", { value: p.name }),
+    el("label", { class: "field" }, el("span", {}, t("edit.description"), el("small", { class: "s", text: " " + t("edit.description_hint") })),
+      el("textarea", { name: "description", rows: "3", maxlength: "600", placeholder: t("edit.description_eg") }, said)),
+    amountField(p.price_inr, t("products.price")),
+    field(t("products.unit"), "unit", { value: p.unit || "" }),
+    field(t("edit.also"), "also", { value: before.join(", "), placeholder: t("edit.also_hint") }),
+    field(t("edit.capacity", { unit: p.unit || "" }), "capacity", { value: d.daily_capacity == null ? "" : String(Number(d.daily_capacity)),
+      inputmode: "decimal", placeholder: t("edit.nolimit") }),
+    field(t("edit.lead"), "lead", { value: d.lead_days == null ? "" : String(d.lead_days), inputmode: "numeric", placeholder: "0" }),
+    checkBox(t("edit.selling"), "active", p.active),
+    gst,
+  ], (v) => {
+    const name = (v.name || "").trim();
+    if (!name) return t("common.needname");
+    const body = { action: "product_edit", ref: p.id, item: p.name, name };
+    const price = rupees(v.amount);
+    if ((v.amount || "").trim() && !price) return t("common.needamount");
+    if (price && price !== Number(p.price_inr)) body.amount_inr = price;
+    const unit = (v.unit || "").trim();
+    if (unit && unit !== p.unit) body.unit = unit;
+    const description = String(v.description || "").replace(/\s+/g, " ").trim();
+    if (description !== String(said).replace(/\s+/g, " ").trim()) body.description = description;     // "" takes it off
+    Object.assign(body, otherNames(before, v.also));
+    const capacity = typedNumber(v.capacity), lead = typedNumber(v.lead);
+    if (Number.isNaN(capacity) || Number.isNaN(lead) || (lead !== null && lead > 30)) return t("edit.badnumber");
+    if ((capacity ?? 0) !== (Number(d.daily_capacity) || 0)) body.daily_capacity = capacity ?? 0;     // 0 takes the limit off
+    if (Math.round(lead ?? 0) !== (Number(d.lead_days) || 0)) body.lead_days = Math.round(lead ?? 0);
+    const active = v.active === "on";
+    if (active !== Boolean(p.active)) body.active = active;
+    const hsn = (v.hsn || "").replace(/\D/g, "");
+    if (hsn && hsn !== (d.hsn || "")) body.hsn = hsn;
+    if ((v.gst_rate || "") !== rate && v.gst_rate !== "") body.gst_rate = Number(v.gst_rate);
+    const keys = Object.keys(body).filter((k) => !["action", "ref", "item", "name"].includes(k));
+    if (!keys.length && name === p.name) return t("edit.nochange");
+    act(body);
+    return null;
+  });
+}
+
 async function products() {
   const data = await get("products");
   const pictures = data._display?.images || {};
+  const details = data._display?.details || {};
+  const photos = data._display?.photos || {};
   const card = (p) => {
     const picture = pictures[p.id];
+    const count = Number(p.pictures) || (picture ? 1 : 0);
     return el("article", { class: "card product" + (p.active ? "" : " off") },
       el("div", { class: "product-row" },
-        picture ? el("img", { class: "thumb", src: picture, alt: "" }) : el("span", { class: "thumb nopic" }, avatar(p.name)),
+        el("span", { class: "thumb-wrap" },
+          picture ? el("img", { class: "thumb", src: picture, alt: "" }) : el("span", { class: "thumb nopic" }, avatar(p.name)),
+          count > 1 ? el("span", { class: "thumb-more", text: "+" + (count - 1), title: t("products.photos", { n: count }) }) : null),
         el("div", { class: "product-main" },
           el("div", { class: "line1" }, el("span", { class: "who", text: p.name }), p.active ? null : el("span", { class: "tag", text: t("products.off") })),
           el("div", { class: "price" }, p.price_inr === null ? "—" : inr(p.price_inr), el("small", { text: " / " + p.unit })),
+          p.description ? el("p", { class: "product-desc", text: p.description }) : null,
           p.today ? el("span", { class: "tag " + { out: "owes", full: "owes", notice: "packed", left: "delivered" }[p.today.state],
             text: t("products.today_" + p.today.state, { left: p.today.left, n: p.today.days, next: p.today.next || "" }) }) : null,
           el("div", { class: "meta" },
             p.sold_last_30_days ? el("span", { text: t("products.sold", { q: p.sold_last_30_days }) }) : null,
             p.also_called?.length ? el("span", { text: t("products.also", { x: p.also_called.join(", ") }) }) : null))),
       el("div", { class: "actions" },
+        button(t("edit.btn"), () => editProduct(p, details[p.id], photos[p.id] || []), "small primary"),
         button(t("products.change"), () => askAmount(`${t("products.change")} · ${p.name}`, p.price_inr,
           (amount) => act({ action: "price", item: p.name, amount_inr: amount }), t("products.price")), "small"),
         button(picture ? t("products.repicture") : t("products.picture"), (e) => pickPicture(p, e.currentTarget), "small"),
-        picture ? button(t("products.unpicture"), (e) => act({ action: "unpicture", item: p.name }, e.currentTarget), "small ghost") : null));
+        // With several pictures, taking them off one by one belongs to the Edit form; this button takes all.
+        picture && count < 2 ? button(t("products.unpicture"), (e) => act({ action: "unpicture", item: p.name }, e.currentTarget), "small ghost") : null));
   };
   const missing = data.products.filter((p) => p.active && !pictures[p.id]).length;
   return [
@@ -710,26 +987,68 @@ async function products() {
   ];
 }
 
+/** A reminder typed in: what, when (the phone's own calendar and clock), about whom, how often. */
+function addReminder() {
+  form(t("reminders.add"), [
+    field(t("edit.what"), "title", { maxlength: "120", placeholder: t("reminders.what_hint") }),
+    field(t("reminders.when"), "when", { type: "datetime-local" }),
+    field(t("reminders.about"), "about", { maxlength: "80", placeholder: t("reminders.about_hint") }),
+    el("label", { class: "field" }, t("reminders.repeat"), el("select", { name: "repeat" },
+      ["", "daily", "weekly", "monthly"].map((r) => el("option", { value: r, text: t("reminders.rep_" + (r || "once")) })))),
+  ], (v) => {
+    const title = (v.title || "").trim();
+    if (!title) return t("reminders.needwhat");
+    if (!v.when) return t("reminders.needwhen");
+    act({ action: "reminder_add", name: title, when: v.when, person: (v.about || "").trim() || null, repeat: v.repeat || null });
+    return null;
+  });
+}
+
 async function reminders() {
   const data = await get("reminders");
   return [
-    head(t("nav.reminders")),
-    data.reminders.length ? el("div", { class: "rows" }, data.reminders.map((r) => taskRow(r))) : none(t("reminders.none")),
+    head(t("nav.reminders"), button(t("reminders.add"), addReminder, "primary")),
+    data.reminders.length ? el("div", { class: "rows" }, data.reminders.map((r) => taskRow(r))) : none(t("reminders.none_add")),
   ];
+}
+
+/** Stock typed in: bought (with what it cost and from whom), used, or what is on hand right now. */
+function addStock(names = [], material = "") {
+  const kind = el("select", { name: "stock" }, ["in", "out", "count"].map((k) => el("option", { value: k, text: t("stock.k_" + k) })));
+  const bought = el("div", { class: "form-pair" },
+    amountField(null, t("stock.cost")), field(t("stock.from"), "person", { maxlength: "80" }));
+  kind.addEventListener("change", () => bought.classList.toggle("hidden", kind.value !== "in"));
+  form(material ? `${t("stock.add")} · ${material}` : t("stock.add"), [
+    el("label", { class: "field" }, t("stock.what"), kind),
+    field(t("stock.material"), "item", { value: material, list: "stock-names", maxlength: "80" }),
+    el("datalist", { id: "stock-names" }, names.map((n) => el("option", { value: n }))),
+    el("div", { class: "form-pair" }, field(t("stock.qty"), "qty", { inputmode: "decimal" }),
+      field(t("stock.unit"), "unit", { value: "kg", maxlength: "12" })),
+    bought,
+  ], (v) => {
+    const item = (v.item || "").trim();
+    const qty = Number(String(v.qty || "").replace(",", "."));
+    if (!item) return t("common.needname");
+    if (!(qty > 0)) return t("stock.needqty");
+    act({ action: "stock_move", stock: v.stock, item, qty, unit: (v.unit || "kg").trim(),
+      amount_inr: v.stock === "in" ? rupees(v.amount) : null, person: v.stock === "in" ? (v.person || "").trim() || null : null });
+    return null;
+  });
 }
 
 async function stock() {
   const data = await get("stock");
   const rows = data.materials || [];
   const short = data.short || [];
+  const names = rows.map((m) => m.material);
   return [
-    head(t("nav.stock"), rows.length ? shareButton("stock") : null),
+    head(t("nav.stock"), rows.length ? shareButton("stock") : null, button(t("stock.add"), () => addStock(names), "primary")),
     short.length ? el("section", { class: "card short-card" }, el("div", { class: "t", text: t("stock.short") }),
       el("div", { class: "rows" }, short.map((m) => el("div", { class: "row" }, el("div", { class: "grow" },
         el("div", { class: "t", text: m.material }), el("div", { class: "s", text: t("stock.have_need", { have: m.in_stock, need: m.needed }) })),
         el("span", { class: "amt owes", text: t("stock.buy", { q: m.to_buy }) }))))) : null,
-    rows.length ? el("div", { class: "rows" }, rows.map((m) => el("div", { class: "row" },
-      el("div", { class: "grow t", text: m.material }), el("span", { class: "amt", text: m.in_stock })))) : none(t("stock.none")),
+    rows.length ? el("div", { class: "rows" }, rows.map((m) => el("button", { class: "row click", type: "button", onclick: () => addStock(names, m.material) },
+      el("div", { class: "grow t", text: m.material }), el("span", { class: "amt", text: m.in_stock })))) : none(t("stock.none_add")),
   ];
 }
 

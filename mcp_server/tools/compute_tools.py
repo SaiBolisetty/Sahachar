@@ -138,7 +138,8 @@ async def list_orders(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
         params += [lo, hi]
         where.append(f"coalesce(o.due_at, o.placed_at) >= ${len(params) - 1} and coalesce(o.due_at, o.placed_at) < ${len(params)}")
     rows = await sc.conn.fetch(
-        "select o.order_no, c.name as customer, o.status, o.total_inr, o.placed_at, o.due_at, o.attributes,"
+        "select o.id, o.order_no, c.name as customer, o.status, o.total_inr, o.placed_at, o.due_at, o.attributes,"
+        " o.discount_inr, o.delivery_inr, o.notes,"
         f" coalesce(b.balance_inr, 0) as balance_inr, {_LINES_SQL} as lines"
         " from orders o left join entities c on c.id = o.customer_entity_id"
         " left join order_balances b on b.order_id = o.id"
@@ -151,7 +152,28 @@ async def list_orders(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
          "placed": f"{r['placed_at'].astimezone(tz):%d %b}",
          # an order placed on the shop page says how it goes out
          "from_page": bool((r["attributes"] or {}).get("page")), "fulfilment": (r["attributes"] or {}).get("fulfilment"),
-         "address": (r["attributes"] or {}).get("address")} for r in rows]}
+         "address": (r["attributes"] or {}).get("address")} for r in rows],
+        # What the Edit form starts from: each line, and the order's own amounts. The screen's only.
+        "_display": {"edit": await _order_details(sc, rows)}}
+
+
+async def _order_details(sc: SellerCtx, rows: list[Any]) -> dict[str, Any]:
+    if not rows:
+        return {}
+    lines = await sc.conn.fetch(
+        "select ol.order_id, ol.description, ol.qty, ol.unit, ol.unit_price_inr, i.entity_id"
+        " from order_lines ol left join items i on i.id = ol.item_id where ol.order_id = any($1::uuid[]) order by ol.id",
+        [r["id"] for r in rows])
+    by_order: dict[str, list[dict[str, Any]]] = {}
+    for x in lines:
+        by_order.setdefault(str(x["order_id"]), []).append({
+            "item": sid(x["entity_id"]) if x["entity_id"] else None, "name": x["description"],
+            "qty": qty_str(x["qty"]), "unit": x["unit"], "price_inr": x["unit_price_inr"]})
+    tz = sc.now.tzinfo
+    return {f"#{r['order_no']}": {
+        "lines": by_order.get(str(r["id"]), []),
+        "due": f"{r['due_at'].astimezone(tz):%Y-%m-%d}" if r["due_at"] else None,
+        "discount_inr": r["discount_inr"], "delivery_inr": r["delivery_inr"], "notes": r["notes"]} for r in rows}
 
 
 async def today_plan(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
@@ -430,7 +452,8 @@ async def products(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
     from .files_tools import file_path
 
     rows = await sc.conn.fetch(
-        "select i.entity_id, i.name, i.unit, i.active, e.aliases, app.price_at(i.id) as price_inr, i.image_file_id as picture,"
+        "select i.entity_id, i.name, i.unit, i.active, i.attributes, e.aliases, app.price_at(i.id) as price_inr,"
+        " i.image_file_id as picture, i.photos, i.description,"
         " (select coalesce(sum(ol.qty), 0) from order_lines ol join orders o on o.id = ol.order_id"
         "   where ol.item_id = i.id and o.status <> 'cancelled' and o.placed_at > now() - interval '30 days') as sold"
         " from items i join entities e on e.id = i.entity_id where e.status = 'active' order by i.active desc, i.name")
@@ -456,9 +479,18 @@ async def products(sc: SellerCtx, a: ComputeArgs) -> dict[str, Any]:
         {"id": sid(r["entity_id"]), "name": r["name"], "unit": r["unit"], "price_inr": r["price_inr"],
          "active": r["active"], "also_called": list(r["aliases"] or [])[:4],
          "sold_last_30_days": f"{qty_str(r['sold'])} {r['unit']}" if r["sold"] else None,
-         "has_picture": bool(r["picture"]), "today": today_of(r["entity_id"]) if r["active"] else None} for r in rows],
+         "has_picture": bool(r["picture"]), "pictures": len(r["photos"] or []) or (1 if r["picture"] else 0),
+         "description": r["description"], "today": today_of(r["entity_id"]) if r["active"] else None} for r in rows],
         # The screen shows the pictures; the model only learns whether there is one.
-        "_display": {"images": {sid(r["entity_id"]): file_path(sc, r["picture"]) for r in rows if r["picture"]}}}
+        "_display": {"images": {sid(r["entity_id"]): file_path(sc, r["picture"]) for r in rows if r["picture"]},
+                     # Every picture, cover first, with its id so the Edit form can take one off or make it the cover.
+                     "photos": {sid(r["entity_id"]): [{"id": str(p), "url": file_path(sc, p)} for p in (r["photos"] or [])]
+                                for r in rows if r["photos"]},
+                     # What the Edit form starts from: every other name, and the limits and GST details.
+                     "details": {sid(r["entity_id"]): {
+                         "also_called": list(r["aliases"] or []), "description": r["description"] or "",
+                         **{k: (r["attributes"] or {}).get(k) for k in ("daily_capacity", "lead_days", "hsn", "gst_rate")}}
+                         for r in rows}}}
     if without and len(without) < len(rows):
         out["note"] = (f"{len(without)} product(s) have no picture yet for the catalogue: {', '.join(without[:5])}."
                        " The owner can send a photo and say which product it is.")

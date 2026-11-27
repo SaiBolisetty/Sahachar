@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sahachar · Live voice</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/brand/icons/icon-32.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Baloo+Tammudu+2:wght@600;700&family=Hind:wght@400;500;600&family=Hind+Guntur:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/live.css">
+</head>
+<body>
+  <header class="lv-top">
+    <a class="lv-back" href="/" aria-label="Back to the app">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <img class="lv-logo" src="/static/brand/sahachar-horizontal-en.svg" alt="Sahachar">
+    <span class="lv-chip" id="latency" hidden></span>
+  </header>
+
+  <main class="lv-main">
+    <section class="lv-stage">
+      <button class="lv-mic" id="mic" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="54" height="54" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <p class="lv-state" id="state" aria-live="polite"></p>
+      <p class="lv-hint" id="hint"></p>
+    </section>
+
+    <section class="lv-talk" id="talk" aria-live="polite">
+      <p class="lv-bubble lv-owner" id="heard" hidden></p>
+      <p class="lv-bubble lv-them" id="said" hidden></p>
+      <div class="lv-ask" id="ask" hidden>
+        <p class="lv-ask-q" id="ask-q"></p>
+        <dl class="lv-ask-rows" id="ask-rows"></dl>
+        <div class="lv-ask-buttons">
+          <button type="button" class="lv-btn lv-yes" id="ask-yes"></button>
+          <button type="button" class="lv-btn" id="ask-no"></button>
+        </div>
+      </div>
+      <p class="lv-flag" id="flag" hidden></p>
+    </section>
+
+    <section class="lv-trail" id="trail-box" hidden>
+      <h2 class="lv-h" id="trail-title"></h2>
+      <ol class="lv-steps" id="trail"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="/static/live.js"></script>
+</body>
+</html>

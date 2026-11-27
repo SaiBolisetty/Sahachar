@@ -508,6 +508,48 @@ async def seller_by_phone(app: Any, identity: Identity, a: PhoneArgs) -> dict[st
     return {"status": "ok", "seller": jsonable(dict(rows[0]))}
 
 
+class TelegramChatArgs(BaseModel):
+    chat_id: int = Field(description="The owner's private Telegram chat id.")
+
+
+class TelegramLinkArgs(TelegramChatArgs):
+    phone: str = Field(description="The number the owner shared from their own Telegram account.")
+
+
+@tool("seller_by_telegram", model=TelegramChatArgs, scope="ops", kind="read", needs_seller=False, log=False,
+      description="Channel use: which business, if any, this Telegram chat has been linked to.")
+async def seller_by_telegram(app: Any, identity: Identity, a: TelegramChatArgs) -> dict[str, Any]:
+    async with app.db.admin_tx() as conn:
+        row = await conn.fetchrow("select id, display_name, business_name, primary_language from sellers"
+                                  " where telegram_chat_id = $1", a.chat_id)
+    return {"status": "ok", "seller": jsonable(dict(row))} if row else {"status": "not_found"}
+
+
+@tool("telegram_link", model=TelegramLinkArgs, scope="ops", kind="write", needs_seller=False, log=False,
+      description="Channel use: tie a Telegram chat to the business whose owner's number it shared. The channel "
+                  "checks that the number is the sender's own before calling this.")
+async def telegram_link(app: Any, identity: Identity, a: TelegramLinkArgs) -> dict[str, Any]:
+    found = await seller_by_phone(app, identity, PhoneArgs(phone=a.phone))
+    if found["status"] != "ok":
+        return {"status": "not_found"}
+    async with app.db.admin_tx() as conn:
+        # One chat, one business: a chat linked before to another business is moved, never shared.
+        await conn.execute("update sellers set telegram_chat_id = null, telegram_linked_at = null"
+                           " where telegram_chat_id = $1 and id <> $2", a.chat_id, found["seller"]["id"])
+        await conn.execute("update sellers set telegram_chat_id = $1, telegram_linked_at = now() where id = $2",
+                           a.chat_id, found["seller"]["id"])
+    return {"status": "done", "seller": found["seller"]}
+
+
+@tool("telegram_unlink", model=TelegramChatArgs, scope="ops", kind="write", needs_seller=False, log=False,
+      description="Channel use: the owner asked to disconnect this Telegram chat.")
+async def telegram_unlink(app: Any, identity: Identity, a: TelegramChatArgs) -> dict[str, Any]:
+    async with app.db.admin_tx() as conn:
+        gone = await conn.fetchval("update sellers set telegram_chat_id = null, telegram_linked_at = null"
+                                   " where telegram_chat_id = $1 returning id", a.chat_id)
+    return {"status": "done" if gone else "not_found"}
+
+
 @tool("owner_reach", model=Empty, scope="ops", kind="read", log=False,
       description="Channel use: how to reach this owner. Their number, their language, and when they last "
                   "wrote on WhatsApp, which decides what WhatsApp allows the business to send them.")
@@ -515,7 +557,9 @@ async def owner_reach(sc: SellerCtx, a: Empty) -> dict[str, Any]:
     last = await sc.conn.fetchval(
         "select max(occurred_at) from events where kind = 'message_in' and channel = 'whatsapp'")
     digits = "".join(ch for ch in sc.seller["phone"] or "" if ch.isdigit())
+    chat = await sc.conn.fetchval("select telegram_chat_id from sellers where id = $1", sc.seller_id)
     return {"status": "ok", "phone": digits or None, "language": sc.seller["primary_language"],
+            "telegram_chat_id": chat,
             "whatsapp_last_in": jsonable(last),
             "whatsapp_window_open": bool(last and sc.now - last.astimezone(sc.now.tzinfo) < timedelta(hours=24))}
 

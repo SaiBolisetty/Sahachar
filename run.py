@@ -4,6 +4,8 @@
   the web console   http://127.0.0.1:8610       (chat with voice, and the memory graph at /graph)
   the owner's app   http://127.0.0.1:8630       (what an owner opens on their phone, behind sign-in)
   WhatsApp          http://127.0.0.1:8620/webhook   (only when the WHATSAPP_* settings are present)
+  Telegram          /telegram/webhook on the owner's app when OWNER_URL is https, else polling
+                    (only when TELEGRAM_BOT_TOKEN is present)
 
 The console talks to the core over MCP on the first port, exactly as an outside client would.
 
@@ -48,7 +50,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def one_port_servers(settings: Settings, port: int, *, run_worker: bool) -> tuple[list[uvicorn.Server], Any]:
+def telegram_channel(settings: Settings) -> Any:
+    if not settings.telegram_ready:
+        return None
+    from channels.telegram.app import TelegramChannel
+
+    return TelegramChannel(settings)
+
+
+def one_port_servers(settings: Settings, port: int, *, run_worker: bool,
+                     telegram: Any = None) -> tuple[list[uvicorn.Server], Any]:
     """Everything the public needs behind one port: the owner's app with the customer pages, and
     Meta's webhook passed on to the WhatsApp channel on the container's own loopback. No console:
     it has no login of its own, so it runs on the operator's machine against the same database."""
@@ -60,7 +71,12 @@ def one_port_servers(settings: Settings, port: int, *, run_worker: bool) -> tupl
         whatsapp = WhatsAppChannel(settings)
         servers.append(uvicorn.Server(uvicorn.Config(
             whatsapp.app(), host="127.0.0.1", port=settings.whatsapp_port, log_level="warning")))
-    owner = create_app(settings, mode="owner", run_worker=run_worker, notify=whatsapp.notify if whatsapp else None)
+    from channels.telegram.app import notify_all
+
+    owner = create_app(settings, mode="owner", run_worker=run_worker,
+                       notify=notify_all(whatsapp.notify if whatsapp else None, telegram.notify if telegram else None))
+    if telegram:
+        telegram.mount(owner)
     if whatsapp:
         forward_webhook(owner, f"http://127.0.0.1:{settings.whatsapp_port}")
     servers.append(uvicorn.Server(uvicorn.Config(
@@ -90,13 +106,14 @@ async def main(args: argparse.Namespace) -> None:
     log.info("MCP core     http://%s:%s/mcp", settings.mcp_host, settings.mcp_port)
     run_worker = not args.no_worker
 
+    telegram = telegram_channel(settings)
     one = None
     if args.one_port is not None:           # the flag, with or without a number
         one = args.one_port or settings.one_port or settings.owner_port
     elif settings.one_port:                 # ONE_PORT or PORT in the environment: the host gave one
         one = settings.one_port
     if one:
-        more, whatsapp = one_port_servers(settings, one, run_worker=run_worker)
+        more, whatsapp = one_port_servers(settings, one, run_worker=run_worker, telegram=telegram)
         servers += more
         log.info("one port     http://0.0.0.0:%s   owner app, customer pages%s; no console here%s%s", one,
                  ", /webhook to WhatsApp" if whatsapp else "", "" if run_worker else "; no worker",
@@ -113,14 +130,20 @@ async def main(args: argparse.Namespace) -> None:
             whatsapp = WhatsAppChannel(settings)
             servers.append(uvicorn.Server(uvicorn.Config(
                 whatsapp.app(), host=settings.whatsapp_host, port=settings.whatsapp_port, log_level="warning")))
+        from channels.telegram.app import notify_all
+
         web = uvicorn.Server(uvicorn.Config(
-            create_app(settings, notify=whatsapp.notify if whatsapp else None, run_worker=run_worker),
+            create_app(settings, run_worker=run_worker, notify=notify_all(
+                whatsapp.notify if whatsapp else None, telegram.notify if telegram else None)),
             host=settings.web_host, port=settings.web_port, log_level="warning"))
         servers.append(web)
         # The owner's own app: the same page behind sign-in, tied to one business. The console's
-        # worker does the reminding, so this one runs none.
+        # worker does the reminding, so this one runs none. Telegram's webhook arrives here, the public app.
+        owner = create_app(settings, mode="owner", run_worker=False)
+        if telegram:
+            telegram.mount(owner)
         servers.append(uvicorn.Server(uvicorn.Config(
-            create_app(settings, mode="owner", run_worker=False), host=settings.owner_host, port=settings.owner_port,
+            owner, host=settings.owner_host, port=settings.owner_port,
             log_level="warning", proxy_headers=True, forwarded_allow_ips="*")))
         log.info("web console  http://%s:%s   (memory graph at /graph; no login, keep it private%s)",
                  settings.web_host, settings.web_port, "" if run_worker else "; no worker")
@@ -132,8 +155,10 @@ async def main(args: argparse.Namespace) -> None:
         else:
             log.info("WhatsApp     not configured (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET,"
                      " WHATSAPP_VERIFY_TOKEN)")
+    if not telegram:
+        log.info("Telegram     not configured (TELEGRAM_BOT_TOKEN)")
     try:
-        await asyncio.gather(*(server.serve() for server in servers))
+        await asyncio.gather(*(server.serve() for server in servers), *([telegram.run_forever()] if telegram else []))
     finally:
         await state.close()
 

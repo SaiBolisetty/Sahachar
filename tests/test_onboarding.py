@@ -88,7 +88,7 @@ async def test_the_assistant_leads_until_it_knows_the_basics(app, fresh):
     assert [s["done"] for s in state["steps"]] == [False, False, False, False]
     seen = await context(fresh)
     assert "GETTING TO KNOW THIS BUSINESS" in seen and "Known so far: nothing yet." in seen
-    assert "1) what the business does or makes" in seen and "ONE short, warm question" in seen
+    assert "1) what the business does or makes" in seen and "ONE short question" in seen
 
     await fresh("remember_fact", subject="business", predicate="business_type", value="hostel")
     await fresh("set_item", name="Single share room", price_inr=10000, unit="month")
@@ -165,3 +165,29 @@ async def test_a_change_of_service_asks_the_owner_again(app, brain, phone_app):
         assert consent_version(app.settings).endswith(":deepseek")
     finally:
         app.settings = before
+
+
+async def test_a_question_put_off_waits_until_tomorrow(app, fresh):
+    seen = await context(fresh)
+    assert "1) what the business does or makes" in seen and "call setup_later" in seen
+    later = await fresh("setup_later", step="business")
+    assert later["status"] == "done"
+    seen = await context(fresh)
+    assert "what the business does or makes (save" not in seen                     # not asked again today
+    assert "1) what they sell or charge for" in seen
+    assert (await fresh("setup_later", step="weather"))["status"] == "invalid"
+    async with app.db.admin_tx() as conn:                                          # a day later it comes back
+        await conn.execute("update sellers set settings = jsonb_set(settings, '{setup_later,business}', '\"2000-01-01\"')"
+                           " where id = $1", fresh.seller_id)
+    assert "1) what the business does or makes" in await context(fresh)
+
+
+async def test_a_small_question_let_pass_twice_is_not_raised_again(app, fresh):
+    asked = await fresh("remember_fact", subject="business", predicate="has_daily_workers", value="yes", confidence=0.3)
+    assert asked["status"] == "needs_confirmation"
+    assert "has_daily_workers" in (await context(fresh)) or "QUESTIONS WAITING" in await context(fresh)
+    assert "never repeat or re-ask it" in await context(fresh)
+    for text in ("ivvala business enthaa", "profit yentha"):                       # the owner talks about other things
+        turn = await fresh("turn_begin", text=text)
+        await fresh("turn_end", turn_id=turn["turn_id"], reply="₹0", model="test", tokens_in=1, tokens_out=1)
+    assert "QUESTIONS WAITING" not in await context(fresh)

@@ -8,7 +8,7 @@ for the owner to forward; it never messages customers itself. Names and figures 
 from content import OWNER, T, TAGLINE
 
 SAMPLE = T("Sample names and figures", "నమూనా పేర్లు, అంకెలు")
-SAMPLE_AD = T("Sample conversation", "నమూనా సంభాషణ")
+SAMPLE_AD = T("Sample conversation", "నమూనా సంభాషణ", "नमूना बातचीत")
 HOURS = [T("7 AM", "ఉ. 7"), T("10 AM", "ఉ. 10"), T("1 PM", "మ. 1"), T("4 PM", "సా. 4"), T("7 PM", "రా. 7"), T("10 PM", "రా. 10")]
 
 
@@ -224,41 +224,55 @@ def lines(*pairs):
     return {"kind": "lines", "lines": [{"at": i, "text": p[0]} for i, p in enumerate(pairs)], "say": [p[1] for p in pairs]}
 
 
-ADAGALEKA = ad("ad-adagaleka", T("Adagaleka", "అడగలేక"), [
-    lines((T("Ravi is a regular.", "రవి మన రెగ్యులర్ కస్టమర్."), T("Ravi is a regular.", "రవి మన రెగ్యులర్ కస్టమర్.")),
-          (T("He owes ₹2,000.", "₹2,000 బాకీ."), T("He owes two thousand rupees.", "రెండు వేలు బాకీ ఉన్నాడు.")),
-          (T("Adagaleka.", "అడగలేక."), T("But asking feels awkward.", "కానీ అడగాలంటే మొహమాటం."))),
-    adchat(T("Sahachar finds the words.", "సహచర మాటలు చెప్తుంది."),
-           [{"who": "owner", "at": 0, "delay": 0.3, "text": "రవిని డబ్బులు అడగాలి, కానీ మొహమాటం.",
-             "gloss": T("“I need to ask Ravi for the money, but it feels awkward.”", "")},
-            {"who": "bot", "at": 1, "action": T("Forward to Ravi", "రవికి ఫార్వర్డ్"),
+ADAGALEKA = ad("ad-adagaleka", T("Adagaleka", "అడగలేక", "माँगने में झिझक"), [
+    lines((T("Ravi is a regular.", "రవి మన రెగ్యులర్ కస్టమర్.", "रवि हमारा पक्का ग्राहक है।"),
+           T("Ravi is a regular.", "రవి మన రెగ్యులర్ కస్టమర్.", "रवि हमारा पक्का ग्राहक है।")),
+          (T("He owes ₹2,000.", "₹2,000 బాకీ.", "₹2,000 बाकी हैं।"),
+           T("He owes two thousand rupees.", "రెండు వేలు బాకీ ఉన్నాడు.", "उस पर दो हज़ार रुपये बाकी हैं।")),
+          (T("Adagaleka.", "అడగలేక.", "माँगने में झिझक।"),
+           T("But asking feels awkward.", "కానీ అడగాలంటే మొహమాటం.", "पर माँगने में झिझक होती है।"))),
+    adchat(T("Sahachar finds the words.", "సహచర మాటలు చెప్తుంది.", "सहचर सही शब्द ढूँढ देता है।"),
+           [{"who": "owner", "at": 0, "delay": 0.3,
+             "text": T("రవిని డబ్బులు అడగాలి, కానీ మొహమాటం.", "రవిని డబ్బులు అడగాలి, కానీ మొహమాటం.", "रवि से पैसे माँगने हैं, पर झिझक हो रही है।"),
+             "gloss": T("“I need to ask Ravi for the money, but it feels awkward.”", "", "")},
+            {"who": "bot", "at": 1, "action": T("Forward to Ravi", "రవికి ఫార్వర్డ్", "रवि को फ़ॉरवर्ड"),
              "text": T("Here's a friendly note:\n“Ravi garu, namaste! Whenever convenient, could you send the ₹2,000 for last month's order? Thank you!”",
-                       "ఇలా పంపండి:\n“రవి గారు, నమస్తే! వీలైనప్పుడు గత నెల ఆర్డర్ ₹2,000 పంపగలరా? ధన్యవాదాలు!”")}],
-           [T("Sahachar writes a warm reminder,", "సహచర మర్యాదగా ఒక రిమైండర్ రాస్తుంది,"),
-            T("and you forward it with one tap.", "మీరు ఒక్క ట్యాప్‌తో ఫార్వర్డ్ చేస్తారు.")]),
-    close(T("The friendship stays. The money comes.", "స్నేహం నిలుస్తుంది. డబ్బు వస్తుంది."),
-          say=[T("The friendship stays. The money comes. Sahachar.", "స్నేహం నిలుస్తుంది. డబ్బు వస్తుంది. సహచర.")]),
+                       "ఇలా పంపండి:\n“రవి గారు, నమస్తే! వీలైనప్పుడు గత నెల ఆర్డర్ ₹2,000 పంపగలరా? ధన్యవాదాలు!”",
+                       "ऐसे भेजिए:\n“रवि जी, नमस्ते! सुविधा हो तो पिछले महीने के ऑर्डर के ₹2,000 भेज देंगे? धन्यवाद!”")}],
+           [T("Sahachar writes a warm reminder,", "సహచర మర్యాదగా ఒక రిమైండర్ రాస్తుంది,", "सहचर प्यार से एक याद-संदेश लिखता है,"),
+            T("and you forward it with one tap.", "మీరు ఒక్క ట్యాప్‌తో ఫార్వర్డ్ చేస్తారు.", "और आप एक टैप में फ़ॉरवर्ड कर देते हैं।")]),
+    close(T("The friendship stays. The money comes.", "స్నేహం నిలుస్తుంది. డబ్బు వస్తుంది.", "दोस्ती बनी रहती है। पैसा आ जाता है।"),
+          say=[T("The friendship stays. The money comes. Sahachar.", "స్నేహం నిలుస్తుంది. డబ్బు వస్తుంది. సహచర.",
+                 "दोस्ती बनी रहती है। पैसा आ जाता है। सहचर।")]),
 ])
 
-AMMA = ad("ad-amma", T("Amma's Avakaya", "అమ్మ ఆవకాయ"), [
-    lines((T("Amma's avakaya.", "అమ్మ ఆవకాయ."), T("Amma's avakaya.", "అమ్మ ఆవకాయ.")),
-          (T("Made in her kitchen.", "తన వంటింట్లో తయారీ."), T("Made in her kitchen.", "తన వంటింట్లో తయారీ.")),
-          (T("Sold on WhatsApp.", "WhatsApp లో అమ్మకం."), T("Sold on WhatsApp.", "WhatsApp లో అమ్మకం."))),
-    adchat(T("Hands busy? Just say it.", "చేతులు బిజీనా? ఊరికే చెప్పండి."),
-           [{"who": "owner", "at": 1, "voice": "0:04", "text": "పద్మకి అర కిలో ఆవకాయ, శనివారం పంపాలి.",
-             "gloss": T("“Half a kilo of avakaya for Padma, to send on Saturday.”", "")},
+AMMA = ad("ad-amma", T("Amma's Avakaya", "అమ్మ ఆవకాయ", "अम्मा का आवकाया"), [
+    lines((T("Amma's avakaya.", "అమ్మ ఆవకాయ.", "अम्मा का आवकाया।"), T("Amma's avakaya.", "అమ్మ ఆవకాయ.", "अम्मा का आवकाया।")),
+          (T("Made in her kitchen.", "తన వంటింట్లో తయారీ.", "उनकी अपनी रसोई में बना।"),
+           T("Made in her kitchen.", "తన వంటింట్లో తయారీ.", "उनकी अपनी रसोई में बना।")),
+          (T("Sold on WhatsApp.", "WhatsApp లో అమ్మకం.", "WhatsApp पर बिकता है।"),
+           T("Sold on WhatsApp.", "WhatsApp లో అమ్మకం.", "व्हाट्सऐप पर बिकता है।"))),
+    adchat(T("Hands busy? Just say it.", "చేతులు బిజీనా? ఊరికే చెప్పండి.", "हाथ व्यस्त हैं? बस बोल दीजिए।"),
+           [{"who": "owner", "at": 1, "voice": "0:04",
+             "text": T("పద్మకి అర కిలో ఆవకాయ, శనివారం పంపాలి.", "పద్మకి అర కిలో ఆవకాయ, శనివారం పంపాలి.", "पद्मा को आधा किलो आवकाया, शनिवार को भेजना है।"),
+             "gloss": T("“Half a kilo of avakaya for Padma, to send on Saturday.”", "", "")},
             {"who": "bot", "at": 2, "text": T("Saved: Padma · Avakaya 500 g = ₹450\nDelivery Saturday. I'll remind you on Friday evening.",
-                                              "సేవ్ చేశాను: పద్మ · ఆవకాయ 500 గ్రా = ₹450\nశనివారం డెలివరీ. శుక్రవారం సాయంత్రం గుర్తు చేస్తాను.")}],
-           [T("She talks while she cooks.", "వంట చేస్తూనే మాట్లాడుతుంది."),
-            OWNER("పద్మకి అర కిలో ఆవకాయ, శనివారం పంపాలి.", who="woman"),
-            T("Sahachar saves the order, and remembers the delivery.", "సహచర ఆర్డర్ సేవ్ చేసి, డెలివరీ గుర్తుంచుకుంటుంది.")]),
-    {"kind": "stack", "title": T("By Friday, she knows", "శుక్రవారానికి తనకు తెలుసు"),
-     "chips": [{"at": 0, "text": T("18 orders", "18 ఆర్డర్లు")}, {"at": 0, "text": T("₹9,200 received", "₹9,200 వచ్చింది")},
-               {"at": 0, "text": T("6 kg to make", "6 కిలోలు చేయాలి")}],
+                                              "సేవ్ చేశాను: పద్మ · ఆవకాయ 500 గ్రా = ₹450\nశనివారం డెలివరీ. శుక్రవారం సాయంత్రం గుర్తు చేస్తాను.",
+                                              "सेव किया: पद्मा · आवकाया 500 ग्राम = ₹450\nशनिवार को डिलीवरी। शुक्रवार शाम याद दिलाऊँगा।")}],
+           [T("She talks while she cooks.", "వంట చేస్తూనే మాట్లాడుతుంది.", "वह खाना बनाते-बनाते बोलती हैं।"),
+            OWNER("పద్మకి అర కిలో ఆవకాయ, శనివారం పంపాలి.", who="woman", hi="पद्मा को आधा किलो आवकाया, शनिवार को भेजना है।"),
+            T("Sahachar saves the order, and remembers the delivery.", "సహచర ఆర్డర్ సేవ్ చేసి, డెలివరీ గుర్తుంచుకుంటుంది.",
+              "सहचर ऑर्डर सेव करता है और डिलीवरी याद रखता है।")]),
+    {"kind": "stack", "title": T("By Friday, she knows", "శుక్రవారానికి తనకు తెలుసు", "शुक्रवार तक उन्हें पता है"),
+     "chips": [{"at": 0, "text": T("18 orders", "18 ఆర్డర్లు", "18 ऑर्डर")}, {"at": 0, "text": T("₹9,200 received", "₹9,200 వచ్చింది", "₹9,200 मिले")},
+               {"at": 0, "text": T("6 kg to make", "6 కిలోలు చేయాలి", "6 किलो बनाना है")}],
      "say": [T("By Friday she knows: eighteen orders, nine thousand two hundred rupees received, and six kilos to make.",
-               "శుక్రవారానికి తనకు తెలుసు: పద్దెనిమిది ఆర్డర్లు, తొమ్మిది వేల రెండు వందలు వచ్చాయి, ఆరు కిలోలు తయారు చేయాలి.")]},
-    close(T("Not just for shops. For every home business too.", "షాపులకే కాదు. ప్రతి ఇంటి వ్యాపారానికీ."),
-          say=[T("Not just for shops. For every home business too. Sahachar.", "షాపులకే కాదు. ప్రతి ఇంటి వ్యాపారానికీ. సహచర.")]),
+               "శుక్రవారానికి తనకు తెలుసు: పద్దెనిమిది ఆర్డర్లు, తొమ్మిది వేల రెండు వందలు వచ్చాయి, ఆరు కిలోలు తయారు చేయాలి.",
+               "शुक्रवार तक उन्हें पता है: अठारह ऑर्डर, नौ हज़ार दो सौ रुपये मिले, और छह किलो बनाना है।")]},
+    close(T("Not just for shops. For every home business too.", "షాపులకే కాదు. ప్రతి ఇంటి వ్యాపారానికీ.",
+            "सिर्फ़ दुकानों के लिए नहीं। हर घरेलू कारोबार के लिए भी।"),
+          say=[T("Not just for shops. For every home business too. Sahachar.", "షాపులకే కాదు. ప్రతి ఇంటి వ్యాపారానికీ. సహచర.",
+                 "सिर्फ़ दुकानों के लिए नहीं। हर घरेलू कारोबार के लिए भी। सहचर।")]),
 ])
 
 SHUTTER = ad("ad-shutter", T("Shutter Down", "షటర్ డౌన్"), [
@@ -305,21 +319,28 @@ PANDAGA = ad("ad-pandaga", T("Pandaga Rush", "పండగ రద్దీ"), [
           say=[T("Festival rush, handled. Sahachar.", "పండగ రద్దీ, ప్రశాంతంగా. సహచర.")]),
 ])
 
-KHATA = ad("ad-khata", T("Khata to Conversation", "ఖాతా నుండి సంభాషణ"), [
-    {"kind": "khata", "title": T("Nanna's khata. Thirty years of trust.", "నాన్న ఖాతా పుస్తకం. ముప్పై ఏళ్ళ నమ్మకం."),
-     "entries": [["రవి", "450"], ["సాయి", "1,200"], ["లక్ష్మి", "800 జమ"], ["పద్మ", "300"], ["శ్రీను", "2,150"]],
-     "say": [T("My father's khata. Thirty years of customers, written by hand.", "నాన్న ఖాతా పుస్తకం. ముప్పై ఏళ్ళ కస్టమర్లు, చేత్తో రాసినవి.")]},
-    lines((T("The same care.", "అదే శ్రద్ధ."), T("The same care,", "అదే శ్రద్ధ,")),
-          (T("A new way to keep it.", "కొత్త పద్ధతిలో."), T("in a new way.", "కొత్త పద్ధతిలో."))),
-    adchat(T("Say it once.", "ఒక్కసారి చెప్తే చాలు."),
-           [{"who": "owner", "at": 1, "voice": "0:04", "text": "నాన్న ఖాతాలో రవి 450 బాకీ, అది కూడా ఎక్కించు.",
-             "gloss": T("“Ravi owes 450 in Nanna's khata. Add that too.”", "")},
+KHATA_TE = [["రవి", "450"], ["సాయి", "1,200"], ["లక్ష్మి", "800 జమ"], ["పద్మ", "300"], ["శ్రీను", "2,150"]]
+KHATA = ad("ad-khata", T("Khata to Conversation", "ఖాతా నుండి సంభాషణ", "खाते से बातचीत तक"), [
+    {"kind": "khata", "title": T("Nanna's khata. Thirty years of trust.", "నాన్న ఖాతా పుస్తకం. ముప్పై ఏళ్ళ నమ్మకం.", "पिताजी का खाता। तीस साल का भरोसा।"),
+     "entries": T(KHATA_TE, KHATA_TE, [["रवि", "450"], ["साई", "1,200"], ["लक्ष्मी", "800 जमा"], ["पद्मा", "300"], ["श्रीनु", "2,150"]]),
+     "say": [T("My father's khata. Thirty years of customers, written by hand.", "నాన్న ఖాతా పుస్తకం. ముప్పై ఏళ్ళ కస్టమర్లు, చేత్తో రాసినవి.",
+               "पिताजी का खाता। तीस साल के ग्राहक, हाथ से लिखे हुए।")]},
+    lines((T("The same care.", "అదే శ్రద్ధ.", "वही परवाह।"), T("The same care,", "అదే శ్రద్ధ,", "वही परवाह,")),
+          (T("A new way to keep it.", "కొత్త పద్ధతిలో.", "रखने का नया तरीका।"), T("in a new way.", "కొత్త పద్ధతిలో.", "नए तरीके से।"))),
+    adchat(T("Say it once.", "ఒక్కసారి చెప్తే చాలు.", "एक बार बोल दीजिए।"),
+           [{"who": "owner", "at": 1, "voice": "0:04",
+             "text": T("నాన్న ఖాతాలో రవి 450 బాకీ, అది కూడా ఎక్కించు.", "నాన్న ఖాతాలో రవి 450 బాకీ, అది కూడా ఎక్కించు.",
+                       "पिताजी के खाते में रवि के 450 बाकी हैं, वो भी चढ़ा दो।"),
+             "gloss": T("“Ravi owes 450 in Nanna's khata. Add that too.”", "", "")},
             {"who": "bot", "at": 2, "text": T("Added: ₹450 due from Ravi, from the old khata.\nI'll keep it with his account.",
-                                              "చేర్చాను: పాత ఖాతా నుండి రవి ₹450 బాకీ.\nఅతని అకౌంట్‌తో ఉంచుతాను.")}],
-           [T("The son says it once,", "కొడుకు ఒక్కసారి చెప్తాడు,"), OWNER("నాన్న ఖాతాలో రవి 450 బాకీ, అది కూడా ఎక్కించు."),
-            T("and Sahachar keeps it, the way his father always did.", "నాన్న ఎప్పుడూ ఉంచినట్టే, సహచర జాగ్రత్తగా ఉంచుతుంది.")]),
-    close(T("From khata to conversation.", "ఖాతా నుండి సంభాషణ వరకు."),
-          say=[T("From khata to conversation. Sahachar.", "ఖాతా నుండి సంభాషణ వరకు. సహచర.")]),
+                                              "చేర్చాను: పాత ఖాతా నుండి రవి ₹450 బాకీ.\nఅతని అకౌంట్‌తో ఉంచుతాను.",
+                                              "जोड़ दिया: पुराने खाते से रवि के ₹450 बाकी।\nउनके खाते के साथ रखूँगा।")}],
+           [T("The son says it once,", "కొడుకు ఒక్కసారి చెప్తాడు,", "बेटा एक बार बोलता है,"),
+            OWNER("నాన్న ఖాతాలో రవి 450 బాకీ, అది కూడా ఎక్కించు.", hi="पिताजी के खाते में रवि के 450 बाकी हैं, वो भी चढ़ा दो।"),
+            T("and Sahachar keeps it, the way his father always did.", "నాన్న ఎప్పుడూ ఉంచినట్టే, సహచర జాగ్రత్తగా ఉంచుతుంది.",
+              "और सहचर उसे वैसे ही सँभालकर रखता है, जैसे पिताजी रखते थे।")]),
+    close(T("From khata to conversation.", "ఖాతా నుండి సంభాషణ వరకు.", "खाते से बातचीत तक।"),
+          say=[T("From khata to conversation. Sahachar.", "ఖాతా నుండి సంభాషణ వరకు. సహచర.", "खाते से बातचीत तक। सहचर।")]),
 ])
 
 NEXTLEVEL = ad("ad-nextlevel", T("Next Level", "నెక్స్ట్ లెవల్"), [

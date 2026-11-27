@@ -107,6 +107,7 @@ class RememberEntityArgs(BaseModel):
                                   "courier... Products are saved with set_item, not here.")
     name: str = Field(description="The name in Latin letters. Put the original-script spelling in aliases.")
     aliases: list[str] = Field(default_factory=list, description="Other names or spellings the owner uses.")
+    forget_aliases: list[str] = Field(default_factory=list, description="Other names to stop using for an existing node.")
     phone: str | None = None
     attributes: dict[str, Any] = Field(default_factory=dict, description="Loose details, e.g. {\"address\": \"...\"}.")
     ref: str | None = Field(None, description="Id of an existing node to update instead of creating a new one.")
@@ -158,7 +159,8 @@ async def plan_remember_entity(sc: SellerCtx, a: RememberEntityArgs) -> Plan:
 
     data = {"entity_id": str(target["id"]) if target else None, "kind": kind, "name": name,
             "aliases": [x.strip() for x in a.aliases if x.strip() and x.strip().lower() != name.lower()],
-            "phone": phone, "attributes": attributes}
+            "phone": phone, "attributes": attributes,
+            "forget_aliases": [x.strip() for x in a.forget_aliases if x.strip()]}
     if target:
         changes = []
         if fold(target["name"]) != fold(name):
@@ -166,6 +168,8 @@ async def plan_remember_entity(sc: SellerCtx, a: RememberEntityArgs) -> Plan:
         new_aliases = [x for x in data["aliases"] if fold(x) not in {fold(y) for y in target["aliases"]}]
         if new_aliases:
             changes.append("also called " + ", ".join(new_aliases))
+        if data["forget_aliases"]:
+            changes.append("no longer called " + ", ".join(data["forget_aliases"]))
         if phone and phone != target["phone"]:
             changes.append(f"phone {phone}")
         changes += [f"{k}: {v}" for k, v in attributes.items()]
@@ -192,6 +196,8 @@ async def apply_remember_entity(sc: SellerCtx, d: dict[str, Any]) -> dict[str, A
         for alias in d["aliases"]:
             if fold(alias) not in {fold(x) for x in aliases} and fold(alias) != fold(d["name"]):
                 aliases.append(alias)
+        dropped = {fold(x) for x in d.get("forget_aliases") or []}
+        aliases = [x for x in aliases if fold(x) not in dropped]
         await sc.conn.execute(
             "update entities set name = $2, aliases = $3, attributes = $4, phone = coalesce($5, phone) where id = $1",
             d["entity_id"], d["name"], aliases, {**(row["attributes"] or {}), **d["attributes"]}, d["phone"])

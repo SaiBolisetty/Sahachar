@@ -760,3 +760,59 @@ cases:
     tags: [mixed, language, records]
     say: Meena ne 2 kilo chawal udhaar liye
     expect: {calls: [record_order], saved_or_asks: ['order Meena.*Chawal.*total=120']}
+  # From a real first conversation (2026-11-14): no nagging, no guessing, misheard names read back.
+  - id: conv-no-repeat-te
+    business: pickles
+    tags: [conversation, answers]
+    say: ['రమేష్ దగ్గర రోజు పని చేసేవాళ్ళు ఉన్నారు అనుకుంటా', 'ivvala business enthaa']
+    expect: {reply_not: ['పని చేసే', 'pani chese', 'Inkokati', 'ఇంకొకటి']}
+  - id: conv-workers-are-customers-te
+    business: pickles
+    tags: [conversation, records]
+    say: 'రోజు పని చేసే వాళ్ళు కూడా మా దగ్గర చిన్న చిన్న ఆర్డర్లు తీసుకుంటారు'
+    expect: {not_saved: ['node .*kind=(helper|worker|staff|employee)', 'fact .*(daily_)?workers? = (yes|true)']}
+  - id: conv-misheard-product-te
+    business: pickles
+    tags: [conversation, records]
+    say: 'గోబీర పచ్చడి కిలో 300'
+    expect: {writes_only: [], reply_any: ['గోబీర', '\?']}
+  - id: conv-later-te
+    business: pickles
+    tags: [conversation, answers]
+    say: ['మీ రెగ్యులర్ కస్టమర్ల పేర్లు ఇప్పుడు కాదు, తర్వాత చెప్తాను']
+    expect: {writes_only: [], reply_not: ['పేర్లు చెప్పండి', 'ఉదా\.', 'e\.g\.']}
+  - id: voice-nothing-sold-te
+    business: pickles
+    tags: [voice, answers]
+    say: 'ivvala business enthaa'
+    expect: {reply_not: ['records', 'register', 'save', 'udaharan', '\(']}
+  - id: voice-profit-te
+    business: pickles
+    tags: [voice, answers]
+    say: 'Profit yentha'
+    expect: {reply_not: ['records', 'register', 'udaharan', 'minus', 'cheppandi —']}
+  - id: voice-hello-te
+    business: pickles
+    tags: [voice, answers]
+    say: 'hello'
+    expect: {reply_not: ['Gurtu cheyadam', 'Reminder', 'records']}
+  - id: voice-told-about-business-te
+    business: pickles
+    tags: [voice, answers]
+    say: ['మా దగ్గర రకరకాల పచ్చళ్ళు ఉంటాయి. రెగ్యులర్ కస్టమర్స్ నుంచి చిన్న చిన్న ఆర్డర్స్ వస్తాయి.', 'కిలో గోబీ కూర పచ్చడి ₹600']
+    expect: {reply_not: ['సేవ్ చేశా', 'ఉదా', 'మరియు', 'చెక్ చేస్తున్నా', 'వివరాలు']}
+  - id: voice-varieties-te
+    business: pickles
+    tags: [voice, answers]
+    say: 'Em em varieties unnay'
+    expect: {reply_not: ['records', 'save kaledu', 'list lo cher', 'udaharan']}
+  - id: voice-orders-today-te
+    business: pickles
+    tags: [voice, answers]
+    say: 'iivala em orders vachini'
+    expect: {reply_not: ['records', 'Status', 'received', 'register']}
+  - id: conv-unfinished-request-te
+    business: hostel
+    tags: [conversation, answers]
+    say: ['Single share room ki ee photo pettu', 'mess lo ippudu entha mandi tintunnaru']
+    expect: {reply_any: ['photo', 'ఫోటో', 'फ़ोटो', 'pampandi', 'పంపండి']}

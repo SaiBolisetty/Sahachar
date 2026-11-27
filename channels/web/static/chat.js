@@ -97,9 +97,23 @@ function chip(step) {
     return el("span", { class: `chip ${step.status || ""}`, title: step.summary || step.status || "" }, `${step.tool} ${mark}`);
   }
   const asking = step.status === "needs_confirmation";
-  const key = "chip." + (asking ? "ask" : ["remember_entity", "remember_fact", "link_entities"].includes(step.tool) ? "noted" : step.tool);
+  const noted = ["remember_entity", "remember_fact", "link_entities"].includes(step.tool);
+  const key = "chip." + (asking ? "ask" : noted ? "noted" : step.tool);
   if (t(key) === key || !(asking || ["done", "ok"].includes(step.status))) return null;
-  return el("span", { class: `chip ${step.status || ""}` }, t(key));
+  // "Noted" alone says nothing: say what was noted, in the owner's own words where there are some.
+  const what = noted && !asking ? notedWhat(step.args || {}, step.tool) : "";
+  return el("span", { class: `chip ${step.status || ""}`, title: step.summary || "" }, what ? `${t(key)}: ${what}` : t(key));
+}
+
+function notedWhat(a, tool) {
+  let s = "";
+  if (tool === "remember_entity") s = a.name || "";
+  else if (tool === "remember_fact") {
+    const v = a.value;
+    s = v == null ? "" : typeof v === "object" ? Object.values(v).filter((x) => typeof x !== "object").join(", ") : String(v);
+  }
+  s = s.trim();
+  return s.length > 34 ? s.slice(0, 33) + "…" : s;
 }
 
 /** Why a question is asked, in the owner's language when the reason is a known one. */
@@ -1096,3 +1110,8 @@ if (!OWNER) {
     out.onclick = async () => { await api("/api/admin/logout", { json: {} }); location.href = "/admin/login"; };
   }).catch(() => { /* no admin sign-in configured: the console is open on this machine only */ });
 }
+
+// Live voice is a page of its own. The way in is shown only where it is switched on.
+api("/api/config").then((config) => {
+  if (config.live && config.mode === "owner") document.getElementById("live-link")?.classList.remove("hidden");
+}).catch(() => {});

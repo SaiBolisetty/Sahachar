@@ -68,6 +68,7 @@ class SellerCtx:
     call_event_id: UUID | None = None
     channel: str = "mcp"
     thread_key: str = "mcp"
+    must_ask: str | None = None     # set by hold_for_owner: whatever this call plans is asked, never saved
     touched: set[str] = field(default_factory=set)
     after_commit: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
     _directory: list[dict[str, Any]] | None = None

@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 
 from mcp_server.config import Settings
 
-from .landing import landing_page
+from .landing import landing_page, robots_txt, sitemap_xml
 
 COOKIE = "bb_session"
 # What a page of the owner's app may load: its own files and nothing from anywhere else. Photos
@@ -65,9 +65,10 @@ def helper_may(helper: dict[str, Any], tool: str) -> bool:
         return False
     return spec.kind != "write" or tool in ("turn_begin", "turn_end", "owner_logout", "push_subscribe", "warm_up")
 # Calls that are not about one business, and that an owner's request may still make.
-OPEN_TOOLS = {"warm_up", "owner_join", "owner_login", "owner_session", "owner_logout"}
+OPEN_TOOLS = {"warm_up", "owner_join", "owner_login", "owner_session", "owner_logout", "interest_add"}
 PUBLIC_PATHS = ("/login", "/join/", "/api/login", "/api/join", "/api/config", "/static/", "/manifest.webmanifest",
-                "/sw.js", "/bill/", "/pay/", "/v/", "/o/", "/f/", "/health", "/favicon.ico", "/webhook")
+                "/sw.js", "/bill/", "/pay/", "/v/", "/o/", "/f/", "/health", "/favicon.ico", "/webhook", "/telegram/",
+                "/robots.txt", "/sitemap.xml", "/api/interest", "/demo")
 # What an owner who has not yet agreed to what is kept may still do: read the wording and agree, or leave.
 BEFORE_CONSENT = ("/api/consent", "/api/logout", "/api/warm", "/api/push/subscribe")
 
@@ -164,6 +165,8 @@ def install(app: FastAPI, svc: Any, settings: Settings, push: Any) -> None:
         svc.languages[found["seller"]["id"]] = found["seller"]["primary_language"]
         return found["seller"]
 
+    app.state.who_is = who_is       # the live voice socket asks the same question; no middleware runs for it
+
     def same_site(request: Request) -> bool:
         """A request that changes something must come from this app's own pages."""
         origin = request.headers.get("origin")
@@ -199,8 +202,12 @@ def install(app: FastAPI, svc: Any, settings: Settings, push: Any) -> None:
                 return JSONResponse({"detail": "That request did not come from this app."}, 403)
             if seller is None and path != "/" and not path.startswith(PUBLIC_PATHS):
                 return JSONResponse({"detail": "Sign in first."}, 401)
+            if seller is None and path == "/" and getattr(app.state, "demo", False):
+                return RedirectResponse("/demo", status_code=303)     # DEMO_MODE: straight into the made-up business
             if seller is None and path == "/":
-                return landing_page()                     # the front page, for whoever is not signed in
+                # The front page, for whoever is not signed in: told its real address and the language asked for.
+                return landing_page(settings.public_url or settings.owner_url or str(request.base_url),
+                                    request.query_params.get("lang"))
             if (seller is not None and not seller.get("consented") and path.startswith("/api/")
                     and request.method not in ("GET", "HEAD", "OPTIONS") and not path.startswith(BEFORE_CONSENT)):
                 # Nothing of theirs is taken in until they have said yes to it.
@@ -279,6 +286,17 @@ def install(app: FastAPI, svc: Any, settings: Settings, push: Any) -> None:
     async def service_worker() -> FileResponse:
         # Served from the top so that it may look after the whole app, not only /static.
         return FileResponse(STATIC / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+    def own_address(request: Request) -> str:
+        return settings.public_url or settings.owner_url or str(request.base_url)
+
+    @app.get("/robots.txt", include_in_schema=False)
+    async def robots(request: Request) -> Any:
+        return robots_txt(own_address(request))
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    async def sitemap(request: Request) -> Any:
+        return sitemap_xml(own_address(request))
 
     @app.get("/health", include_in_schema=False)
     async def health() -> dict[str, str]:

@@ -31,6 +31,7 @@ from .landing import landing_page
 from ..push import Push
 from ..speech import Speech, SpeechError
 from .admin import install as install_admin
+from .interest import install as install_interest
 from .owner import SIGNED_IN, Guarded, console_only, install as install_owner, sid
 
 logger = logging.getLogger("channels")
@@ -101,11 +102,41 @@ class TtsIn(BaseModel):
     text: str = Field(min_length=1, max_length=2400)
 
 
+class OrderQtyIn(BaseModel):
+    item: str = Field(max_length=120)                      # the product's id, from the order's lines
+    qty: float = Field(ge=0, le=100_000)                    # 0 takes it off the order
+
+
 class ActIn(BaseModel):
     """Something the owner did with their own hands in the back office."""
     seller_id: str = ""
     action: Literal["order_status", "order_paid", "payment", "price", "product", "share", "bill", "remind_payment",
-                    "stop_sharing", "unpicture", "quick", "answer", "export", "made", "menu_card"]
+                    "stop_sharing", "unpicture", "quick", "answer", "export", "made", "menu_card",
+                    "product_edit", "person_edit", "person_add", "reminder_add", "stock_move", "reminder_edit", "money_fix", "order_edit"]
+    # Edits: what is changed, by its id from the screen. Only the fields the owner changed are sent.
+    ref: str | None = Field(None, max_length=64)
+    name: str | None = Field(None, max_length=120)
+    aliases: list[str] = Field(default_factory=list, max_length=20)
+    forget_aliases: list[str] = Field(default_factory=list, max_length=20)
+    active: bool | None = None
+    daily_capacity: float | None = Field(None, ge=0, le=1_000_000)
+    lead_days: int | None = Field(None, ge=0, le=30)
+    hsn: str | None = Field(None, max_length=8)
+    gst_rate: float | None = Field(None, ge=0, le=28)
+    phone: str | None = Field(None, max_length=20)
+    role: Literal["customer", "supplier", "helper", "tenant", "student"] | None = None   # a person added by hand
+    repeat: Literal["daily", "weekly", "monthly"] | None = None                         # a reminder added by hand
+    qty: float | None = Field(None, gt=0, le=1_000_000)                                  # stock in, out or counted
+    stock: Literal["in", "out", "count"] | None = None
+    description: str | None = Field(None, max_length=600)                               # a product's, for its page
+    remove_images: list[str] = Field(default_factory=list, max_length=6)                # pictures taken off a product
+    cover: str | None = Field(None, max_length=64)                                      # the picture shown first
+    when: str | None = Field(None, max_length=40)
+    remove: bool = False
+    quantities: list[OrderQtyIn] = Field(default_factory=list, max_length=40)
+    due: str | None = Field(None, max_length=40)
+    discount_inr: float | None = Field(None, ge=0, le=10_000_000)
+    delivery_inr: float | None = Field(None, ge=0, le=10_000_000)
     order: str | None = Field(None, max_length=40)
     status: str | None = Field(None, max_length=40)
     person: str | None = Field(None, max_length=120)
@@ -152,8 +183,8 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
 
     async def tell(seller_id: str, sent: dict[str, Any]) -> None:
         """A reminder or the brief, by every way this owner can be reached when the page is
-        closed: WhatsApp if that channel is running, and a push to their phone."""
-        for name, send in (("WhatsApp", notify), ("push", push.notify if push.ready else None)):
+        closed: WhatsApp and Telegram if those channels are running, and a push to their phone."""
+        for name, send in (("chat apps", notify), ("push", push.notify if push.ready else None)):
             if send is None:
                 continue
             try:
@@ -231,8 +262,13 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
     async def always_fresh(request: Any, call_next: Any) -> Any:
         """Pages and scripts are revalidated on every load, so an edit shows up at once."""
         response = await call_next(request)
-        if not request.url.path.startswith(("/api/", "/f/")):      # a stored picture never changes
+        path = request.url.path
+        if not path.startswith(("/api/", "/f/")):      # a stored picture never changes
             response.headers["Cache-Control"] = "no-cache"
+        # Search engines may list only the front page. The console, the owner's app and every customer link stay out.
+        open_to_search = mode == "owner" and (path in ("/", "/robots.txt", "/sitemap.xml") or path.startswith("/static/"))
+        if not open_to_search and "x-robots-tag" not in response.headers:
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
     async def brain_call(tool: str, args: dict[str, Any] | None = None, **meta: Any) -> dict[str, Any]:
@@ -335,9 +371,10 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         return page("chat.html")
 
     @app.get("/site", include_in_schema=False)
-    async def front_page() -> Any:
-        """The public front page, here for a look from either app; the owner's app also shows it at / to visitors."""
-        return landing_page()
+    async def front_page(lang: str = Query("")) -> Any:
+        """The public front page, here for a look from either app; the owner's app also shows it at / to visitors.
+        Never listed in search from here: only the real domain's / is."""
+        return landing_page(None, lang or None)
 
     @app.get("/businesses", include_in_schema=False)
     async def businesses_page() -> Response:
@@ -379,6 +416,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
             "provider": settings.ai_provider,
             "embedding_model": settings.embedding_model, "stt_model": settings.stt_model,
             "tts_model": settings.tts_model, "budget_inr": settings.budget_inr, "mode": mode,
+            "live": bool(getattr(app.state, "live", False)),
             "mcp_url": f"http://{settings.mcp_host}:{settings.mcp_port}/mcp" if mode == "console" else None,
         }
 
@@ -669,6 +707,54 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         elif a.action == "unpicture":
             need("item")
             label, tool, args = f"Picture off {a.item}", "set_item", {"name": a.item, "image": "none"}
+        elif a.action == "product_edit":
+            # Everything about a product from its Edit form. The name is sent even when unchanged: the tool needs it.
+            need("ref", "name")
+            label, tool = f"Edit product {a.item or a.name}", "set_item"
+            args = {"ref": a.ref, "name": a.name, "price_inr": a.amount_inr, "unit": a.unit, "active": a.active,
+                    "aliases": a.aliases, "forget_aliases": a.forget_aliases, "daily_capacity": a.daily_capacity,
+                    "lead_days": a.lead_days, "hsn": a.hsn, "gst_rate": a.gst_rate,
+                    "description": a.description, "remove_images": a.remove_images, "image": a.cover}
+        elif a.action == "person_edit":
+            need("ref", "name")
+            label, tool = f"Edit {a.person or a.name}", "remember_entity"
+            args = {"kind": "person", "ref": a.ref, "name": a.name, "phone": a.phone,
+                    "aliases": a.aliases, "forget_aliases": a.forget_aliases}
+        elif a.action == "person_add":
+            need("name")
+            role = a.role or "customer"
+            label, tool = f"New {role}: {a.name}", "remember_entity"
+            args = {"kind": role, "name": a.name, "phone": a.phone, "aliases": a.aliases}
+        elif a.action == "reminder_add":
+            need("name", "when")
+            label, tool = f"New reminder: {a.name}", "schedule_commitment"
+            args = {"kind": "reminder", "title": a.name, "when": a.when, "about": a.person, "repeat": a.repeat}
+        elif a.action == "stock_move":
+            need("item", "qty", "stock")
+            unit = a.unit or "kg"
+            label = {"in": "Bought", "out": "Used", "count": "Counted"}[a.stock or "in"] + f" {a.qty:g} {unit} {a.item}"
+            tool = "record_stock_move"
+            args = {"material": a.item, "qty": a.qty, "unit": unit, "direction": a.stock,
+                    "reason": {"in": "purchase", "out": "used", "count": "correction"}[a.stock or "in"],
+                    "cost_inr": a.amount_inr if a.stock == "in" else None, "supplier": a.person if a.stock == "in" else None}
+        elif a.action == "reminder_edit":
+            need("ref")
+            if a.status not in (None, "done", "cancelled", "open"):
+                raise HTTPException(422, "A reminder is done, cancelled or open.")
+            label = ("Cancel reminder" if a.status == "cancelled" else "Done" if a.status == "done" else "Change reminder") \
+                + f": {a.item or a.name or ''}".rstrip(": ")
+            tool, args = "update_commitment", {"commitment": a.ref, "title": a.name, "when": a.when, "status": a.status}
+        elif a.action == "money_fix":
+            need("ref")
+            if not a.remove:
+                need("amount_inr")
+            label = f"Remove money entry {a.note or ''}".strip() if a.remove else f"Correct money entry to {rupees}"
+            tool, args = "correct_money", ({"entry": a.ref, "remove": True} if a.remove else {"entry": a.ref, "amount_inr": a.amount_inr})
+        elif a.action == "order_edit":
+            need("order")
+            label, tool = f"Edit order {a.order}", "update_order"
+            args = {"order": a.order, "set_quantities": [q.model_dump() for q in a.quantities] or None, "due": a.due,
+                    "discount_inr": a.discount_inr, "delivery_inr": a.delivery_inr, "notes": a.note}
         else:
             label, tool, args = "Stop sharing" + (f": {a.item or a.view}" if a.item or a.view else ""), "stop_sharing", {"view": a.view}
         if tool not in ("make_bill", "share_message", "confirm", "export_books", "menu_card"):
@@ -676,9 +762,11 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         return await button_turn(who, label, tool, {k: v for k, v in args.items() if v is not None})
 
     @app.post("/api/office/picture")
-    async def product_picture(seller_id: str = Form(""), item: str = Form(...), image: UploadFile = File(...)) -> dict[str, Any]:
+    async def product_picture(seller_id: str = Form(""), item: str = Form(...), image: UploadFile = File(...),
+                              mode: str = Form(""), ref: str = Form("")) -> dict[str, Any]:
         """A product's picture for the catalogue, from the Products screen. The page shrinks it
-        before sending; this keeps it and puts it on the product as a logged turn."""
+        before sending; this keeps it and puts it on the product as a logged turn. By default it is the
+        cover (replacing the old one); with mode "add" it joins the product's other pictures, up to six."""
         who = sid(seller_id or None)
         kind = (image.content_type or "").split(";")[0].strip().lower()
         if kind not in ("image/jpeg", "image/png", "image/webp"):
@@ -692,8 +780,16 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
                                 seller_id=who)
         if kept.get("status") != "done":
             raise HTTPException(400, " ".join(kept.get("problems") or ["The picture could not be kept."]))
-        return await button_turn(who, f"Picture for {item.strip()}", "set_item",
-                                 {"name": item.strip(), "image": kept["file_id"], "confidence": 1.0})
+        args: dict[str, Any] = {"name": item.strip(), "confidence": 1.0}
+        if ref.strip():
+            args["ref"] = ref.strip()
+        if mode == "add":
+            args["add_images"] = [kept["file_id"]]
+            label = f"Another picture for {item.strip()}"
+        else:
+            args["image"] = kept["file_id"]
+            label = f"Picture for {item.strip()}"
+        return await button_turn(who, label, "set_item", args)
 
     # ----- the first minutes with a new owner -------------------------------
 
@@ -734,8 +830,23 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, *,
         console_only()
         return await brain_call("episode_build", {}, **bind(sid(body.seller_id)))
 
+    install_interest(app, brain_call, settings.share_secret or "", mode)   # the front page's form; the console's list
     if mode == "owner":
         install_owner(app, svc, settings, push)
     else:
         install_admin(app, svc, settings)        # the console's own door, once the two secrets are set
+    # Live voice (LIVE_VOICE=1): its own page and socket, beside everything above. Off, nothing is added.
+    app.state.svc, app.state.lock_for, app.state.push = svc, lock_for, push
+    from ..live import LiveSettings
+
+    if LiveSettings.load().enabled:
+        from .live_routes import install as install_live
+
+        install_live(app, settings, mode)
+        app.state.live = True
+    # A made-up business open to anyone (DEMO_MODE=1), so the app can be seen with no keys set.
+    from . import demo
+
+    if mode == "owner" and demo.switched_on():
+        demo.install(app, svc, settings)
     return app

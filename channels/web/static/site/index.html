@@ -11,727 +11,866 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Baloo+Tammudu+2:wght@600;700;800&family=Hind:wght@400;500;600&family=Hind+Guntur:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Sahachar landing page. Clean white page, haldi as the one action colour, kumkum for emphasis, a neelam band, Baloo and Hind type. Same tokens as the app's ui.css. */
-:root{color-scheme:light;--paper:#FFFFFF;--wash:#FFF6D9;--soft:#F6F3EC;--ink:#1A1611;--ink2:#564E45;--ink3:#72695D;--line:#ECE6DA;--haldi:#FFC21A;--haldi-soft:#FFF1C4;--kumkum:#C3261B;--kumkum-soft:#FCE7E3;--neelam:#1D3A8A;--patta:#16794A;--patta-soft:#E2F3E9;--disp:'Baloo 2','Baloo Tammudu 2',system-ui,sans-serif;--body:'Hind','Hind Guntur','Nirmala UI',system-ui,sans-serif}
-html{overflow-x:clip}
+/* Sahachar front page. White page, haldi for the one action, kumkum for emphasis, a neelam demo panel,
+   Baloo and Hind type, one card style, soft sand bands between sections. Same tokens as the app's ui.css. */
+:root{color-scheme:light;--paper:#FFFFFF;--sand:#FAF8F4;--wash:#FFFDF7;--chat:#F7F2E8;--ink:#1A1611;--ink2:#4F473E;--ink3:#6E655A;--mute:#8A8175;
+  --line:#ECE6DA;--line2:#E2DACB;--haldi:#FFC21A;--haldi-soft:#FFF4D1;--kumkum:#C3261B;--kumkum-soft:#FCE7E3;--neelam:#1D3A8A;--night:#14275E;
+  --patta:#16794A;--patta-soft:#E2F3E9;--bubble:#DCEFD5;--disp:'Baloo 2','Baloo Tammudu 2',system-ui,sans-serif;--body:'Hind','Hind Guntur','Nirmala UI',system-ui,sans-serif}
+html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:90px}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;overflow-x:clip}
 h1,h2,h3,p,figure{margin:0}
 a{color:inherit}
-img{max-width:100%}
+img,video{max-width:100%}
 button{font:inherit;color:inherit}
 [hidden]{display:none!important}
-.wrap{max-width:1200px;margin-inline:auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-.h1{font-family:var(--disp);font-weight:700;font-size:clamp(40px,4.7vw,66px);line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
-.h2{font-family:var(--disp);font-weight:700;font-size:clamp(32px,3.7vw,52px);line-height:1.15;text-wrap:balance}
-.h3{font-family:var(--disp);font-weight:700;font-size:23px;line-height:1.25}
-.k{color:var(--kumkum)}
-.bar{display:block;width:72px;height:5px;border-radius:3px;background:var(--haldi);flex:none}
-.lead{font-size:clamp(17px,1.4vw,20px);line-height:1.6;color:var(--ink2);text-wrap:pretty}
-.sub{font-size:16px;line-height:1.55;color:var(--ink2)}
-.eyebrow{font-family:var(--disp);font-size:15px;font-weight:700;color:var(--kumkum)}
+.in{max-width:1200px;margin-inline:auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));box-sizing:border-box}
+.lab{font-family:var(--disp);font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--kumkum)}
+.h2{font-family:var(--disp);font-weight:700;font-size:clamp(30px,3.6vw,46px);line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+.h2 .m{color:var(--mute)}
+.sec{padding-block:clamp(56px,8vw,96px)}
+.band{background:var(--sand)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px}
+.head{display:flex;flex-direction:column;gap:10px}
+.head.c{align-items:center;text-align:center}
+.split{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 48px}
+.split p{max-width:400px;color:var(--ink2)}
 .num{font-variant-numeric:tabular-nums}
-.btn-p{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 24px;border-radius:12px;background:var(--haldi);color:var(--ink);font-family:var(--disp);font-size:17px;font-weight:700;text-decoration:none;transition:background .2s ease,transform .2s ease}
-.btn-p:hover{background:#FFB300;transform:translateY(-1px)}
-.btn-d{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--ink);color:#fff;font-family:var(--disp);font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap}
-.btn-g{display:inline-flex;align-items:center;min-height:50px;padding:0 6px;font-family:var(--disp);font-size:17px;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--haldi);text-decoration-thickness:3px;text-underline-offset:6px}
-.navlinks{display:flex;align-items:center;gap:26px}
-.navl{font-size:15px;color:var(--ink2);text-decoration:none}
-.navl:hover{color:var(--ink)}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
-.mark{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none}
-.wordmark{font-family:var(--disp);font-size:21px;font-weight:800;white-space:nowrap}
-.langs{display:flex;gap:2px;padding:3px;background:var(--soft);border-radius:999px}
-.lang{min-height:36px;padding:0 12px;border:0;border-radius:999px;cursor:pointer;font-family:var(--disp);font-weight:700;font-size:14.5px;background:transparent;color:var(--ink2);white-space:nowrap}
-.lang.on{background:var(--ink);color:var(--haldi)}
-.stage{position:relative;width:640px;height:590px;flex:none;max-width:100%}
-.frame{position:absolute;left:130px;top:6px;width:510px;height:578px;border-radius:28px;overflow:hidden;background:#1a1410}
-.frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:88% 30%}
-.ph{position:absolute;left:0;top:26px;width:280px;height:552px;background:#14110D;border-radius:46px;padding:9px;box-sizing:border-box;box-shadow:0 36px 70px -18px rgba(20,14,8,.5)}
-.scr{height:100%;border-radius:37px;background:#F7F2E8;overflow:hidden;display:flex;flex-direction:column}
-.fc{position:absolute;box-sizing:border-box;background:#fff;border-radius:16px;padding:13px 16px;box-shadow:0 20px 44px -14px rgba(20,14,8,.45);display:flex;flex-direction:column;gap:2px;border-top:4px solid var(--haldi)}
-.fc1{left:352px;top:276px;width:252px}.fc2{left:392px;top:388px;width:224px}.fc3{left:352px;top:470px;width:252px}
-.a1,.a2,.a3,.a4,.a5,.a6,.a7,.a8{animation-duration:14s;animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
-.a1{animation-name:a1}.a2{animation-name:a2}.a3{animation-name:a3}.a4{animation-name:a4}.a5{animation-name:a5}.a6{animation-name:a6}.a7{animation-name:a7}.a8{animation-name:a8}
-@keyframes a1{0%,2%{opacity:0;transform:translateY(10px)}6%,95%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes a2{0%,12%{opacity:0}15%,95%{opacity:1}100%{opacity:0}}
-@keyframes a3{0%,22%{opacity:0;transform:translateY(10px)}26%,95%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes a4{0%,34%{opacity:0;transform:translateY(10px)}38%,95%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes a5{0%,44%{opacity:0;transform:translateY(10px)}48%,95%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes a6{0%,48%{opacity:0;transform:translateY(14px)}53%,95%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes a7{0%,51%{opacity:0;transform:translateY(14px)}56%,95%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes a8{0%,54%{opacity:0;transform:translateY(14px)}59%,95%{opacity:1;transform:none}100%{opacity:0}}
-.bub-me{align-self:flex-end;max-width:88%;background:#DCEFD5;color:var(--ink);padding:9px 12px;border-radius:15px 15px 4px 15px;font-size:13px;line-height:1.45}
-.bub-bot{align-self:flex-start;max-width:90%;background:#fff;color:var(--ink);padding:9px 12px;border-radius:15px 15px 15px 4px;font-size:13px;line-height:1.45}
-.pb{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink)}
-.pb.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--patta-soft);color:var(--patta);white-space:nowrap}
-.chip.a{background:var(--haldi-soft);color:#8A5A00}
-.chip.n{background:var(--soft);color:var(--ink2)}
-.wv{display:flex;align-items:center;gap:2px;flex:1;height:20px}
-.wv i{display:block;width:2px;border-radius:2px;background:#16794A;animation:wv 1.5s ease-in-out infinite}
-.wv i:nth-child(3n){animation-delay:.2s}.wv i:nth-child(3n+1){animation-delay:.45s}
-@keyframes wv{50%{transform:scaleY(.55)}}
-.mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.mqi{display:flex;width:max-content;animation:mq 80s linear infinite}
-.mqi span{white-space:nowrap}
-.mqs{display:flex;gap:40px;padding-right:40px;align-items:center}
-.mqs .dot{color:var(--haldi)}
-@keyframes mq{to{transform:translateX(-50%)}}
-.win{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(50,35,15,.3)}
-.seg{display:inline-flex;gap:2px;padding:4px;background:var(--soft);border-radius:999px}
-.segb{min-height:42px;padding:0 20px;border:0;border-radius:999px;cursor:pointer;font:700 15px var(--disp);background:transparent;color:var(--ink2)}
-.segb.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,14,8,.14)}
-.playb{min-height:38px;min-width:80px;padding:0 16px;border-radius:999px;border:0;background:var(--haldi);color:var(--ink);font:700 14px var(--disp);cursor:pointer}
-.gg{transition:opacity .5s ease}
-.turn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:0;cursor:pointer;color:var(--ink);background:transparent;font-family:var(--body);opacity:.4;transition:opacity .4s ease,background .3s ease}
-.turn.seen{opacity:1}
-.turn.cur{background:var(--haldi-soft)}
-.turn b{font-size:14.5px;font-weight:600;line-height:1.35}
-.turn small{font-size:12.5px;color:var(--ink3)}
-.g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
-.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s12{grid-column:span 12}
-.tile{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:22px;min-width:0;overflow:hidden}
-.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
-.rail-h{font-size:12.5px;font-weight:600;color:var(--ink3);padding-bottom:6px}
-.pic{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:18px;background:var(--soft)}
-.hl{border-top:4px solid var(--haldi);padding-top:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.q{font-family:var(--disp);font-weight:600;font-size:clamp(20px,1.8vw,24px);line-height:1.3;color:#fff;padding:12px 0;border-top:1px solid rgba(255,255,255,.22)}
-.chk{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid rgba(255,255,255,.16);font-size:16.5px;line-height:1.45}
-.chan{padding:26px;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
-.chan:last-child{border-right:0}
-.chan-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.chan-h b{font-family:var(--disp);font-size:20px;font-weight:700}
-.stn{font-family:var(--disp);font-size:42px;font-weight:800;line-height:1}
-.stat{gap:6px;padding:22px}
-.day{background:var(--soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:96px}
-.day small{font-size:12.5px;color:var(--ink3)}
-.day b{font-weight:600}
-.step{display:flex;flex-direction:column;gap:6px}
-.step i{height:5px;border-radius:3px;background:#E3DCCD;display:block}
-.step span{font-size:12.5px;color:var(--ink3)}
-.meter{height:7px;border-radius:4px;background:var(--soft);display:block;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--haldi)}
-.card{background:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
-.card small{font-size:14px;color:var(--ink3)}
-.card span{font-size:15.5px;line-height:1.5}
+.grow{flex:1}
 :focus-visible{outline:3px solid var(--kumkum);outline-offset:2px}
-input[type=range]{accent-color:var(--kumkum)}
-@media (max-width:1180px){.herog{flex-direction:column;align-items:flex-start}.stage{align-self:center}}
-@media (max-width:900px){.g12{grid-template-columns:minmax(0,1fr)}.s4,.s5,.s7,.s12{grid-column:auto}.navlinks{display:none}.chan{border-right:0;border-bottom:1px solid var(--line)}.chan:last-child{border-bottom:0}}
-@media (max-width:680px){.stage{width:100%;height:590px}.frame{left:16%;width:84%}.ph{left:0;width:262px}.fc{display:none}.tile{padding:22px}}
-@media (max-width:640px){.wordmark{display:none}.lang{padding:0 10px;font-size:14px}.navcta{padding:0 16px;font-size:14px}.stn{font-size:34px}}
-@media (prefers-reduced-motion:reduce){.mqi,.wv i,.a1,.a2,.a3,.a4,.a5,.a6,.a7,.a8{animation:none}.gg,.turn,.btn-p{transition:none}.btn-p:hover{transform:none}}
+
+/* nav */
+.navw{position:sticky;top:0;z-index:30;padding-block:12px;background:rgba(255,253,247,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.navp{display:flex;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 7px 7px 16px;box-shadow:0 6px 24px -14px rgba(40,28,10,.35)}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;min-width:0}
+.word{font-family:var(--disp);font-size:20px;font-weight:800;white-space:nowrap}
+.links{display:flex;gap:22px;margin-left:14px}
+.links a{font-size:15px;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.links a:hover{color:var(--ink)}
+.langs{display:flex;gap:2px;padding:3px;background:#F6F3EC;border-radius:999px}
+.lang{min-height:34px;padding:0 11px;border:0;border-radius:999px;cursor:pointer;font:700 14px var(--disp);background:transparent;color:var(--ink2);white-space:nowrap}
+.lang.on{background:var(--ink);color:var(--haldi)}
+.open{font-size:15px;font-weight:600;text-decoration:none;padding:0 6px;white-space:nowrap}
+.join{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--haldi);color:var(--ink);font:700 15px var(--disp);text-decoration:none;white-space:nowrap}
+.join:hover{background:#FFB300}
+
+/* hero */
+.hero{background-color:var(--wash);background-image:radial-gradient(#E9E1CF 1px,transparent 1px);background-size:22px 22px;padding-block:36px 64px}
+.heroin{display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px}
+.pill{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:5px 6px 5px 14px;background:var(--paper);border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink2)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--patta)}
+.pill a{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--haldi-soft);color:#6B4A00;font-weight:600;text-decoration:none}
+.h1{font-family:var(--disp);font-weight:800;font-size:clamp(42px,6.4vw,78px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+.h1b{font-family:var(--disp);font-weight:700;font-size:clamp(27px,3.4vw,42px);line-height:1.15;color:var(--mute);margin-top:-8px}
+.lead{max-width:640px;font-size:clamp(16px,1.4vw,19px);color:var(--ink2);text-wrap:pretty}
+.hbtns{display:none}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:880px;text-align:left;overflow:hidden}
+.tile{display:flex;gap:12px;align-items:center;padding:16px 18px;border-right:1px solid var(--line)}
+.tile:last-child{border-right:0}
+.tile b{display:block;font-size:15.5px;line-height:1.3}
+.tile small{font-size:13.5px;color:var(--ink3)}
+.ico{width:40px;height:40px;border-radius:12px;background:var(--haldi-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.ico.g{background:var(--patta-soft)}.ico.r{background:var(--kumkum-soft)}.ico.b{background:#E6ECFA}
+
+/* try it */
+.tryp{width:100%;margin-top:16px;background:var(--night);border-radius:28px;padding:24px;box-sizing:border-box;text-align:left;box-shadow:0 40px 80px -40px rgba(20,39,94,.6)}
+.tryh{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:0 4px 18px}
+.tryt{font-family:var(--disp);font-size:22px;font-weight:700;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px;background:rgba(255,255,255,.08);border-radius:999px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:transparent;font:700 15px var(--disp);color:#DCE3F5;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--haldi)}
+.samp{font-size:13px;color:#AEB9DA}
+.tryb{display:flex;flex-wrap:wrap;background:var(--paper);border-radius:20px;overflow:hidden}
+.chat{flex:1 1 420px;min-width:0;background:var(--chat);padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.shop{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #E9E2D4}
+.av{width:34px;height:34px;border-radius:50%;background:var(--haldi);display:flex;align-items:center;justify-content:center;font:800 15px var(--disp);flex:none}
+.shop b{font-family:var(--disp);font-size:16px}
+.me{align-self:flex-end;max-width:86%;background:var(--bubble);border-radius:16px 16px 4px 16px;padding:10px 13px;font-size:15px;line-height:1.45}
+.bot{align-self:flex-start;max-width:90%;background:var(--paper);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 13px;font-size:15px;line-height:1.45}
+.pb{display:inline-flex;align-items:center;min-height:30px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line2);background:var(--paper)}
+.pb.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.vnote{display:flex;gap:12px;align-items:center;width:min(100%,520px);box-sizing:border-box}
+.vplay{width:44px;height:44px;border-radius:50%;border:0;background:var(--patta);display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.vplay .ip{display:block}.vplay .is{display:none}
+.vnote.playing .vplay .ip{display:none}.vnote.playing .vplay .is{display:block}
+.vmeta{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--patta)}
+.wv{display:flex;align-items:center;gap:2px;height:16px;flex:1;min-width:60px;max-width:150px}
+.wv i{display:block;width:2px;border-radius:2px;background:var(--patta);opacity:.7}
+.vnote.playing .wv i{animation:wv 1.1s ease-in-out infinite}
+.vnote.playing .wv i:nth-child(3n){animation-delay:.2s}.vnote.playing .wv i:nth-child(3n+1){animation-delay:.4s}
+@keyframes wv{50%{transform:scaleY(.45)}}
+.rec{flex:1.15 1 440px;min-width:0;background:#FFFCF4;padding:22px 24px;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
+.rech{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rc{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;border-top:4px solid var(--haldi);min-width:0}
+.rc small{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.rc b{font-size:15px;font-weight:600;line-height:1.35}
+.rc .v{font-family:var(--disp);font-size:26px;font-weight:700;line-height:1.15}
+.rc span:last-child{font-size:13px;color:var(--ink2)}
+.rc.k-money,.rc.k-account{border-top-color:var(--patta)}.rc.k-remind{border-top-color:var(--kumkum)}
+.rc.k-make,.rc.k-people,.rc.k-measure{border-top-color:var(--neelam)}.rc.k-stock{border-top-color:#8A6A3B}
+.dctl{margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:6px}
+.replay{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:var(--haldi);font:700 14px var(--disp);cursor:pointer;white-space:nowrap}
+.dprog{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.dprog i{display:block;height:100%;width:0;background:var(--kumkum);transition:width .4s ease}
+.dnext{font-size:13px;color:var(--ink3);white-space:nowrap}
+.dm{opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1)}
+.dm.on{opacity:1;transform:none}
+.trust{font-size:14px;color:var(--ink3);text-align:center}
+
+/* how */
+.hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+.hcard{padding:24px;display:flex;flex-direction:column;gap:16px}
+.n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--haldi);display:flex;align-items:center;justify-content:center;font:800 16px var(--disp);flex:none}
+.hcard h3{font-family:var(--disp);font-size:23px;line-height:1.25}
+.hcard p{font-size:15.5px;color:var(--ink2);margin-top:4px}
+.mock{margin-top:auto;background:var(--chat);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.mock .me,.mock .bot{font-size:14px}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #E9E2D4}
+.mrow:first-child{border-top:0}
+
+/* demos */
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:32px}
+.film{display:flex;flex-direction:column;gap:12px;min-width:0}
+.film video{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:22px}
+.film b{font-family:var(--disp);font-size:20px;line-height:1.25}
+.film span{font-size:15px;color:var(--ink2)}
+
+/* trades */
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:32px}
+.tc{padding:18px;display:flex;flex-direction:column;gap:8px}
+.tc b{font-family:var(--disp);font-size:17px;line-height:1.25}
+.tc q{font-size:15px;font-weight:600;quotes:none}
+.tc span{font-size:13.5px;color:var(--ink3)}
+
+/* where */
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.wc{padding:24px;display:flex;flex-direction:column;gap:12px}
+.wc h3{font-family:var(--disp);font-size:22px;display:flex;align-items:center;gap:10px}
+.wc p{font-size:15.5px;color:var(--ink2)}
+.soon{font:600 12px var(--body);padding:3px 10px;border-radius:999px;background:var(--haldi-soft);color:#6B4A00}
+
+/* trust */
+.dark{background:var(--ink);color:#fff;border-radius:28px;padding:clamp(28px,5vw,56px);display:flex;flex-wrap:wrap;gap:40px;align-items:center}
+.dark>div{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.dark .lab{color:var(--haldi)}
+.dark .h2 .m{color:var(--haldi)}
+.dark p{color:#CFC7BA}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid rgba(255,255,255,.14);font-size:16px}
+
+/* join */
+.jsec{background:var(--haldi)}
+.jwrap{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start}
+.jside{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.jside .lab{color:var(--ink)}
+.jside p{color:#3E3420}
+.jstep{display:flex;gap:14px;padding:14px 0;border-top:1px solid rgba(26,22,17,.16)}
+.jstep .n{width:30px;height:30px;font-size:15px;color:var(--haldi)}
+.jstep span{font-size:15px;color:#3E3420}
+.jflow{display:none}
+.jbox{flex:1.3 1 480px;min-width:0}
+.jform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;background:var(--paper);border-radius:24px;padding:clamp(20px,3vw,32px);box-shadow:0 30px 70px -36px rgba(60,40,0,.5)}
+.jf{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14.5px;font-weight:600}
+.jf.w{grid-column:1/-1}
+.jf input,.jf select,.jf textarea{font:500 16px var(--body);color:var(--ink);background:var(--paper);border:1.5px solid #DCD3C3;border-radius:12px;padding:12px 14px;min-height:50px;box-sizing:border-box;width:100%}
+.jf textarea{min-height:84px;resize:vertical}
+.jf input:focus,.jf select:focus,.jf textarea:focus{outline:none;border-color:var(--ink)}
+.jf [aria-invalid=true]{border-color:var(--kumkum);background:var(--kumkum-soft)}
+.jchk{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink2)}
+.jchk input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
+.jchk.bad{color:var(--kumkum)}
+.jsend{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.jsend button{min-height:54px;padding:0 28px;border-radius:999px;border:0;background:var(--ink);color:#fff;font:700 17px var(--disp);cursor:pointer}
+.jsend button:disabled{opacity:.6}
+.jpriv{font-size:14px;color:var(--ink3)}
+.jmsg{grid-column:1/-1;font-size:15px;font-weight:600;color:var(--kumkum)}
+.jmsg:empty{display:none}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+.jdone{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--paper);border-radius:24px;padding:clamp(28px,4vw,48px);text-align:center}
+.jdone h3{font-family:var(--disp);font-size:23px}
+.jhave{font-size:15px;color:#3E3420;margin-top:20px}
+.jhave a{font-weight:700}
+.foot{background:var(--ink);color:#BDB3A5;padding-block:28px;font-size:14px}
+.foot .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+.foot b{font-family:var(--disp);font-size:18px;color:#fff}
+
+@media (max-width:1060px){.links{display:none}}
+@media (max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid,.wgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .in{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .navw{padding-block:8px}.navp{padding:5px 5px 5px 12px;gap:8px}.open{display:none}.join{min-height:40px;padding:0 15px;font-size:14.5px}
+  .lang{min-height:32px;padding:0 9px;font-size:13px}
+  .hero{padding-block:26px 40px}.heroin{gap:16px}
+  .hbtns{display:flex;flex-direction:column;gap:10px;width:100%}
+  .hbtns a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;font:700 17px var(--disp);text-decoration:none}
+  .hbtns .p{background:var(--haldi);color:var(--ink)}.hbtns .s{background:var(--paper);border:1.5px solid var(--line2);color:var(--ink);font-size:16px}
+  .tiles{grid-template-columns:minmax(0,1fr)}.tile{border-right:0;border-bottom:1px solid var(--line);padding:12px 14px}.tile:last-child{border-bottom:0}.tile small{display:none}
+  .tryp{background:none;box-shadow:none;padding:0;border-radius:0;margin-top:24px}
+  .tryh{padding:0 0 14px;flex-direction:column;align-items:flex-start;gap:10px}
+  .tryt{color:var(--ink);font-size:24px}.samp{display:none}
+  .chips{background:none;padding:0;gap:8px}.chip{min-height:44px;border:1.5px solid var(--line2);background:var(--paper);color:var(--ink2)}.chip.on{background:var(--ink);border-color:var(--ink);color:var(--haldi)}
+  .tryb{background:none;flex-direction:column;gap:14px;overflow:visible}
+  .chat{border-radius:20px;padding:16px;gap:12px;flex:none}.shop{display:none}.b-ask,.b-yes{display:none!important}
+  .me.vbub{align-self:stretch;max-width:none}.vnote{width:100%}
+  .rec{flex:none;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:6px 16px 12px;gap:0}
+  .rech{padding:10px 0 4px}
+  .rgrid{display:block}
+  .rc{display:grid;grid-template-columns:10px minmax(0,1fr) auto;grid-template-areas:"dot title value" "dot sub value";column-gap:12px;align-items:center;border:0;border-top:1px solid #F0EADF;border-radius:0;padding:12px 0}
+  .rc::before{content:"";grid-area:dot;width:10px;height:10px;border-radius:50%;background:#FFB300}
+  .rc.k-money::before,.rc.k-account::before{background:var(--patta)}.rc.k-remind::before{background:var(--kumkum)}
+  .rc.k-make::before,.rc.k-people::before,.rc.k-measure::before{background:var(--neelam)}.rc.k-stock::before{background:#8A6A3B}
+  .rc small{display:none}.rc b{grid-area:title}.rc .v{grid-area:value;font-size:19px;white-space:nowrap}.rc span:last-child{grid-area:sub}
+  .dctl{padding-top:12px}.dprog{display:none}.dnext{margin-left:auto}
+  .mock{display:none}.hcard{padding:18px;flex-direction:row;gap:14px}.hcard h3{font-size:19px}.hcard p{font-size:14.5px}.hgrid{gap:10px;margin-top:24px}
+  .fgrid{display:flex;overflow-x:auto;gap:12px;margin:24px -16px 0;padding:0 16px 4px;scrollbar-width:none}.fgrid::-webkit-scrollbar{display:none}
+  .film{flex:none;width:220px}.film b{font-size:17px}
+  .tgrid{gap:10px;margin-top:24px}.tc{padding:14px}.tc q{display:none}.tc b{font-size:15.5px}
+  .wgrid{gap:10px;margin-top:24px}.wc{padding:18px;gap:8px}.wc .ico{display:none}
+  .rgrid .rc{border-top:1px solid #F0EADF}
+  .dark{border-radius:22px}
+  .jstep{display:none}.jflow{display:block}.jform{grid-template-columns:minmax(0,1fr)}.jf.note{display:none}
+}
+.ls{display:none}
+@media (max-width:420px){.ll{display:none}.ls{display:inline}.lang{padding:0 10px}.word{font-size:18px}.navp{gap:6px}}
+@media (max-width:340px){.word{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dm,.dprog i{transition:none}.vnote.playing .wv i{animation:none}}
 </style>
 </head>
 <body>
 
 <!-- NAV -->
-<nav style="position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line)">
-  <div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:70px">
-    <a href="#top" class="brand" aria-label="Sahachar">
-      <span class="mark"><svg width="40" height="40" viewBox="0 0 256 256" aria-hidden="true"><rect x="96" y="206" width="26" height="28" rx="10" fill="#1A1611"/> <rect x="134" y="206" width="26" height="28" rx="10" fill="#1A1611"/> <rect x="46" y="30" width="164" height="184" rx="76" fill="#FFC21A"/> <path fill="#C3261B" d="M209.7 144.6 L209.9 141.3 L210 138 L210 106.8 L209.8 106.9 L207 108.9 L204.3 111 L201.5 113.1 L198.8 115.2 L196.1 117.3 L193.5 119.5 L190.8 121.6 L188.2 123.9 L185.6 126.1 L183.1 128.4 L180.5 130.7 L178 133.1 L175.5 135.5 L173 137.9 L170.5 140.3 L168.1 142.8 L165.7 145.3 L163.3 147.8 L160.9 150.4 L158.6 153 L156.3 155.6 L154 158.2 L151.7 160.9 L149.4 163.6 L147.2 166.4 L145 169.1 L142.8 171.9 L140.6 174.8 L138.5 177.6 L136.4 180.5 L134.3 183.4 L132.2 186.4 L130.1 189.4 L128.1 192.4 L126.1 195.4 L124.1 198.5 L122.2 201.6 L120.2 204.7 L118.3 207.8 L116.4 211 L114.9 213.7 L115.4 213.7 L118.7 213.9 L122 214 L134 214 L137.3 213.9 L140.6 213.7 L143.9 213.3 L147.2 212.8 L150.4 212.2 L151.1 212 L151.2 211.8 L153.1 209 L154.9 206.3 L156.8 203.5 L158.7 200.8 L160.6 198.1 L162.6 195.5 L164.6 192.9 L166.5 190.3 L168.5 187.7 L170.6 185.2 L172.6 182.7 L174.6 180.2 L176.7 177.8 L178.8 175.4 L180.9 173 L183.1 170.6 L185.2 168.3 L187.4 166 L189.6 163.7 L191.8 161.5 L194 159.3 L196.3 157.1 L198.5 154.9 L200.8 152.8 L203.1 150.7 L205.5 148.7 L207.8 146.6 L209.7 145 Z"/> <circle cx="106" cy="96" r="10" fill="#1A1611"/> <circle cx="150" cy="96" r="10" fill="#1A1611"/> <path d="M114 120 Q128 134 142 120" stroke="#1A1611" stroke-width="7" stroke-linecap="round" fill="none"/></svg></span>
-      <span class="wordmark" data-brand>Business Brain</span>
-    </a>
-    <div class="navlinks">
-      <a class="navl" href="#story" data-i18n="n1"></a>
-      <a class="navl" href="#product" data-i18n="n2"></a>
-      <a class="navl" href="#trades" data-i18n="n3"></a>
-      <a class="navl" href="#trust" data-i18n="n4"></a>
-      <a class="navl" href="#platform" data-i18n="n5"></a>
-    </div>
-    <div style="display:flex;align-items:center;gap:12px">
+<div class="navw">
+  <div class="in">
+    <nav class="navp" aria-label="Main">
+      <a href="#top" class="brand" aria-label="Sahachar">
+        <svg width="30" height="30" viewBox="0 0 256 256" aria-hidden="true"><rect x="96" y="206" width="26" height="28" rx="10" fill="#1A1611"/><rect x="134" y="206" width="26" height="28" rx="10" fill="#1A1611"/><rect x="46" y="30" width="164" height="184" rx="76" fill="#FFC21A"/><path fill="#C3261B" d="M209.7 144.6 L210 106.8 C170 135 140 170 114.9 213.7 L122 214 L134 214 C140 214 146 213 151.1 212 C168 186 188 164 209.7 145 Z"/><circle cx="106" cy="96" r="10" fill="#1A1611"/><circle cx="150" cy="96" r="10" fill="#1A1611"/><path d="M114 120 Q128 134 142 120" stroke="#1A1611" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
+        <span class="word" data-brand>Sahachar</span>
+      </a>
+      <div class="links">
+        <a href="#try" data-i18n="n6"></a>
+        <a href="#how" data-i18n="n2"></a>
+        <a href="#trades" data-i18n="n3"></a>
+        <a href="#trust" data-i18n="n4"></a>
+      </div>
+      <span class="grow"></span>
       <div class="langs" role="group" aria-label="Language">
-        <button class="lang on" type="button" data-lang="te" lang="te" aria-pressed="true">తెలుగు</button>
-        <button class="lang" type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+        <button class="lang on" type="button" data-lang="te" lang="te" aria-pressed="true" aria-label="తెలుగు"><span class="ll">తెలుగు</span><span class="ls">తె</span></button>
+        <button class="lang" type="button" data-lang="hi" lang="hi" aria-pressed="false" aria-label="हिन्दी"><span class="ll">हिन्दी</span><span class="ls">हि</span></button>
         <button class="lang" type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
       </div>
-      <a class="btn-d navcta" href="/login" data-i18n="ctaShort"></a>
-    </div>
+      <a class="open" href="/login" data-i18n="ctaShort"></a>
+      <a class="join" href="#join" data-i18n="joinShort"></a>
+    </nav>
   </div>
-</nav>
+</div>
 
-<!-- HERO -->
-<header id="top" style="background:var(--wash)">
-  <div class="wrap herog" style="display:flex;align-items:center;justify-content:space-between;gap:48px;padding-block:40px 64px">
-    <div style="flex:1 1 auto;min-width:0;max-width:560px;display:flex;flex-direction:column;align-items:flex-start;gap:22px">
-      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 12px;border-radius:999px;background:#fff;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--ink2)"><span style="width:8px;height:8px;border-radius:50%;background:var(--patta)"></span><span data-i18n="pill"></span></span>
-      <h1 class="h1"><span data-i18n="h1a"></span><br><span class="k" data-i18n="h1b"></span></h1>
-      <p class="lead" style="max-width:500px" data-i18n="sub"></p>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px">
-        <a class="btn-p" href="/login"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1611" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg><span data-i18n="cta"></span></a>
-        <a class="btn-g" href="#product" data-i18n="cta2"></a>
-      </div>
+<!-- HERO + TRY IT -->
+<header id="top" class="hero">
+  <div class="in heroin">
+    <div class="pill"><span class="dot"></span><span data-i18n="langs"></span><a href="#demos"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#6B4A00"/></svg><span data-i18n="watch"></span></a></div>
+    <h1 class="h1"><span data-i18n="h1a"></span></h1>
+    <p class="h1b"><span data-i18n="h1b"></span></p>
+    <p class="lead" data-i18n="heroSub"></p>
+    <div class="hbtns">
+      <a class="p" href="#join" data-i18n="join"></a>
+      <a class="s" href="#try"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#1A1611"/></svg><span data-i18n="cta2"></span></a>
+    </div>
+    <div class="card tiles">
+      <div class="tile"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1611" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b data-i18n="ft1"></b><small data-i18n="ft1s"></small></span></div>
+      <div class="tile"><span class="ico g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16794A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5h10M7 9h10M7 5c5 0 7 1.5 7 4s-2 4-7 4l7 6"/></svg></span><span><b data-i18n="ft2"></b><small data-i18n="ft2s"></small></span></div>
+      <div class="tile"><span class="ico r"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C3261B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0"/></svg></span><span><b data-i18n="ft3"></b><small data-i18n="ft3s"></small></span></div>
     </div>
 
-    <div class="stage">
-      <div class="frame"><img src="/static/site/img/hero.jpg" alt="A woman at her sewing machine in a lamp-lit workshop, working late" width="1600" height="1067"></div>
-      <div class="ph">
-        <div class="scr">
-          <div style="display:flex;align-items:center;gap:10px;padding:18px 14px 12px;border-bottom:1px solid #E9E2D4">
-            <span style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex:none"><svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><rect x="96" y="206" width="26" height="28" rx="10" fill="#1A1611"/> <rect x="134" y="206" width="26" height="28" rx="10" fill="#1A1611"/> <rect x="46" y="30" width="164" height="184" rx="76" fill="#FFC21A"/> <path fill="#C3261B" d="M209.7 144.6 L209.9 141.3 L210 138 L210 106.8 L209.8 106.9 L207 108.9 L204.3 111 L201.5 113.1 L198.8 115.2 L196.1 117.3 L193.5 119.5 L190.8 121.6 L188.2 123.9 L185.6 126.1 L183.1 128.4 L180.5 130.7 L178 133.1 L175.5 135.5 L173 137.9 L170.5 140.3 L168.1 142.8 L165.7 145.3 L163.3 147.8 L160.9 150.4 L158.6 153 L156.3 155.6 L154 158.2 L151.7 160.9 L149.4 163.6 L147.2 166.4 L145 169.1 L142.8 171.9 L140.6 174.8 L138.5 177.6 L136.4 180.5 L134.3 183.4 L132.2 186.4 L130.1 189.4 L128.1 192.4 L126.1 195.4 L124.1 198.5 L122.2 201.6 L120.2 204.7 L118.3 207.8 L116.4 211 L114.9 213.7 L115.4 213.7 L118.7 213.9 L122 214 L134 214 L137.3 213.9 L140.6 213.7 L143.9 213.3 L147.2 212.8 L150.4 212.2 L151.1 212 L151.2 211.8 L153.1 209 L154.9 206.3 L156.8 203.5 L158.7 200.8 L160.6 198.1 L162.6 195.5 L164.6 192.9 L166.5 190.3 L168.5 187.7 L170.6 185.2 L172.6 182.7 L174.6 180.2 L176.7 177.8 L178.8 175.4 L180.9 173 L183.1 170.6 L185.2 168.3 L187.4 166 L189.6 163.7 L191.8 161.5 L194 159.3 L196.3 157.1 L198.5 154.9 L200.8 152.8 L203.1 150.7 L205.5 148.7 L207.8 146.6 L209.7 145 Z"/> <circle cx="106" cy="96" r="10" fill="#1A1611"/> <circle cx="150" cy="96" r="10" fill="#1A1611"/> <path d="M114 120 Q128 134 142 120" stroke="#1A1611" stroke-width="7" stroke-linecap="round" fill="none"/></svg></span>
-            <div style="display:flex;flex-direction:column;line-height:1.2;min-width:0"><span style="font-family:var(--disp);font-size:15px;font-weight:700" data-brand>Business Brain</span><span style="font-size:11.5px;color:var(--ink3)">Sai Pickles</span></div>
-            <span class="chip n" style="margin-left:auto;font-size:10.5px;padding:2px 8px" data-i18n="sample"></span>
-          </div>
-          <div data-mock lang="te" style="flex:1;min-height:0;padding:14px 11px;display:flex;flex-direction:column;gap:9px;overflow:hidden">
-            <div class="bub-me a1">
-              <div style="display:flex;align-items:center;gap:8px">
-                <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l7.5-4.5z" fill="#16794A"></path></svg>
-                <span class="wv" aria-hidden="true"><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:7px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:6px"></i><i style="height:11px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:12px"></i><i style="height:6px"></i></span>
-                <span class="num" style="font-size:11px;color:var(--ink2)">0:06</span>
+    <section id="try" class="tryp" aria-label="Try it">
+      <div class="tryh">
+        <span class="tryt" data-i18n="dEye"></span>
+        <div class="chips" role="group" aria-label="Trades">
+          <button type="button" class="chip on" data-trade="pickles" aria-pressed="true">Pickles</button>
+          <button type="button" class="chip" data-trade="tailor" aria-pressed="false">Tailor</button>
+          <button type="button" class="chip" data-trade="sweets" aria-pressed="false">Sweet shop</button>
+          <button type="button" class="chip" data-trade="hostel" aria-pressed="false">Hostel / PG</button>
+          <button type="button" class="chip" data-trade="tiffin" aria-pressed="false">Tiffin centre</button>
+        </div>
+        <span class="grow"></span>
+        <span class="samp" data-i18n="sample"></span>
+      </div>
+      <div class="tryb">
+        <div class="chat" aria-live="polite">
+          <div class="shop"><span class="av" id="dav">S</span><b id="dshop">Sai Pickles</b></div>
+          <div class="me vbub dm" data-s="0">
+            <div class="vnote" id="vnote">
+              <button type="button" class="vplay" id="vplay" aria-label="Listen"><svg class="ip" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg><svg class="is" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg></button>
+              <div style="flex:1;min-width:0">
+                <div class="vmeta"><span class="wv" aria-hidden="true"><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:15px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:13px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:6px"></i><i style="height:11px"></i><i style="height:14px"></i><i style="height:8px"></i></span><span id="dvoice" class="num">0:04</span></div>
+                <div class="dm" data-s="1" id="dsay" style="padding-top:4px"></div>
               </div>
-              <div class="a2" style="padding-top:6px" data-i18n="chat1"></div>
-            </div>
-            <div class="bub-bot a3">
-              <div data-i18n="chat2"></div>
-              <div style="display:flex;gap:6px;padding-top:8px"><span class="pb on" data-i18n="yes"></span><span class="pb" data-i18n="edit"></span></div>
-            </div>
-            <div class="bub-me a4" data-i18n="yes"></div>
-            <div class="bub-bot a5">
-              <div data-i18n="chat3"></div>
-              <div style="display:flex;flex-wrap:wrap;gap:4px;padding-top:7px"><span class="chip">Order saved</span><span class="chip a">పెద్ద డబ్బా = 500g</span></div>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;padding:9px 11px 16px">
-            <div style="flex:1;display:flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#fff;font-size:12.5px;color:var(--ink3);white-space:nowrap;overflow:hidden" data-i18n="compose"></div>
-            <div style="width:36px;height:36px;border-radius:50%;background:var(--haldi);display:flex;align-items:center;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></div>
+          <div class="bot b-ask dm" data-s="2" style="display:flex;flex-direction:column;gap:9px"><span id="dask" class="num"></span><span style="display:flex;gap:6px"><span class="pb on" data-i18n="yes"></span><span class="pb" data-i18n="edit"></span></span></div>
+          <div class="me b-yes dm" data-s="3" data-i18n="yes"></div>
+          <div class="bot dm num" data-s="6" id="ddone"></div>
+        </div>
+        <div class="rec">
+          <span class="rech" data-i18n="dRec"></span>
+          <div class="rgrid" id="dcards"></div>
+          <div class="dctl">
+            <button type="button" id="dplay" class="replay" data-i18n="dReplay"></button>
+            <span class="dprog" aria-hidden="true"><i id="dbar"></i></span>
+            <span class="dnext" id="dnext"></span>
           </div>
         </div>
       </div>
-      <div class="fc fc1 a6"><span style="font-size:12px;color:var(--ink3)">Money to collect</span><span class="num" style="font-family:var(--disp);font-size:28px;font-weight:700;line-height:1.15">₹2,360</span><span class="num" style="font-size:12.5px;color:var(--patta);font-weight:600">+ ₹760 from Sunitha</span></div>
-      <div class="fc fc2 a7"><span style="font-size:12px;color:var(--ink3)">Packing tomorrow</span><span style="font-size:14.5px;font-weight:600">#12 Sunitha · 2 × 500g</span></div>
-      <div class="fc fc3 a8"><span style="font-size:12px;color:var(--ink3)">This week's raw mango</span><span class="num" style="font-size:14.5px;font-weight:600">14 kg · buy 6 kg more</span></div>
-    </div>
+    </section>
+    <p class="trust" data-i18n="trustLine"></p>
   </div>
 </header>
 
-<!-- SPOKEN -->
-<section aria-label="Things owners say to Sahachar" class="mq" style="background:var(--ink);padding-block:16px">
-  <div class="mqi" style="font-family:var(--disp);font-weight:600;font-size:20px;color:#fff">
-    <span class="mqs"><span lang="te">రేపు నేను ఆర్డర్లు తీసుకోను</span><span class="dot">●</span><span lang="hi">दीवाली के लिए 5 किलो काजू कतली, शुक्रवार तक</span><span class="dot">●</span><span lang="en">Lakshmi ki blouse measurement 36</span><span class="dot">●</span><span lang="te">సాయి గురించి ఏం తెలుసు?</span><span class="dot">●</span><span lang="en">2.5 metres at 180 plus 450</span><span class="dot">●</span><span lang="en">ikanunchi orders adagaku, direct save chey</span><span class="dot">●</span><span lang="hi">इस दीवाली क्या दाम रखूँ?</span><span class="dot">●</span></span>
-    <span class="mqs" aria-hidden="true"><span lang="te">రేపు నేను ఆర్డర్లు తీసుకోను</span><span class="dot">●</span><span lang="hi">दीवाली के लिए 5 किलो काजू कतली, शुक्रवार तक</span><span class="dot">●</span><span lang="en">Lakshmi ki blouse measurement 36</span><span class="dot">●</span><span lang="te">సాయి గురించి ఏం తెలుసు?</span><span class="dot">●</span><span lang="en">2.5 metres at 180 plus 450</span><span class="dot">●</span><span lang="en">ikanunchi orders adagaku, direct save chey</span><span class="dot">●</span><span lang="hi">इस दीवाली क्या दाम रखूँ?</span><span class="dot">●</span></span>
-  </div>
-</section>
-
-<!-- STORY -->
-<section id="story" class="wrap" style="padding-block:clamp(72px,9vw,120px)">
-  <div style="background:var(--neelam);color:#fff;border-radius:28px;overflow:hidden;display:flex;flex-wrap:wrap">
-    <div style="flex:1 1 400px;min-width:0;min-height:420px;position:relative">
-      <img src="/static/site/img/story.jpg" alt="An elderly flower seller holding up a red garland in the dark of his stall" width="1600" height="1067" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:64% 50%">
-    </div>
-    <div style="flex:1.15 1 440px;min-width:0;padding:clamp(32px,5vw,64px);display:flex;flex-direction:column;gap:20px">
-      <span style="font-family:var(--disp);font-weight:700;font-size:16px;color:var(--haldi)" data-i18n="sTime"></span>
-      <h2 class="h2" style="color:#fff"><span data-i18n="sH1"></span><br><span style="color:var(--haldi)" data-i18n="sH2"></span></h2>
-      <p class="lead" style="color:#DCE3F5" data-i18n="sBody"></p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));column-gap:28px;margin-top:4px">
-        <div class="q" data-i18n="qs.0"></div>
-        <div class="q" data-i18n="qs.1"></div>
-        <div class="q" data-i18n="qs.2"></div>
-        <div class="q" data-i18n="qs.3"></div>
-        <div class="q" data-i18n="qs.4"></div>
-        <div class="q" data-i18n="qs.5"></div>
-      </div>
+<!-- HOW IT WORKS -->
+<section id="how" class="sec band">
+  <div class="in">
+    <div class="head c"><span class="lab" data-i18n="hEye"></span><h2 class="h2"><span data-i18n="hH1"></span> <span class="m" data-i18n="hH2"></span></h2></div>
+    <div class="hgrid">
+      <div class="card hcard"><span class="n">1</span><div><h3 data-i18n="h1t"></h3><p data-i18n="h1s"></p></div>
+        <div class="mock"><div class="me" lang="te">సునీతకి రెండు పెద్ద డబ్బాలు మామిడికాయ</div><div class="me num" data-i18n="hm1"></div></div></div>
+      <div class="card hcard"><span class="n">2</span><div><h3 data-i18n="h2t"></h3><p data-i18n="h2s"></p></div>
+        <div class="mock"><div class="bot num">Sai Kumar (₹1,200) / Sai Priya (₹400)?</div><div style="display:flex;gap:6px"><span class="pb on">Sai Kumar</span><span class="pb">Sai Priya</span></div></div></div>
+      <div class="card hcard"><span class="n">3</span><div><h3 data-i18n="h3t"></h3><p data-i18n="h3s"></p></div>
+        <div class="mock num"><div class="mrow"><span data-i18n="hr1"></span><b>6</b></div><div class="mrow"><span data-i18n="hr2"></span><b style="color:var(--kumkum)">₹2,360</b></div><div class="mrow"><span data-i18n="hr3"></span><b>9:00 AM</b></div></div></div>
     </div>
   </div>
 </section>
 
-<!-- PRODUCT -->
-<section id="product" class="wrap" style="display:flex;flex-direction:column;align-items:center;gap:30px">
-  <div style="max-width:780px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px">
-    <span class="eyebrow" data-i18n="pEye"></span>
-    <h2 class="h2"><span data-i18n="pH1"></span> <span class="k" data-i18n="pH2"></span></h2>
-    <span class="bar"></span>
-    <p class="lead" style="max-width:620px" data-i18n="pSub"></p>
-  </div>
-  <div class="seg" role="group" aria-label="Product views">
-    <button type="button" class="segb on" data-view="talk" aria-pressed="true" data-i18n="talkTab">Talk</button>
-    <button type="button" class="segb" data-view="graph" aria-pressed="false" data-i18n="graphTab">How it remembers</button>
-  </div>
-
-  <div class="win" style="width:100%">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px">
-      <span style="display:flex;gap:6px" aria-hidden="true"><i style="width:10px;height:10px;border-radius:50%;background:#E4DFD5;display:block"></i><i style="width:10px;height:10px;border-radius:50%;background:#E4DFD5;display:block"></i><i style="width:10px;height:10px;border-radius:50%;background:#E4DFD5;display:block"></i></span>
-      <b style="font-family:var(--disp);font-weight:700" data-brand>Business Brain</b>
-      <span style="color:var(--ink3)">Sai Pickles</span>
-      <span style="flex:1"></span>
-      <span class="num" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink3)">This month ₹38 of ₹500<span style="width:64px;height:4px;background:var(--soft);border-radius:2px;display:block;overflow:hidden"><span style="display:block;width:8%;height:100%;background:var(--patta)"></span></span></span>
-      <span class="chip n">Connect an assistant</span>
-    </div>
-
-    <div id="panel-talk" style="display:flex;flex-wrap:wrap">
-      <div style="flex:999 1 520px;min-width:0;padding:28px clamp(16px,3vw,40px);display:flex;flex-direction:column;gap:12px">
-        <div class="bub-me" style="font-size:15px;max-width:72%"><span style="display:block;font-size:11.5px;color:var(--ink2);padding-bottom:3px">voice · 0:08</span>repu Sai ki naaku dabbulu ivvalsinavi, okasari gurthu chey</div>
-        <div class="bub-bot" style="font-size:15px;max-width:78%;background:var(--soft);display:flex;flex-direction:column;gap:10px">
-          <span class="num">Sai Kumar (₹1,200) or Sai Priya (₹400)?</span>
-          <span style="display:flex;flex-wrap:wrap;gap:6px"><span class="pb on">Sai Kumar</span><span class="pb">Sai Priya</span></span>
-        </div>
-        <div class="bub-bot num" style="font-size:15px;max-width:78%;background:var(--soft)">Sare. Repu 9 ki gurthu chestanu: Sai Kumar ₹1,200 (28 Oct order).</div>
-        <div style="display:flex;flex-wrap:wrap;gap:5px"><span class="chip">Reminder · 6 Nov, 9:00 AM</span></div>
-        <div class="bub-me" style="font-size:15px;max-width:72%">Sunitha order ki bill pampu</div>
-        <div class="bub-bot" style="font-size:15px;max-width:78%;background:var(--soft);display:flex;flex-direction:column;gap:10px">
-          <span>Ivvandi, Sunitha ki forward cheyandi.</span>
-          <span style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;max-width:300px">
-            <span style="display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)"><span>Bill #12</span><span>Sai Pickles</span></span>
-            <span class="num" style="font-family:var(--disp);font-size:24px;font-weight:700">₹760</span>
-            <span style="font-size:13px;color:var(--kumkum);font-weight:600">Pay with UPI</span>
-          </span>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;margin-top:10px;min-height:48px;padding:0 8px 0 18px;border:1px solid var(--line);border-radius:999px;color:var(--ink3);font-size:15px">
-          <span style="flex:1" data-i18n="compose"></span>
-          <span style="width:34px;height:34px;border-radius:50%;background:var(--haldi);display:flex;align-items:center;justify-content:center;flex:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span>
-        </div>
-      </div>
-      <aside style="flex:1 1 300px;min-width:0;padding:28px 26px;border-left:1px solid var(--line);background:#FFFCF4;display:flex;flex-direction:column;gap:22px">
-        <div style="display:flex;flex-direction:column"><span class="rail-h">Money to collect</span><span class="num" style="font-family:var(--disp);font-size:40px;font-weight:700;line-height:1.1">₹2,360</span><span style="font-size:13.5px;color:var(--ink3)">3 people · oldest 28 Oct</span></div>
-        <div style="display:flex;flex-direction:column"><span class="rail-h" style="display:flex;justify-content:space-between;align-items:center">Today<span class="chip">open</span></span>
-          <div class="row"><span>#12 Sunitha</span><span style="color:var(--ink3)">2 × 500g · pack</span></div>
-          <div class="row"><span>#11 Ravi Teja</span><span style="color:var(--ink3)">1 × 1kg · ship</span></div>
-        </div>
-        <div style="display:flex;flex-direction:column"><span class="rail-h">Coming up this week</span>
-          <div class="row"><span>Collect from Sai Kumar</span><span style="color:var(--ink3)">Fri 9:00</span></div>
-          <div class="row"><span>Closed for orders</span><span style="color:var(--ink3)">Fri</span></div>
-        </div>
-        <div style="display:flex;flex-direction:column"><span class="rail-h">To make</span>
-          <div class="row"><span>Mango pickle 500g</span><span style="color:var(--ink3)">14 jars</span></div>
-          <div class="row"><span>Gongura 250g</span><span style="color:var(--ink3)">6 jars</span></div>
-        </div>
-      </aside>
-    </div>
-
-    <div id="panel-graph" hidden style="display:flex;flex-wrap:wrap">
-      <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;background:#FFFCF4">
-        <div style="overflow-x:auto">
-          <svg viewBox="0 0 860 500" style="display:block;width:100%;min-width:620px;height:auto;font-family:var(--body)" role="img" aria-label="A memory graph of a pickle business growing with each thing the owner says">
-            <defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#EDE5D2"></circle></pattern></defs>
-            <rect width="860" height="500" fill="url(#dots)"></rect>
-            <g fill="none" stroke="#D9CFBC" stroke-width="1.4">
-              <g class="gg" data-g="1"><path d="M430 250Q340 190 250 160"></path><path d="M250 160Q170 205 110 270"></path><path d="M110 270Q170 350 270 390"></path><path d="M430 250Q370 340 270 390"></path></g>
-              <g class="gg" data-g="2"><path d="M430 250Q530 180 610 90"></path><path d="M610 90Q520 50 420 55"></path><path d="M250 160Q320 90 420 55"></path></g>
-              <g class="gg" data-g="3"><path d="M250 160Q160 100 95 75"></path></g>
-              <g class="gg" data-g="4"><path d="M430 250Q580 330 700 380"></path><path d="M700 380Q600 440 500 440"></path><path d="M270 390Q385 450 500 440"></path></g>
-              <g class="gg" data-g="5"><path d="M430 250Q560 235 690 240"></path><path d="M690 240Q725 195 735 150"></path></g>
-            </g>
-            <g font-size="12" fill="#72695D" text-anchor="middle" style="paint-order:stroke;stroke:#FFFCF4;stroke-width:5px">
-              <g class="gg" data-g="1"><text x="340" y="186">customer_of</text><text x="150" y="226">placed</text><text x="168" y="352">contains</text></g>
-              <g class="gg" data-g="2"><text x="520" y="50">delivers_in</text><text x="312" y="92">lives_in</text></g>
-              <g class="gg" data-g="3"><text x="170" y="96">sister_of</text></g>
-              <g class="gg" data-g="4"><text x="600" y="456">supplies · ₹60/kg</text><text x="385" y="462">uses</text></g>
-              <g class="gg" data-g="5"><text x="748" y="200">about</text></g>
-            </g>
-            <g style="filter:drop-shadow(0 3px 8px rgba(40,28,12,.12))" font-size="14" font-weight="600" text-anchor="middle">
-              <g class="gg" data-g="1">
-                <rect x="198" y="142" width="104" height="36" rx="18" fill="#fff"></rect><circle cx="216" cy="160" r="4.5" fill="#1D3A8A"></circle><text x="257" y="165" fill="#1A1611">Sunitha</text>
-                <rect x="30" y="252" width="160" height="36" rx="18" fill="#fff"></rect><circle cx="48" cy="270" r="4.5" fill="#C3261B"></circle><text x="116" y="275" fill="#1A1611">Order #12 · ₹760</text>
-                <rect x="184" y="372" width="172" height="36" rx="18" fill="#fff"></rect><circle cx="202" cy="390" r="4.5" fill="#16794A"></circle><text x="276" y="395" fill="#1A1611">Mango pickle 500g</text>
-              </g>
-              <g class="gg" data-g="2">
-                <rect x="571" y="72" width="78" height="36" rx="18" fill="#fff"></rect><circle cx="589" cy="90" r="4.5" fill="#1D3A8A"></circle><text x="618" y="95" fill="#1A1611">Ravi</text>
-                <rect x="362" y="37" width="116" height="36" rx="18" fill="#fff"></rect><circle cx="380" cy="55" r="4.5" fill="#0F7C80"></circle><text x="426" y="60" fill="#1A1611">Kukatpally</text>
-              </g>
-              <g class="gg" data-g="3"><rect x="44" y="57" width="102" height="36" rx="18" fill="#fff"></rect><circle cx="62" cy="75" r="4.5" fill="#1D3A8A"></circle><text x="102" y="80" fill="#1A1611">Lakshmi</text></g>
-              <g class="gg" data-g="4">
-                <rect x="650" y="362" width="100" height="36" rx="18" fill="#fff"></rect><circle cx="668" cy="380" r="4.5" fill="#1D3A8A"></circle><text x="706" y="385" fill="#1A1611">Ramesh</text>
-                <rect x="440" y="422" width="120" height="36" rx="18" fill="#fff"></rect><circle cx="458" cy="440" r="4.5" fill="#8A6A3B"></circle><text x="506" y="445" fill="#1A1611">Raw mango</text>
-              </g>
-              <g class="gg" data-g="5">
-                <rect x="602" y="222" width="176" height="36" rx="18" fill="#fff"></rect><circle cx="620" cy="240" r="4.5" fill="#1D3A8A"></circle><text x="696" y="245" fill="#1A1611">Sai Kumar · ₹1,200</text>
-                <rect x="640" y="132" width="192" height="36" rx="18" fill="#fff"></rect><circle cx="658" cy="150" r="4.5" fill="#C3261B"></circle><text x="742" y="155" fill="#1A1611">Reminder · 6 Nov, 9 AM</text>
-              </g>
-              <rect x="368" y="228" width="124" height="44" rx="22" fill="#FFC21A"></rect><text x="430" y="255" fill="#1A1611" font-weight="700">Sai Pickles</text>
-            </g>
-            <g class="gg" data-g="6"><rect x="176" y="184" width="148" height="24" rx="12" fill="#FCE7E3"></rect><text x="250" y="200" text-anchor="middle" font-size="11.5" fill="#C3261B">prefers_spice = low</text></g>
-          </svg>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 20px;border-top:1px solid var(--line);background:#fff">
-          <button type="button" id="play" class="playb">Replay</button>
-          <label for="replay" id="steplabel" class="num" style="font-size:13px;color:var(--ink3);white-space:nowrap">Now</label>
-          <input id="replay" type="range" min="0" max="6" step="1" value="6" style="flex:1 1 180px;min-width:120px">
-        </div>
-      </div>
-      <aside style="flex:1 1 300px;min-width:0;padding:22px;border-left:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:6px">
-        <span class="rail-h" data-i18n="said"></span>
-        <button type="button" class="turn" data-turn="1"><b lang="te">సునీతకి రెండు పెద్ద డబ్బాలు మామిడికాయ</b><small>Sunitha, Mango pickle 500g, Order #12</small></button>
-        <button type="button" class="turn" data-turn="2"><b>Ravi Kukatpally lo delivery chestadu</b><small>Ravi, Kukatpally</small></button>
-        <button type="button" class="turn" data-turn="3"><b>Lakshmi Sunitha chelli</b><small>Lakshmi, sister of Sunitha</small></button>
-        <button type="button" class="turn" data-turn="4"><b>Ramesh daggara raw mango kilo 60</b><small>Ramesh, Raw mango, ₹60 a kilo</small></button>
-        <button type="button" class="turn" data-turn="5"><b>repu Sai ki dabbulu gurthu chey</b><small>Sai Kumar, Reminder for 6 Nov</small></button>
-        <button type="button" class="turn" data-turn="6"><b>Sunitha ki spice takkuva</b><small>Sunitha prefers less spice</small></button>
-      </aside>
+<!-- PRODUCT DEMOS -->
+<section id="demos" class="sec">
+  <div class="in">
+    <div class="split"><div class="head"><span class="lab" data-i18n="fEye"></span><h2 class="h2"><span data-i18n="fH1"></span> <span class="m" data-i18n="fH2"></span></h2></div><p data-i18n="fSub"></p></div>
+    <div class="fgrid">
+      <figure class="film"><video controls playsinline preload="none" data-film="amma" poster="/static/site/video/amma-te.jpg" src="/static/site/video/amma-te.mp4"></video><figcaption style="display:flex;flex-direction:column;gap:2px"><b data-i18n="f2"></b><span data-i18n="f2s"></span></figcaption></figure>
+      <figure class="film"><video controls playsinline preload="none" data-film="adagaleka" poster="/static/site/video/adagaleka-te.jpg" src="/static/site/video/adagaleka-te.mp4"></video><figcaption style="display:flex;flex-direction:column;gap:2px"><b data-i18n="f3"></b><span data-i18n="f3s"></span></figcaption></figure>
+      <figure class="film"><video controls playsinline preload="none" data-film="khata" poster="/static/site/video/khata-te.jpg" src="/static/site/video/khata-te.mp4"></video><figcaption style="display:flex;flex-direction:column;gap:2px"><b data-i18n="f1"></b><span data-i18n="f1s"></span></figcaption></figure>
     </div>
   </div>
-  <p style="font-size:13px;color:var(--ink3)" data-i18n="pNote"></p>
 </section>
 
-<!-- CAPABILITIES -->
-<section class="wrap" style="padding-top:clamp(72px,9vw,120px);display:flex;flex-direction:column;gap:20px">
-  <h2 class="h2" style="max-width:760px"><span data-i18n="bH1"></span> <span class="k" data-i18n="bH2"></span></h2>
-  <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px"><span class="bar"></span><span class="chip n" data-i18n="sample"></span></div>
-  <div class="g12">
+<!-- WHO IT IS FOR -->
+<section id="trades" class="sec band">
+  <div class="in">
+    <div class="head"><span class="lab" data-i18n="tEye"></span><h2 class="h2"><span data-i18n="tH1"></span> <span class="m" data-i18n="tH2"></span></h2></div>
+    <div class="tgrid">
+      <div class="card tc"><b data-i18n="tc0"></b><q lang="te">“సునీతకి 2 పెద్ద డబ్బాలు”</q><span data-i18n="ts0"></span></div>
+      <div class="card tc"><b data-i18n="tc1"></b><q lang="hi">“5 किलो काजू कतली, शुक्रवार तक”</q><span data-i18n="ts1"></span></div>
+      <div class="card tc"><b data-i18n="tc2"></b><q>“Lakshmi blouse, chest 36”</q><span data-i18n="ts2"></span></div>
+      <div class="card tc"><b data-i18n="tc3"></b><q>“40 idli plates, 8 AM”</q><span data-i18n="ts3"></span></div>
+      <div class="card tc"><b data-i18n="tc4"></b><q>“Ravi joined room 4”</q><span data-i18n="ts4"></span></div>
+      <div class="card tc"><b data-i18n="tc5"></b><q>“Ramesh khata lo 650”</q><span data-i18n="ts5"></span></div>
+      <div class="card tc"><b data-i18n="tc6"></b><q>“1 kg cake, Saturday 6 PM”</q><span data-i18n="ts6"></span></div>
+      <div class="card tc"><b data-i18n="tc7"></b><q>“Priya fees 1,500 vachindi”</q><span data-i18n="ts7"></span></div>
+    </div>
+  </div>
+</section>
 
-    <div class="tile s7" style="justify-content:space-between">
-      <div style="display:flex;flex-direction:column;gap:6px"><h3 class="h3" data-i18n="b1"></h3><p class="sub" style="max-width:440px" data-i18n="b1s"></p></div>
-      <div class="bub-me" style="align-self:flex-start;font-size:15px;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5v9l7.5-4.5z" fill="#16794A"></path></svg><span lang="te">సునీతకి రెండు పెద్ద డబ్బాలు మామిడికాయ</span><span class="num" style="font-size:12px;color:var(--ink2)">0:06</span></div>
-      <div style="background:var(--soft);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px"><span style="font-size:16px;font-weight:600">#12 · Sunitha · 2 × Mango pickle 500g</span><span class="num" style="font-family:var(--disp);font-size:18px;font-weight:700">₹760</span></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px">
-          <div class="step"><i style="background:var(--ink)"></i><span style="color:var(--ink2)">Received</span></div>
-          <div class="step"><i style="background:var(--ink)"></i><span style="color:var(--ink2)">Confirmed</span></div>
-          <div class="step"><i style="background:var(--haldi)"></i><span style="font-weight:600;color:#8A5A00">In production</span></div>
-          <div class="step"><i></i><span>Packed</span></div>
-          <div class="step"><i></i><span>Shipped</span></div>
-          <div class="step"><i></i><span>Delivered</span></div>
+<!-- WHERE IT WORKS -->
+<section class="sec">
+  <div class="in">
+    <div class="head"><span class="lab" data-i18n="n5"></span><h2 class="h2"><span data-i18n="plH1"></span> <span class="m" data-i18n="plH2"></span></h2></div>
+    <div class="wgrid">
+      <div class="card wc"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1611" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3 data-i18n="w1"></h3><p data-i18n="d1"></p></div>
+      <div class="card wc"><span class="ico b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D3A8A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><h3 data-i18n="w2"></h3><p data-i18n="d2"></p></div>
+      <div class="card wc"><span class="ico g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16794A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><h3><span data-i18n="w3"></span><span class="soon" data-i18n="soon"></span></h3><p data-i18n="d3"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section id="trust" class="in" style="padding-bottom:clamp(56px,8vw,96px)">
+  <div class="dark">
+    <div>
+      <span class="lab" data-i18n="trEye"></span>
+      <h2 class="h2" style="color:#fff"><span data-i18n="trH1"></span> <span class="m" data-i18n="trH2"></span></h2>
+      <p data-i18n="trSub"></p>
+    </div>
+    <div style="gap:0">
+      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"/><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ck1"></span></div>
+      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"/><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ck2"></span></div>
+      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"/><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ck3"></span></div>
+      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"/><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ck4"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- JOIN -->
+<section id="join" class="sec jsec">
+  <div class="in">
+    <div class="jwrap">
+      <div class="jside">
+        <span class="lab" data-i18n="jEye"></span>
+        <h2 class="h2"><span data-i18n="jH1"></span> <span style="color:var(--kumkum)" data-i18n="jH2"></span></h2>
+        <p data-i18n="jSub"></p>
+        <p class="jflow" data-i18n="jFlow"></p>
+        <div>
+          <div class="jstep"><span class="n">1</span><span><b data-i18n="j1t"></b><br><span data-i18n="j1s"></span></span></div>
+          <div class="jstep"><span class="n">2</span><span><b data-i18n="j2t"></b><br><span data-i18n="j2s"></span></span></div>
+          <div class="jstep"><span class="n">3</span><span><b data-i18n="j3t"></b><br><span data-i18n="j3s"></span></span></div>
         </div>
       </div>
-    </div>
-
-    <div class="tile s5" style="justify-content:space-between;background:var(--kumkum);border-color:var(--kumkum);color:#fff">
-      <div style="display:flex;flex-direction:column;gap:6px"><h3 class="h3" data-i18n="b2"></h3><p class="sub" style="color:#FFE3DE" data-i18n="b2s"></p></div>
-      <div style="display:flex;flex-direction:column">
-        <div class="row num" style="border-color:rgba(255,255,255,.25)"><span>Sai Kumar</span><span>₹1,200</span></div>
-        <div class="row num" style="border-color:rgba(255,255,255,.25)"><span>Sunitha</span><span>₹760</span></div>
-        <div class="row num" style="border-color:rgba(255,255,255,.25)"><span>Sai Priya</span><span>₹400</span></div>
-      </div>
-      <div style="background:rgba(0,0,0,.18);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
-        <span class="num" style="font-size:14.5px">9:00 AM · Sai Kumar nunchi ₹1,200 ravali.</span>
-        <span style="display:flex;gap:6px"><span class="pb" style="background:var(--haldi);border-color:var(--haldi);color:var(--ink)">Vachindi</span><span class="pb" style="background:transparent;border-color:rgba(255,255,255,.4);color:#fff">Malli repu</span></span>
-      </div>
-    </div>
-
-    <div class="tile s5" style="justify-content:space-between">
-      <div style="display:flex;flex-direction:column;gap:6px"><h3 class="h3" data-i18n="b3"></h3><p class="sub" data-i18n="b3s"></p></div>
-      <div style="display:flex;flex-direction:column;gap:14px;font-size:14.5px">
-        <div style="display:flex;flex-direction:column;gap:6px"><span class="num" style="display:flex;justify-content:space-between"><span>Raw mango</span><span style="color:var(--ink2)">8 of 14 kg</span></span><span class="meter"><i style="width:57%"></i></span></div>
-        <div style="display:flex;flex-direction:column;gap:6px"><span class="num" style="display:flex;justify-content:space-between"><span>Mustard oil</span><span style="color:var(--ink2)">6 of 6 L</span></span><span class="meter"><i style="width:100%;background:var(--patta)"></i></span></div>
-        <div style="display:flex;flex-direction:column;gap:6px"><span class="num" style="display:flex;justify-content:space-between"><span>Chilli powder</span><span style="color:var(--ink2)">2.4 of 3.2 kg</span></span><span class="meter"><i style="width:75%"></i></span></div>
-        <div style="display:flex;flex-direction:column;gap:6px"><span class="num" style="display:flex;justify-content:space-between"><span>500g jars</span><span style="color:var(--ink2)">28 of 40</span></span><span class="meter"><i style="width:70%"></i></span></div>
-      </div>
-    </div>
-
-    <div class="tile s7" style="justify-content:space-between">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 24px"><div style="display:flex;flex-direction:column;gap:6px"><h3 class="h3" data-i18n="b4"></h3><p class="sub" data-i18n="b4s"></p></div><span lang="te" style="font-family:var(--disp);font-weight:700;font-size:18px;color:var(--kumkum)">"రేపు నేను ఆర్డర్లు తీసుకోను"</span></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;font-size:14px">
-        <div class="day"><small class="num">Thu 5</small><b>9 orders</b></div>
-        <div class="day" style="background:var(--kumkum-soft)"><small class="num" style="color:#9A1F15">Fri 6</small><b style="color:#9A1F15">Closed</b></div>
-        <div class="day"><small class="num">Sat 7</small><b>Limit 12</b></div>
-        <div class="day" style="background:var(--haldi)"><small class="num" style="color:#5A3D00">Sun 8</small><b style="font-weight:700">Diwali</b></div>
-        <div class="day"><small class="num">Mon 9</small><b>3 orders</b></div>
-        <div class="day"><small class="num">Tue 10</small><b>Batch</b></div>
-        <div class="day"><small class="num">Wed 11</small><b>Open</b></div>
-      </div>
-    </div>
-
-    <div class="tile s4">
-      <h3 class="h3" data-i18n="b5"></h3>
-      <p lang="te" style="font-family:var(--disp);font-weight:600;font-size:21px;line-height:1.45;flex:1">ఈ రోజు 6 ఆర్డర్లు ప్యాక్ చేయాలి. ₹2,360 రావాలి. సునీతకి స్పైస్ తక్కువ.</p>
-      <p class="sub" data-i18n="b5s"></p>
-    </div>
-
-    <div class="tile s4">
-      <h3 class="h3" data-i18n="b6"></h3>
-      <div style="flex:1;display:flex;flex-direction:column;gap:10px">
-        <div style="background:var(--soft);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12.5px;font-weight:600;color:var(--patta)">Payment successful</span><span class="num" style="font-family:var(--disp);font-size:24px;font-weight:700">₹760</span><span style="font-size:13px;color:var(--ink3)">UPI · Sunitha K</span></div>
-        <span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px">Order #12 paid? <span class="pb on">Yes</span><span class="pb">No</span></span>
-      </div>
-      <p class="sub" data-i18n="b6s"></p>
-    </div>
-
-    <div class="tile s4">
-      <h3 class="h3" data-i18n="b7"></h3>
-      <div style="flex:1;display:flex;align-items:flex-start">
-        <div style="width:100%;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
-          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)"><span>Bill #12</span><span>Sai Pickles</span></div>
-          <span class="num" style="font-family:var(--disp);font-size:24px;font-weight:700">₹760</span>
-          <span style="display:flex;align-items:center;justify-content:center;min-height:36px;border-radius:10px;background:var(--haldi);color:var(--ink);font-family:var(--disp);font-size:14px;font-weight:700">Pay with UPI</span>
+      <div class="jbox">
+        <form class="jform" id="jform" novalidate>
+          <label class="jf"><span data-i18n="jName"></span><input name="name" autocomplete="name" maxlength="80" required></label>
+          <label class="jf"><span data-i18n="jBiz"></span><input name="business_name" autocomplete="organization" maxlength="100" required></label>
+          <label class="jf"><span data-i18n="jTrade"></span>
+            <select name="trade">
+              <option value="pickles" data-i18n="t_pickles"></option><option value="sweets" data-i18n="t_sweets"></option>
+              <option value="tailor" data-i18n="t_tailor"></option><option value="tiffin" data-i18n="t_tiffin"></option>
+              <option value="hostel" data-i18n="t_hostel"></option><option value="kirana" data-i18n="t_kirana"></option>
+              <option value="bakery" data-i18n="t_bakery"></option><option value="other" data-i18n="t_other"></option>
+            </select></label>
+          <label class="jf"><span data-i18n="jPhone"></span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="98480 12345" maxlength="16" required></label>
+          <label class="jf"><span data-i18n="jCity"></span><input name="city" autocomplete="address-level2" maxlength="80"></label>
+          <label class="jf"><span data-i18n="jLang"></span>
+            <select name="language"><option value="te" lang="te">తెలుగు</option><option value="hi" lang="hi">हिन्दी</option><option value="en">English</option></select></label>
+          <label class="jf w note"><span data-i18n="jNote"></span><textarea name="note" maxlength="500" rows="3"></textarea></label>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <label class="jchk" id="jconsent"><input type="checkbox" name="consent" required><span data-i18n="jConsent"></span></label>
+          <div class="jsend"><button type="submit" id="jbtn"><span data-i18n="jSend"></span></button><span class="jpriv" data-i18n="jPriv"></span></div>
+          <p class="jmsg" id="jmsg" role="status" aria-live="polite"></p>
+        </form>
+        <div class="jdone" id="jdone" hidden>
+          <svg width="56" height="56" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#16794A"/><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3 id="jdonet"></h3>
         </div>
-      </div>
-      <p class="sub" data-i18n="b7s"></p>
-    </div>
-
-    <div class="tile s12" style="background:var(--haldi-soft);border-color:#F6E2A2">
-      <div style="display:flex;flex-direction:column;gap:6px"><h3 class="h3" data-i18n="b8"></h3><p class="sub" style="max-width:760px" data-i18n="b8s"></p></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px">
-        <div class="card"><small>GST eppudu kavali?</small><span class="num">Goods sellers usually register above <b style="color:var(--kumkum)">~₹40 lakh</b> a year. Your sales this year so far: <b>₹3,18,400</b>.</span></div>
-        <div class="card"><small>Diwali offer rasi ivvu</small><span lang="te" style="line-height:1.55">ఈ దీపావళికి మా ఆవకాయ. 2 డబ్బాలు తీసుకుంటే డెలివరీ ఉచితం.</span></div>
-        <div class="card"><small>2.5 metres at 180 plus 450</small><span class="num"><b>₹900.</b> 2.5 × 180 = 450, plus 450. Worked out in code.</span></div>
+        <p class="jhave"><span data-i18n="jHave"></span> <a href="/login" data-i18n="ctaShort"></a></p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- IMPACT -->
-<section class="wrap" style="padding-top:clamp(72px,9vw,120px);display:flex;flex-direction:column;gap:40px">
-  <div style="position:relative;border-radius:28px;overflow:hidden;background:var(--ink);min-height:clamp(420px,46vw,640px);display:flex;align-items:flex-end;justify-content:flex-end">
-    <img src="/static/site/img/impact.jpg" alt="A woman weaving at a handloom, seen from above" width="1600" height="1060" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%">
-    <div style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(14,11,8,.8) 72%),linear-gradient(0deg,rgba(14,11,8,.5),transparent 55%)"></div>
-    <div style="position:relative;padding:clamp(24px,4.5vw,56px)">
-      <h2 class="h2" style="color:#fff;font-size:clamp(28px,3.3vw,46px)"><span data-i18n="i1"></span><br><span data-i18n="i2"></span><br><span style="color:var(--haldi)" data-i18n="i3"></span></h2>
-    </div>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:28px">
-    <div class="hl"><h3 class="h3" data-i18n="outs.0.0"></h3><p class="sub" data-i18n="outs.0.1"></p></div>
-    <div class="hl"><h3 class="h3" data-i18n="outs.1.0"></h3><p class="sub" data-i18n="outs.1.1"></p></div>
-    <div class="hl"><h3 class="h3" data-i18n="outs.2.0"></h3><p class="sub" data-i18n="outs.2.1"></p></div>
-    <div class="hl"><h3 class="h3" data-i18n="outs.3.0"></h3><p class="sub" data-i18n="outs.3.1"></p></div>
-  </div>
-</section>
-
-<!-- TRADES -->
-<section id="trades" class="wrap" style="padding-top:clamp(72px,9vw,120px);display:flex;flex-direction:column;gap:20px">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 48px">
-    <div style="display:flex;flex-direction:column;gap:16px"><h2 class="h2"><span data-i18n="tH1"></span> <span class="k" data-i18n="tH2"></span></h2><span class="bar"></span></div>
-    <p class="lead" style="flex:1 1 300px;max-width:440px" data-i18n="tSub"></p>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:22px;margin-top:20px">
-    <div style="display:flex;flex-direction:column;gap:14px"><img class="pic" src="/static/site/img/trade-pickles.jpg" alt="A yellow mobile pickle truck in Andhra with its pickles listed in Telugu" width="1000" height="750" loading="lazy" style="object-position:50% 50%"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:var(--disp);font-size:20px;font-weight:700" data-i18n="trades.0.0"></span><span class="sub" style="font-size:15px" data-i18n="trades.0.1"></span></div></div>
-    <div style="display:flex;flex-direction:column;gap:14px"><img class="pic" src="/static/site/img/trade-sweets.jpg" alt="The window of a traditional sweet shop with trays of sweets" width="1000" height="742" loading="lazy" style="object-position:32% 50%"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:var(--disp);font-size:20px;font-weight:700" data-i18n="trades.1.0"></span><span class="sub" style="font-size:15px" data-i18n="trades.1.1"></span></div></div>
-    <div style="display:flex;flex-direction:column;gap:14px"><img class="pic" src="/static/site/img/trade-tailor.jpg" alt="A tailor cutting yellow cloth beside his sewing machine" width="1000" height="667" loading="lazy" style="object-position:60% 50%"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:var(--disp);font-size:20px;font-weight:700" data-i18n="trades.2.0"></span><span class="sub" style="font-size:15px" data-i18n="trades.2.1"></span></div></div>
-    <div style="display:flex;flex-direction:column;gap:14px"><img class="pic" src="/static/site/img/trade-chai.jpg" alt="A man pouring chai from a steel kettle at his stall" width="1000" height="667" loading="lazy" style="object-position:64% 50%"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:var(--disp);font-size:20px;font-weight:700" data-i18n="trades.3.0"></span><span class="sub" style="font-size:15px" data-i18n="trades.3.1"></span></div></div>
-  </div>
-  <p class="lead" style="margin-top:12px" data-i18n="tAlso"></p>
-</section>
-
-<!-- TRUST -->
-<section id="trust" class="wrap" style="padding-top:clamp(72px,9vw,120px)">
-  <div style="background:var(--ink);color:#fff;border-radius:28px;padding:clamp(32px,6vw,72px);display:flex;flex-wrap:wrap;gap:44px clamp(40px,6vw,88px);align-items:center">
-    <div style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:20px">
-      <span class="eyebrow" style="color:var(--haldi)" data-i18n="trEye"></span>
-      <h2 class="h2" style="color:#fff"><span data-i18n="trH1"></span><br><span style="color:var(--haldi)" data-i18n="trH2"></span></h2>
-      <p class="lead" style="color:#CFC7BA" data-i18n="trSub"></p>
-      <div style="background:#2A241D;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;max-width:400px">
-        <span style="font-size:13.5px;color:#CFC7BA" data-i18n="trSai"></span>
-        <span class="num" style="font-size:17px;font-weight:600">Sai Kumar (₹1,200) or Sai Priya (₹400)?</span>
-        <span style="display:flex;gap:6px"><span class="pb" style="background:var(--haldi);border-color:var(--haldi);color:var(--ink)">Sai Kumar</span><span class="pb" style="background:transparent;border-color:#4A4137;color:#fff">Sai Priya</span></span>
-      </div>
-    </div>
-    <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column">
-      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"></circle><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span data-i18n="checks.0"></span></div>
-      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"></circle><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span data-i18n="checks.1"></span></div>
-      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"></circle><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span data-i18n="checks.2"></span></div>
-      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"></circle><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span data-i18n="checks.3"></span></div>
-      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"></circle><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span data-i18n="checks.4"></span></div>
-      <div class="chk"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="11" fill="#FFC21A"></circle><path d="M6 11.5 9.5 15 16 7.5" fill="none" stroke="#1A1611" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span data-i18n="checks.5"></span></div>
-    </div>
-  </div>
-</section>
-
-<!-- PLATFORM -->
-<section id="platform" class="wrap" style="padding-block:clamp(72px,9vw,120px);display:flex;flex-direction:column;gap:20px">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px 48px">
-    <div style="display:flex;flex-direction:column;gap:16px"><h2 class="h2"><span data-i18n="plH1"></span> <span class="k" data-i18n="plH2"></span></h2><span class="bar"></span></div>
-    <p class="lead" style="flex:1 1 300px;max-width:440px" data-i18n="plSub"></p>
-  </div>
-  <div class="g12" style="margin-top:20px">
-    <div class="tile s4" style="gap:10px"><span class="h3" data-i18n="w1"></span><span class="sub" style="font-size:15px" data-i18n="d1"></span></div>
-    <div class="tile s4" style="gap:10px"><span class="h3" data-i18n="w2"></span><span class="sub" style="font-size:15px" data-i18n="d2"></span></div>
-    <div class="tile s4" style="gap:10px"><span style="display:flex;align-items:center;gap:10px"><span class="h3" data-i18n="w3"></span><span class="chip a" data-i18n="soon"></span></span><span class="sub" style="font-size:15px" data-i18n="d3"></span></div>
-    <div class="tile s12" style="background:var(--neelam);border-color:var(--neelam);color:#fff;gap:14px;padding:clamp(28px,4vw,48px)">
-      <span style="font-size:14px;color:#C9D3F0" data-i18n="qLabel"></span>
-      <span style="font-family:var(--disp);font-weight:700;font-size:clamp(23px,2.6vw,34px);line-height:1.3;max-width:900px" data-i18n="q1"></span>
-      <span style="font-family:var(--disp);font-weight:700;font-size:clamp(23px,2.6vw,34px);line-height:1.3;color:var(--haldi);max-width:900px" data-i18n="q2"></span>
-    </div>
-  </div>
-</section>
-
-<!-- CTA -->
-<section id="start" style="background:var(--haldi)">
-  <div class="wrap" style="padding-block:clamp(80px,10vw,136px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px">
-    <h2 class="h1"><span data-i18n="cH1"></span> <span class="k" data-i18n="cH2"></span></h2>
-    <p class="lead" style="max-width:560px;color:#3E3420" data-i18n="cSub"></p>
-    <a class="btn-d" href="/login" style="min-height:56px;padding:0 30px;font-size:17px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC21A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg><span data-i18n="cta"></span></a>
-    <p data-contact hidden style="font-size:15px;color:#3E3420"><span data-i18n="cMail"></span> <a href="#" style="font-weight:600;color:var(--ink);text-decoration-color:var(--ink)"></a></p>
-  </div>
-</section>
-
-<footer style="background:var(--ink);color:#BDB3A5">
-  <div class="wrap" style="padding-block:34px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.55">
-    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px"><span style="font-family:var(--disp);font-size:18px;font-weight:700;color:#fff" data-brand>Business Brain</span><span>· Made in India</span></div>
-    <span><span data-i18n="foot"></span> <span lang="en">Photographs via Wikimedia Commons, CC BY-SA; see each file's page for its author. Credits include Jorge Royan (CC BY-SA 3.0), PJeganathan (CC BY-SA 4.0) and Eskay001 (CC BY-SA 4.0).</span></span>
-  </div>
+<footer class="foot">
+  <div class="in"><span><b data-brand>Sahachar</b> · Made in India</span><span data-i18n="foot"></span></div>
 </footer>
 
 <script>
 (function () {
   'use strict';
-  const CONTACT = "";
   const BRAND = "Sahachar";
   const T = {
   te: {
-    n1: 'ఎందుకు', n2: 'ఏం చేస్తుంది', n3: 'ఎవరి కోసం', n4: 'నమ్మకం', n5: 'ఎక్కడ పనిచేస్తుంది', ctaShort: 'యాప్ తెరవండి',
-    sample: 'ఉదాహరణ డేటా', cMail: 'చేరాలనుకుంటున్నారా? మాకు రాయండి', soon: 'త్వరలో',
-    pill: 'పైలట్ ఆహ్వానంతో', h1a: 'ఒక్క మాట చెప్పండి.', h1b: 'మిగతాది మాది.',
-    sub: 'యజమానే నడిపే ప్రతి వ్యాపారం కోసం — షాపు, హాస్టల్, టైలర్, టిఫిన్ సెంటర్, ట్యూషన్, వ్యాపారి. ఏం జరిగిందో మీ మాటల్లో, మీ భాషలో చెప్పండి. ఆర్డర్లు, డబ్బులు, సరుకు, ఇచ్చిన మాటలు — అన్నీ గుర్తుండి, లెక్క అయ్యి, టైముకి గుర్తు వస్తాయి. ఇక అన్నీ తలలో మోయక్కర్లేదు.',
-    cta: 'యాప్ తెరవండి', cta2: 'ఎలా పనిచేస్తుందో చూడండి',
-    chat1: 'సునీతకి రెండు పెద్ద డబ్బాలు మామిడికాయ', chat2: 'సునీతకి 2 × మామిడికాయ 500g, ₹760. రాసి పెట్టనా?', chat3: 'రాశాను. ఆర్డర్ #12, రేపు డెలివరీ.', yes: 'అవును', edit: 'మార్చు', compose: 'మీ మాటల్లోనే చెప్పండి…',
-    talkTab: 'మాట్లాడండి', graphTab: 'ఎలా గుర్తుంచుకుంటుంది',
-    sTime: 'రాత్రి 11:47', sH1: 'షాపు మూసేశారు.', sH2: 'పని మాత్రం అవ్వలేదు.',
-    sBody: 'ఇంకా వినని వాయిస్ నోట్లు. పేరు లేని UPI స్క్రీన్‌షాట్. "సాయి, 2 డబ్బాలు" అని మాత్రమే రాసిన పుస్తకం. దేశంలో ఆరు కోట్లకు పైగా వ్యాపారాలు ఇలాగే నడుస్తున్నాయి — అంతా ఒక్క మనిషి తలలోనే.',
-    qs: ['ఎవరు ఏం అడిగారు?', 'ఈ వారం ఎంత చేయాలి?', 'మామిడికాయ ఎంత తేవాలి?', 'డబ్బులు ఎవరు ఇవ్వాలి?', 'రేపు ఏం పంపాలి?', 'ఎవరికి ఏం మాట ఇచ్చాను?'],
-    pEye: 'ఎలా పనిచేస్తుంది', pH1: 'ఒక్క సంభాషణ.', pH2: 'అన్నీ చూసుకుంటుంది.',
-    pSub: 'ఫారాలు లేవు, మెనూలు లేవు, నేర్చుకోవాల్సింది ఏమీ లేదు. ఏం జరిగిందో మీరు చెప్తారు. అది ఆర్డర్ రాస్తుంది, డబ్బులు లెక్కిస్తుంది, వారం ప్లాన్ చేస్తుంది, టైముకి గుర్తు చేస్తుంది.',
-    pNote: 'ఉదాహరణ డేటాతో చూపిస్తున్నాం.', said: 'ఆమె చెప్పినవి',
-    bH1: 'ఆర్డర్ నుంచి', bH2: 'డబ్బుల దాకా.',
-    b1: 'ఆర్డర్లు తనంతట తానే', b1s: 'వాయిస్ నోట్, ఫార్వర్డ్ చేసిన చాట్ లేదా ఫోటో. సరైన వస్తువు, ధర, తేదీతో ఒక్క ఆర్డర్‌గా మారుతుంది.',
-    b2: 'మీ డబ్బు ఇంటికి వస్తుంది', b2s: 'ఎవరు ఎంత ఇవ్వాలో ఎప్పుడూ తెలుస్తుంది. సరైన టైముకి గుర్తు.',
-    b3: 'ఏం తయారు చేయాలో లెక్క రెడీ', b3s: 'ఈ వారం ఆర్డర్లు, మీ రెసిపీలు, మీ స్టాక్ చూసి.',
-    b4: 'వారం మీకు తగ్గట్టు', b4s: 'సెలవు రోజులు, తక్కువ ఆర్డర్ల రోజులు, పండగ వారాలు. ఒక్కో మాటతో.',
-    b5: 'రోజు మొదలయ్యే ముందే', b5s: 'పొయ్యి వెలిగించక ముందే రోజంతా ఒక్క మెసేజ్‌లో.',
-    b6: 'ఫోటోలు లెక్కల్లోకి', b6s: 'బిల్లులు, ఆర్డర్ లిస్టులు, పేమెంట్ స్క్రీన్‌షాట్లు. మీరు సరే అంటేనే సేవ్.',
-    b7: 'కస్టమర్లు ఆర్డర్ చేసే మీ షాప్ పేజీ', b7s: 'వాళ్ళ భాషలో: గ్రూపులకు ఈ రోజు కార్డ్, ఆర్డర్ ఎక్కడుందో, UPI, బిల్లు. యాప్ అక్కర్లేదు.',
-    b8: 'కావాలంటే ఒక సలహా కూడా', b8s: 'ఏ ధర పెట్టాలి, ఏది అమ్ముడవుతుంది, నియమాలు ఏం చెప్తున్నాయి, కస్టమర్‌కి ఏం రాయాలి. మీ లెక్కల్లో లేనిది స్పష్టంగా గుర్తు పెట్టి చెప్తుంది.',
-    i1: 'ప్రతి ఆర్డర్ గుర్తుంటుంది.', i2: 'ప్రతి రూపాయి వస్తుంది.', i3: 'ఇచ్చిన ప్రతి మాట నిలుస్తుంది.',
-    outs: [['ఆర్డర్లు మిస్ అవ్వవు', 'ఏ రూపంలో వచ్చినా, ఒక్కసారి రాసుకుంటుంది.'], ['మొహమాటం లేదు', 'ఫోన్ చేసే ముందే ఎంత, ఎప్పటిదో తెలుసు.'], ['మార్కెట్‌కి తిరగడం తక్కువ', 'ఈ వారం ఆర్డర్లకి కావాల్సింది ఒక్కసారే కొనండి.'], ['సాయంత్రాలు మీవే', 'స్క్రోల్ చేసే టైమ్ కుటుంబానికి, లేదా తర్వాతి ఆర్డర్‌కి.']],
-    tH1: 'మీ పని ఏదైనా', tH2: 'సరే.', tSub: '"లక్ష్మి బ్లౌజ్ కొలత 36" అని మొదటి టైలర్ చెప్పగానే అది టైలరింగ్ నేర్చుకుంటుంది. అప్‌డేట్ అక్కర్లేదు.',
-    trades: [['పచ్చళ్ళు, పొడులు', 'బ్యాచ్‌లు, జాడీ సైజులు, సరుకు'], ['స్వీట్లు, స్నాక్స్', 'పండగ ఆర్డర్లు, రెసిపీలు, బాక్సులు'], ['టైలర్లు, బొటిక్‌లు', 'కొలతలు, ట్రయల్స్, అడ్వాన్స్, బాకీ'], ['టీ బండ్లు, టిఫిన్', 'రోజూ లెక్క, రెగ్యులర్లు, నెల బాకీ']],
-    tAlso: 'హాస్టళ్ళు, PGలు, ట్యూషన్లు, పార్లర్లు, ఇంటి బేకర్లు, వ్యాపారులు, రిపేర్ షాపులు కూడా. మీ పని గురించి ఒక్క వాక్యం చెప్పండి చాలు.',
-    trEye: 'ఇది మీ బతుకుదెరువు', trH1: 'సేవ్ చేసే ముందు అడుగుతుంది.', trH2: 'మీ డబ్బు విషయంలో ఊహించదు.',
-    trSub: 'నమ్మకంగా తప్పు చెప్పే సహాయకుడి కంటే లేకపోవడమే మేలు. అందుకే ఇది ఊహ మీద ఏమీ చేయదు: ప్రతి పేరును మీ మనుషులతో సరిచూస్తుంది, ప్రతి రూపాయిని నెమ్మదిగా, ఖచ్చితంగా కూడాకే రాస్తుంది.',
-    trSai: '"సాయి" అంటే ఇద్దరు కావచ్చు. అది అడుగుతుంది.',
-    checks: ['అది చెప్పే ప్రతి అంకె మీ లెక్కలతో సరిచూసినదే.', '250g జాడీ ఊహతో 500g జాడీ అవ్వదు.', 'మీతో మాత్రమే మాట్లాడుతుంది. మీ కస్టమర్లతో కాదు.', 'మీ వ్యాపారం మీదే. ఇంకో వ్యాపారానికి ఎప్పటికీ కనపడదు.', 'భారత డేటా రక్షణ చట్టానికి తగ్గట్టు. ఒక్కరిని లేదా మొత్తాన్ని ఎప్పుడైనా తీసేయొచ్చు.', 'నెలకి ఖర్చు పరిమితి మీరే రూపాయల్లో పెడతారు. మీకు తెలియకుండా బిల్లు పెరగదు.'],
+    n2: 'ఎలా పనిచేస్తుంది', n3: 'ఎవరి కోసం', n4: 'నమ్మకం', n5: 'ఎక్కడ పనిచేస్తుంది', n6: 'చూడండి',
+    ctaShort: 'యాప్ తెరవండి', joinShort: 'చేరండి', join: 'చేరాలనుకుంటున్నాను', cta2: 'ఎలా పనిచేస్తుందో చూడండి',
+    langs: 'తెలుగు · हिन्दी · English', watch: 'డెమో చూడండి', sample: 'ఉదాహరణ డేటా', soon: 'త్వరలో',
+    h1a: 'ఒక్క మాట చెప్పండి.', h1b: 'మిగతాది మాది.',
+    sub: 'యజమానే నడిపే ప్రతి వ్యాపారం కోసం — షాపు, హాస్టల్, టైలర్, టిఫిన్ సెంటర్, ట్యూషన్, వ్యాపారి. ఏం జరిగిందో మీ మాటల్లో, మీ భాషలో చెప్పండి. ఆర్డర్లు, డబ్బులు, సరుకు, ఇచ్చిన మాటలు — అన్నీ గుర్తుండి, లెక్క అయ్యి, టైముకి గుర్తు వస్తాయి.',
+    heroSub: 'ఆర్డర్లు, డబ్బులు, సరుకు, ఇచ్చిన మాటలు. మీ మాటల్లో చెప్పండి; రాసుకుని, లెక్క వేసి, టైముకి గుర్తు చేస్తుంది.',
+    ft1: 'వాయిస్ నోట్ నుంచి ఆర్డర్', ft1s: 'వస్తువు, ధర, తేదీ ఒక్కసారే', ft2: 'డబ్బు ఇంటికి వస్తుంది', ft2s: 'ఎవరు ఎంత ఇవ్వాలి, ఎప్పటి నుంచి',
+    ft3: 'టైముకి గుర్తు', ft3s: 'ఇచ్చిన మాటలు, బాకీలు, పండగ వారాలు',
+    dEye: 'మీ పనితో చూడండి', dRec: 'సహచర రాసుకున్నది', dReplay: 'మళ్ళీ చూడండి', dPause: 'ఆపండి', dPlay: 'చూడండి', dNext: 'తర్వాత: ',
+    listen: 'వాయిస్ నోట్ వినండి', yes: 'అవును', edit: 'మార్చు',
+    trustLine: 'పైలట్ ఆహ్వానంతో · మీరు సరే అనకుండా ఏదీ సేవ్ అవ్వదు · ప్రతి రూపాయి కోడ్‌లో లెక్క',
+    hEye: 'ఎలా పనిచేస్తుంది', hH1: 'ఒక్కసారి చెప్పండి.', hH2: 'అది గుర్తుంచుకుంటుంది.',
+    h1t: 'ఏం జరిగిందో చెప్తారు', h1s: 'వాయిస్ నోట్, ఫార్వర్డ్ చేసిన చాట్, బిల్లు ఫోటో. మీ భాషలో, మీ మాటల్లో.',
+    h2t: 'అవసరమైతే ఒక్కసారి అడుగుతుంది', h2s: 'ఇద్దరు సాయిలా? కొత్త ధరా? ఊహించదు, మిమ్మల్నే అడుగుతుంది.',
+    h3t: 'మీ రోజు రెడీ', h3s: 'పొయ్యి వెలిగించక ముందే: ఏం ప్యాక్ చేయాలి, ఏం చేయాలి, ఎవరికి ఫోన్ చేయాలి, ఎంత రావాలి.',
+    hm1: 'రవి GPay లో 2,000 పంపాడు', hr1: 'ప్యాక్ చేయాల్సిన ఆర్డర్లు', hr2: 'రావాల్సిన డబ్బు', hr3: 'సాయి కుమార్‌కి ఫోన్',
+    fEye: 'ప్రోడక్ట్ డెమోలు', fH1: 'పనిలో ఎలా ఉంటుందో', fH2: '30 సెకన్లలో చూడండి.', fSub: 'రోజువారీ షాపుల నుంచి మూడు చిన్న కథలు; ప్రతి దాంట్లో సహచర ఏం చేస్తుందో కనిపిస్తుంది. సౌండ్ ఆన్ చేయండి.',
+    f1: 'ఖాతా నుండి సంభాషణ', f1s: 'ముప్పై ఏళ్ళ ఖాతా పుస్తకం, ఇప్పుడు మాటల్లో.', f2: 'అమ్మ ఆవకాయ', f2s: 'చేతులు బిజీనా? ఊరికే చెప్పండి.',
+    f3: 'అడగలేక', f3s: 'స్నేహం నిలుస్తుంది. డబ్బు వస్తుంది.',
+    tEye: 'ఎవరి కోసం', tH1: 'యజమానే నడిపే ప్రతి వ్యాపారం.', tH2: 'మీది కూడా.',
+    tc0: 'పచ్చళ్ళు, పొడులు', ts0: 'బ్యాచ్‌లు, జాడీ సైజులు, మామిడికాయ', tc1: 'స్వీట్లు, స్నాక్స్', ts1: 'పండగ ఆర్డర్లు, అడ్వాన్సులు, బాక్సులు',
+    tc2: 'టైలర్లు, బొటిక్‌లు', ts2: 'కొలతలు, ట్రయల్స్, బాకీ', tc3: 'టిఫిన్, టీ బండ్లు', ts3: 'రోజూ లెక్క, నెల ఖాతాలు',
+    tc4: 'హాస్టళ్ళు, PGలు', ts4: '5న అద్దె, డిపాజిట్లు, బాకీలు', tc5: 'కిరాణా షాపులు', ts5: 'ఖాతా పుస్తకం, సరుకు ఇచ్చేవారు, సరుకు',
+    tc6: 'ఇంటి బేకర్లు', ts6: 'కస్టమ్ ఆర్డర్లు, ఫ్లేవర్లు, పికప్', tc7: 'ట్యూషన్లు', ts7: 'బ్యాచ్‌లు, ఫీజులు, గుర్తులు',
     plH1: 'మీ ఫోన్‌లో.', plH2: 'మీ కస్టమర్లు ఎక్కడున్నా.',
-    plSub: 'ఏ యాప్ లాగానో ఇన్‌స్టాల్ చేసుకుని మాట్లాడండి. మీ కస్టమర్లకు కావాల్సింది ఒక లింక్‌గా వెళ్తుంది — తెరిస్తే చాలు. వాట్సాప్ తర్వాత వస్తుంది.',
-    w1: 'మీ ఫోన్', d1: 'మాట్లాడండి, లేదా నొక్కండి. మీ వ్యాపారం మొత్తం మీ జేబులో — తెలుగులో, హిందీలో, ఇంగ్లీషులో.',
-    w2: 'మీ కస్టమర్లు', d2: 'క్యాటలాగ్ అయ్యే ధరల జాబితా, బిల్లు, పేమెంట్ పేజీ, రసీదు: మీరు ఫార్వర్డ్ చేసే లింకులు, వాళ్ళు ఏమీ ఇన్‌స్టాల్ చేయకుండా తెరిచే పేజీలు.',
-    w3: 'వాట్సాప్', d3: 'మీరు వాడే నంబర్‌లోనే అదే సహాయకుడు. సిద్ధంగా ఉంది, Meta అనుమతి కోసం ఎదురుచూస్తోంది.', d4: '',
-    qLabel: 'మేము ఇది ఎందుకు కడుతున్నాం', q1: 'దేశంలో ఆరు కోట్లకు పైగా వ్యాపారాలు ఒక్క మనిషి జ్ఞాపకం మీద నడుస్తున్నాయి.', q2: 'వాళ్ళ కోసం గుర్తుంచుకునేదాన్ని మేము కడుతున్నాం.',
-    st1: '', st2: '', st3: '', st4: '',
-    cH1: 'మీ మొదటి మాట', cH2: 'చెప్పండి.', cSub: 'పైలట్ ఆహ్వానంతో మాత్రమే. ఆహ్వానం ఉందా? యాప్ తెరవండి.',
-    foot: 'ప్రోడక్ట్ చిత్రాల్లో ఉదాహరణ డేటా. ఫోటోలలో ఉన్నవారు మా కస్టమర్లు కారు.'
+    w1: 'మీ ఫోన్', d1: 'ఏ యాప్ లాగానో ఇన్‌స్టాల్ చేసుకోండి. మాట్లాడండి, లేదా నొక్కండి. ఆర్డర్లు, డబ్బులు, సరుకు, గుర్తులు — ప్రతిదానికీ చూసి సరిచేసే స్క్రీన్.',
+    w2: 'మీ కస్టమర్లు', d2: 'వాళ్ళు ఆర్డర్ చేసే ధరల జాబితా, బిల్లు, UPI పేమెంట్ పేజీ, రసీదు. మీరు ఫార్వర్డ్ చేసే లింకులు; వాళ్ళు ఏమీ ఇన్‌స్టాల్ చేయక్కర్లేదు.',
+    w3: 'వాట్సాప్', d3: 'మీరు వాడే నంబర్‌లోనే అదే సహాయకుడు. సిద్ధంగా ఉంది, Meta అనుమతి కోసం ఎదురుచూస్తోంది.',
+    trEye: 'ఇది మీ బతుకుదెరువు', trH1: 'సేవ్ చేసే ముందు అడుగుతుంది.', trH2: 'మీ డబ్బు విషయంలో ఊహించదు.',
+    trSub: 'నమ్మకంగా తప్పు చెప్పే సహాయకుడి కంటే లేకపోవడమే మేలు. ప్రతి పేరును మీ మనుషులతో సరిచూస్తుంది; ప్రతి రూపాయిని కోడ్‌లో కూడాకే రాస్తుంది.',
+    ck1: 'మీతో మాత్రమే మాట్లాడుతుంది. మీ కస్టమర్లతో కాదు.', ck2: 'మీ వ్యాపారం మీదే. ఇంకో వ్యాపారానికి ఎప్పటికీ కనపడదు.',
+    ck3: 'భారత డేటా రక్షణ చట్టానికి తగ్గట్టు. ఒక్కరిని లేదా మొత్తాన్ని తీసేయొచ్చు.', ck4: 'నెలకి ఖర్చు పరిమితి మీరే రూపాయల్లో పెడతారు. మీకు తెలియకుండా బిల్లు పెరగదు.',
+    jEye: 'పైలట్‌లో చేరండి', jH1: 'మీ వ్యాపారం గురించి', jH2: 'చెప్పండి.',
+    jSub: 'కొద్దిమంది యజమానులతో మొదలుపెడుతున్నాం. ప్రతి వివరమూ మేమే చూస్తాం.', jFlow: 'వివరాలు పంపండి → మేము సెటప్ చేస్తాం → వాట్సాప్‌లో ఆహ్వానం వస్తుంది.',
+    j1t: 'మీ వివరాలు పంపండి', j1s: 'రెండు నిమిషాలు, మీ భాషలో.', j2t: 'మేము మీ వ్యాపారం సెటప్ చేస్తాం', j2s: 'మీ పేరు, మీ షాపు, మీ భాష.',
+    j3t: 'వాట్సాప్‌లో ఆహ్వానం వస్తుంది', j3s: 'తెరిచి, PIN పెట్టుకుని, మాట్లాడటం మొదలుపెట్టండి.',
+    jName: 'మీ పేరు', jBiz: 'వ్యాపారం పేరు', jTrade: 'మీ పని', jPhone: 'వాట్సాప్ నంబర్', jCity: 'ఊరు',
+    jLang: 'ఏ భాషలో మాట్లాడాలి?', jNote: 'దేనికి సాయం కావాలి? (కావాలంటే)',
+    t_pickles: 'పచ్చళ్ళు, పొడులు', t_sweets: 'స్వీట్లు, స్నాక్స్', t_tailor: 'టైలర్, బొటిక్', t_tiffin: 'టిఫిన్, టీ బండి',
+    t_hostel: 'హాస్టల్, PG', t_kirana: 'కిరాణా షాపు', t_bakery: 'ఇంటి బేకరీ', t_other: 'ఇంకేదైనా',
+    jConsent: 'ఈ నంబర్‌కి వాట్సాప్‌లో సహచర గురించి మెసేజ్ చేయొచ్చు.', jSend: 'నా వివరాలు పంపండి', jSending: 'పంపుతున్నాం…',
+    jDone: 'అందింది, ధన్యవాదాలు! త్వరలో వాట్సాప్‌లో మీకు రాస్తాం.', jAgain: 'మీ వివరాలు ఇప్పటికే అందాయి. కొత్తవి సేవ్ చేశాం.',
+    jBusy: 'కొంచెం సేపయ్యాక మళ్ళీ ప్రయత్నించండి.', jFail: 'పంపలేకపోయాం. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+    jBad: 'ఎరుపులో ఉన్నవి సరిచూడండి.', jPriv: 'మీ నంబర్ మిమ్మల్ని సంప్రదించడానికి మాత్రమే.', jHave: 'ఆహ్వానం ఇప్పటికే ఉందా?',
+    foot: 'ప్రోడక్ట్ చిత్రాల్లో ఉదాహరణ డేటా.'
   },
   hi: {
-    n1: 'क्यों', n2: 'क्या करता है', n3: 'किसके लिए', n4: 'भरोसा', n5: 'कहाँ चलता है', ctaShort: 'ऐप खोलिए',
-    sample: 'उदाहरण डेटा', cMail: 'जुड़ना है? हमें लिखिए', soon: 'जल्द',
-    pill: 'पायलट न्योते से', h1a: 'बस एक बात बोलिए।', h1b: 'बाकी हम पर छोड़िए।',
-    sub: 'हर उस कारोबार के लिए जिसे मालिक ख़ुद चलाता है — दुकान, हॉस्टल, दर्ज़ी, टिफ़िन सेंटर, ट्यूशन, व्यापारी। जो हुआ, अपने शब्दों में, अपनी भाषा में बोलिए। ऑर्डर, पैसे, माल और दिए हुए वादे याद रहते हैं, जुड़ते हैं और समय पर याद दिलाए जाते हैं। सब कुछ सिर में ढोना बंद।',
-    cta: 'ऐप खोलिए', cta2: 'देखिए कैसे चलता है',
-    chat1: 'सुनीता को दो बड़े डिब्बे आम का अचार', chat2: 'सुनीता को 2 × आम का अचार 500g, ₹760। लिख लूँ?', chat3: 'लिख लिया। ऑर्डर #12, कल डिलीवरी।', yes: 'हाँ', edit: 'बदलें', compose: 'अपने शब्दों में बोलिए…',
-    talkTab: 'बात कीजिए', graphTab: 'कैसे याद रखता है',
-    sTime: 'रात 11:47', sH1: 'दुकान बंद हो गई।', sH2: 'काम अभी बाकी है।',
-    sBody: 'बिना सुने वॉइस नोट। बिना नाम का UPI स्क्रीनशॉट। एक कॉपी जिसमें सिर्फ़ "साई, 2 डिब्बे" लिखा है। देश में छह करोड़ से ज़्यादा कारोबार ऐसे ही चलते हैं — सब एक ही इंसान के दिमाग़ में।',
-    qs: ['किसने क्या माँगा?', 'इस हफ़्ते कितना बनाना है?', 'कितना आम लाना है?', 'किससे पैसे लेने हैं?', 'कल क्या भेजना है?', 'किससे क्या वादा किया?'],
-    pEye: 'कैसे चलता है', pH1: 'एक बातचीत।', pH2: 'सब सँभल जाता है।',
-    pSub: 'न फ़ॉर्म, न मेनू, कुछ सीखना नहीं। जो हुआ, आप बोलते हैं। यह ऑर्डर लिखता है, पैसे जोड़ता है, हफ़्ता प्लान करता है और समय पर याद दिलाता है।',
-    pNote: 'उदाहरण डेटा के साथ दिखाया गया है।', said: 'उन्होंने क्या कहा',
-    bH1: 'ऑर्डर से', bH2: 'पैसे तक।',
-    b1: 'ऑर्डर अपने आप', b1s: 'वॉइस नोट, फ़ॉरवर्ड चैट या फ़ोटो, सही चीज़, दाम और तारीख़ के साथ एक ऑर्डर बन जाता है।',
-    b2: 'आपका पैसा घर आता है', b2s: 'किससे कितना लेना है, हमेशा पता। सही समय पर याद।',
-    b3: 'क्या बनाना है, हिसाब तैयार', b3s: 'इस हफ़्ते के ऑर्डर, आपकी रेसिपी और स्टॉक देखकर।',
-    b4: 'हफ़्ता आपके हिसाब से', b4s: 'छुट्टी, कम ऑर्डर वाले दिन, त्योहार का हफ़्ता। एक-एक बात से।',
-    b5: 'दिन शुरू होने से पहले', b5s: 'चूल्हा जलने से पहले, पूरा दिन एक मैसेज में।',
-    b6: 'फ़ोटो हिसाब में', b6s: 'बिल, ऑर्डर लिस्ट, पेमेंट स्क्रीनशॉट। आपकी हाँ के बिना कुछ सेव नहीं।',
-    b7: 'आपकी दुकान का पेज, जहाँ से ग्राहक ऑर्डर करें', b7s: 'उनकी भाषा में: ग्रुप के लिए आज का कार्ड, ऑर्डर कहाँ है, UPI, बिल। कोई ऐप नहीं।',
-    b8: 'चाहें तो एक राय भी', b8s: 'क्या दाम रखें, क्या बिकता है, नियम क्या कहते हैं, ग्राहक को क्या लिखें। जो आपके हिसाब से बाहर है, उस पर साफ़ निशान रहता है।',
-    i1: 'हर ऑर्डर याद।', i2: 'हर रुपया वसूल।', i3: 'हर वादा पूरा।',
-    outs: [['कोई ऑर्डर नहीं छूटता', 'किसी भी तरह आए, एक बार लिख लेता है।'], ['माँगने में झिझक नहीं', 'फ़ोन से पहले ही रक़म और तारीख़ पता।'], ['बाज़ार के चक्कर कम', 'इस हफ़्ते के ऑर्डर के लिए एक बार ख़रीदें।'], ['शामें आपकी', 'स्क्रॉल करने का समय परिवार के लिए, या अगले ऑर्डर के लिए।']],
-    tH1: 'आपका काम', tH2: 'जो भी हो।', tSub: 'पहली दर्ज़ी ने कहा "लक्ष्मी का ब्लाउज़ नाप 36", और इसने सिलाई सीख ली। कोई अपडेट नहीं।',
-    trades: [['अचार, मसाले', 'बैच, जार साइज़, कच्चा माल'], ['मिठाई, नमकीन', 'त्योहार के ऑर्डर, रेसिपी, डिब्बे'], ['दर्ज़ी, बुटीक', 'नाप, ट्रायल, एडवांस, बाकी'], ['चाय, टिफ़िन', 'रोज़ का हिसाब, रेगुलर ग्राहक, महीने की उधारी']],
-    tAlso: 'हॉस्टल और PG, ट्यूशन, पार्लर, होम बेकर, व्यापारी और रिपेयर की दुकानें भी। अपने काम के बारे में एक वाक्य बोलिए, बस।',
-    trEye: 'यह आपकी रोज़ी-रोटी है', trH1: 'सेव करने से पहले पूछता है।', trH2: 'आपके पैसे का अंदाज़ा कभी नहीं लगाता।',
-    trSub: 'भरोसे से ग़लत बोलने वाला सहायक न होने से बुरा है। इसलिए यह अंदाज़े पर कुछ नहीं करता: हर नाम आपके लोगों से मिलाता है और हर रुपया धीरे, पक्के तरीक़े से जोड़कर ही लिखता है।',
-    trSai: '"साई" दो लोग हो सकते हैं। यह पूछता है।',
-    checks: ['जो रक़म यह बताता है, वह आपके हिसाब से मिलाई हुई है।', '250g का जार अंदाज़े से 500g नहीं बनता।', 'सिर्फ़ आपसे बात करता है, आपके ग्राहकों से नहीं।', 'आपका कारोबार सिर्फ़ आपका। कोई दूसरा कारोबार उसे कभी नहीं देख सकता।', 'भारत के डेटा सुरक्षा क़ानून के हिसाब से बना। एक इंसान या सब कुछ, जब कहें हटा दीजिए।', 'महीने की सीमा आप रुपयों में तय करते हैं। आपकी पीठ पीछे बिल नहीं बढ़ता।'],
+    n2: 'कैसे चलता है', n3: 'किसके लिए', n4: 'भरोसा', n5: 'कहाँ चलता है', n6: 'आज़माइए',
+    ctaShort: 'ऐप खोलिए', joinShort: 'जुड़िए', join: 'जुड़ना चाहता हूँ', cta2: 'देखिए कैसे चलता है',
+    langs: 'తెలుగు · हिन्दी · English', watch: 'डेमो देखिए', sample: 'उदाहरण डेटा', soon: 'जल्द',
+    h1a: 'बस एक बात बोलिए।', h1b: 'बाकी हम पर छोड़िए।',
+    sub: 'हर उस कारोबार के लिए जिसे मालिक ख़ुद चलाता है — दुकान, हॉस्टल, दर्ज़ी, टिफ़िन सेंटर, ट्यूशन, व्यापारी। जो हुआ, अपने शब्दों में, अपनी भाषा में बोलिए। ऑर्डर, पैसे, माल और दिए हुए वादे याद रहते हैं, जुड़ते हैं और समय पर याद दिलाए जाते हैं।',
+    heroSub: 'ऑर्डर, पैसे, माल और दिए हुए वादे। अपने शब्दों में बोलिए; यह लिखता है, जोड़ता है और समय पर याद दिलाता है।',
+    ft1: 'वॉइस नोट से ऑर्डर', ft1s: 'चीज़, दाम और तारीख़, एक बार में', ft2: 'पैसा घर आता है', ft2s: 'किससे कितना लेना है, कब से',
+    ft3: 'समय पर याद', ft3s: 'वादे, उधारी, त्योहार के हफ़्ते',
+    dEye: 'अपने काम के साथ देखिए', dRec: 'सहचर ने क्या लिखा', dReplay: 'फिर से देखिए', dPause: 'रोकिए', dPlay: 'चलाइए', dNext: 'अगला: ',
+    listen: 'वॉइस नोट सुनिए', yes: 'हाँ', edit: 'बदलें',
+    trustLine: 'पायलट न्योते से · आपकी हाँ के बिना कुछ सेव नहीं · हर रुपया कोड में जोड़ा जाता है',
+    hEye: 'कैसे चलता है', hH1: 'एक बार बोलिए।', hH2: 'यह याद रखता है।',
+    h1t: 'आप बताते हैं क्या हुआ', h1s: 'वॉइस नोट, फ़ॉरवर्ड की हुई चैट या बिल की फ़ोटो। आपकी भाषा, आपके शब्द।',
+    h2t: 'ज़रूरत हो तो एक बार पूछता है', h2s: 'दो साई? नया दाम? अंदाज़ा नहीं लगाता, आपसे पूछता है।',
+    h3t: 'आपका दिन तैयार', h3s: 'चूल्हा जलने से पहले: क्या पैक करना है, क्या बनाना है, किसे फ़ोन करना है, कितना आना है।',
+    hm1: 'रवि ने GPay पर 2,000 भेजे', hr1: 'पैक करने वाले ऑर्डर', hr2: 'आने वाला पैसा', hr3: 'साई कुमार को फ़ोन',
+    fEye: 'प्रोडक्ट डेमो', fH1: 'काम करते हुए देखिए,', fH2: '30 सेकंड में।', fSub: 'रोज़मर्रा की दुकानों की तीन छोटी कहानियाँ; हर एक में दिखता है कि सहचर क्या करता है। आवाज़ चालू कीजिए।',
+    f1: 'खाते से बातचीत तक', f1s: 'तीस साल का खाता, अब बातों में।', f2: 'अम्मा का आवकाया', f2s: 'हाथ व्यस्त हैं? बस बोल दीजिए।',
+    f3: 'माँगने में झिझक', f3s: 'दोस्ती बनी रहती है। पैसा आ जाता है।',
+    tEye: 'किसके लिए', tH1: 'हर कारोबार जिसे मालिक ख़ुद चलाता है।', tH2: 'आपका भी।',
+    tc0: 'अचार, मसाले', ts0: 'बैच, जार साइज़, कच्चा आम', tc1: 'मिठाई, नमकीन', ts1: 'त्योहार के ऑर्डर, एडवांस, डिब्बे',
+    tc2: 'दर्ज़ी, बुटीक', ts2: 'नाप, ट्रायल, बाकी', tc3: 'टिफ़िन, चाय', ts3: 'रोज़ का हिसाब, महीने का खाता',
+    tc4: 'हॉस्टल, PG', ts4: '5 तारीख़ का किराया, डिपॉज़िट, बाकी', tc5: 'किराना दुकान', ts5: 'उधार खाता, सप्लायर, माल',
+    tc6: 'होम बेकर', ts6: 'कस्टम ऑर्डर, फ़्लेवर, पिकअप', tc7: 'ट्यूशन', ts7: 'बैच, फ़ीस, याद',
     plH1: 'आपके फ़ोन में।', plH2: 'और जहाँ आपके ग्राहक हैं।',
-    plSub: 'किसी भी ऐप की तरह इंस्टॉल कीजिए और बात कीजिए। ग्राहकों को जो चाहिए, वह एक लिंक बनकर पहुँचता है — बस खोलना है। व्हाट्सएप इसके बाद।',
-    w1: 'आपका फ़ोन', d1: 'बोलिए, या छुइए। पूरा कारोबार आपकी जेब में — तेलुगु, हिंदी या अंग्रेज़ी में।',
-    w2: 'आपके ग्राहक', d2: 'कैटलॉग बन जाने वाली रेट लिस्ट, बिल, पेमेंट पेज, रसीद: आप लिंक फ़ॉरवर्ड करते हैं, वे बिना कुछ इंस्टॉल किए खोलते हैं।',
-    w3: 'व्हाट्सएप', d3: 'उसी नंबर पर वही सहायक। बन चुका है, Meta की मंज़ूरी का इंतज़ार है।', d4: '',
-    qLabel: 'हम यह क्यों बना रहे हैं', q1: 'देश में छह करोड़ से ज़्यादा कारोबार एक इंसान की याददाश्त पर चलते हैं।', q2: 'हम वह बना रहे हैं जो उनके लिए याद रखे।',
-    st1: '', st2: '', st3: '', st4: '',
-    cH1: 'अपनी पहली बात', cH2: 'बोलिए।', cSub: 'पायलट सिर्फ़ न्योते से। न्योता है? ऐप खोलिए।',
-    foot: 'प्रोडक्ट तस्वीरों में उदाहरण डेटा है। तस्वीरों में दिख रहे लोग हमारे ग्राहक नहीं हैं।'
+    w1: 'आपका फ़ोन', d1: 'किसी भी ऐप की तरह इंस्टॉल कीजिए। बोलिए, या छुइए। ऑर्डर, पैसे, माल और याद — हर एक की अपनी स्क्रीन, देखने और ठीक करने के लिए।',
+    w2: 'आपके ग्राहक', d2: 'रेट लिस्ट जिससे वे ऑर्डर करें, बिल, UPI पेमेंट पेज, रसीद। आप लिंक फ़ॉरवर्ड करते हैं; उन्हें कुछ इंस्टॉल नहीं करना।',
+    w3: 'व्हाट्सएप', d3: 'उसी नंबर पर वही सहायक। बन चुका है, Meta की मंज़ूरी का इंतज़ार है।',
+    trEye: 'यह आपकी रोज़ी-रोटी है', trH1: 'सेव करने से पहले पूछता है।', trH2: 'आपके पैसे का अंदाज़ा कभी नहीं लगाता।',
+    trSub: 'भरोसे से ग़लत बोलने वाला सहायक न होने से बुरा है। हर नाम आपके लोगों से मिलाता है; हर रुपया कोड में जोड़कर ही लिखता है।',
+    ck1: 'सिर्फ़ आपसे बात करता है, आपके ग्राहकों से नहीं।', ck2: 'आपका कारोबार सिर्फ़ आपका। कोई दूसरा कारोबार उसे नहीं देख सकता।',
+    ck3: 'भारत के डेटा सुरक्षा क़ानून के हिसाब से। एक इंसान या सब कुछ, कभी भी हटाइए।', ck4: 'महीने की सीमा आप रुपयों में तय करते हैं। आपकी पीठ पीछे बिल नहीं बढ़ता।',
+    jEye: 'पायलट में जुड़िए', jH1: 'अपने कारोबार के बारे में', jH2: 'बताइए।',
+    jSub: 'हम कुछ ही मालिकों से शुरू कर रहे हैं। हर जानकारी हम ख़ुद देखते हैं।', jFlow: 'जानकारी भेजिए → हम सेट करते हैं → व्हाट्सएप पर न्योता आता है।',
+    j1t: 'अपनी जानकारी भेजिए', j1s: 'दो मिनट, अपनी भाषा में।', j2t: 'हम आपका कारोबार सेट करते हैं', j2s: 'आपका नाम, आपकी दुकान, आपकी भाषा।',
+    j3t: 'न्योता व्हाट्सएप पर आता है', j3s: 'खोलिए, PIN चुनिए और बात शुरू कीजिए।',
+    jName: 'आपका नाम', jBiz: 'कारोबार का नाम', jTrade: 'आपका काम', jPhone: 'व्हाट्सएप नंबर', jCity: 'शहर या कस्बा',
+    jLang: 'किस भाषा में बात करें?', jNote: 'किस काम में मदद चाहिए? (चाहें तो)',
+    t_pickles: 'अचार, मसाले', t_sweets: 'मिठाई, नमकीन', t_tailor: 'दर्ज़ी, बुटीक', t_tiffin: 'टिफ़िन, चाय की दुकान',
+    t_hostel: 'हॉस्टल, PG', t_kirana: 'किराना दुकान', t_bakery: 'होम बेकरी', t_other: 'कुछ और',
+    jConsent: 'इस नंबर पर व्हाट्सएप पर सहचर के बारे में मैसेज कर सकते हैं।', jSend: 'मेरी जानकारी भेजिए', jSending: 'भेज रहे हैं…',
+    jDone: 'मिल गया, धन्यवाद! जल्द ही व्हाट्सएप पर लिखेंगे।', jAgain: 'आपकी जानकारी पहले ही मिल चुकी थी। नई बातें सेव कर लीं।',
+    jBusy: 'थोड़ी देर बाद फिर कोशिश कीजिए।', jFail: 'भेज नहीं पाए। इंटरनेट देखकर फिर कोशिश कीजिए।',
+    jBad: 'लाल वाले खाने ठीक कीजिए।', jPriv: 'आपका नंबर सिर्फ़ आपसे संपर्क के लिए है।', jHave: 'न्योता पहले से है?',
+    foot: 'प्रोडक्ट तस्वीरों में उदाहरण डेटा है।'
   },
   en: {
-    n1: 'Why', n2: 'What it does', n3: 'Who it is for', n4: 'Trust', n5: 'Where it works', ctaShort: 'Open the app',
-    sample: 'Sample data', cMail: 'Want in? Write to us', soon: 'soon',
-    pill: 'Pilot by invitation', h1a: 'Just say it.', h1b: 'We handle the rest.',
-    sub: 'For every business run by its owner: a shop, a hostel, a tailor, a tiffin kitchen, a tuition class, a trader. Tell it what happened, in your own words and your own language. Orders, money, stock and promises stay remembered, added up and followed up, so you can stop carrying it all in your head.',
-    cta: 'Open the app', cta2: 'See how it works',
-    chat1: 'సునీతకి రెండు పెద్ద డబ్బాలు మామిడికాయ', chat2: 'సునీతకి 2 × మామిడికాయ 500g, ₹760. రాసి పెట్టనా?', chat3: 'రాశాను. ఆర్డర్ #12, రేపు డెలివరీ.', yes: 'అవును', edit: 'మార్చు', compose: 'Say it the way you would tell a helper…',
-    talkTab: 'Talk', graphTab: 'How it remembers',
-    sTime: '11:47 PM', sH1: 'The shop is closed.', sH2: 'The work is not.',
-    sBody: 'Voice notes not yet played. A UPI screenshot with no name on it. A notebook that says "Sai, 2 dabba" and nothing else. Over six crore businesses in India are run this way, with everything in one person\'s head.',
-    qs: ['Who ordered what?', 'What do I make this week?', 'How much raw mango?', 'Who still owes me?', 'What goes out tomorrow?', 'What did I promise, and to whom?'],
-    pEye: 'How it works', pH1: 'One conversation.', pH2: 'Everything handled.',
-    pSub: 'No forms, no menus, nothing to learn. You say what happened. It writes the order, adds up the money, plans the week and reminds you on time.',
-    pNote: 'Shown with sample data.', said: 'What she said',
-    bH1: 'Everything between the order and', bH2: 'the money.',
-    b1: 'Orders that write themselves', b1s: 'A voice note, a forwarded chat or a photo becomes one clean order with the right item, price and date.',
-    b2: 'Your money comes home', b2s: 'Who owes what, always. And a reminder at the right hour.',
-    b3: 'What to make, worked out', b3s: 'This week\'s orders, against your own recipes and stock.',
-    b4: 'The week bends around you', b4s: 'Closed days, limited days, festival weeks. One sentence each.',
-    b5: 'Your day, before it starts', b5s: 'The whole day in one message, before the stove is lit.',
-    b6: 'Photos become records', b6s: 'Bills, order lists, payment screenshots. Nothing is saved without your yes.',
-    b7: 'A shop page your customers order from', b7s: 'In their language: today\'s card for your groups, where their order is, UPI, the bill. No app to install.',
-    b8: 'A second opinion, when you want one', b8s: 'What to charge, what sells, what the rules say, how to word a message. Anything that is not from your own records is clearly marked, so you always know.',
-    i1: 'Every order remembered.', i2: 'Every rupee collected.', i3: 'Every promise kept.',
-    outs: [['No more lost orders', 'What reaches you gets written down once, however it arrived.'], ['Less awkward asking', 'You know the exact amount and the exact date before you call.'], ['Fewer market runs', 'Buy what this week\'s orders need, once, and waste less.'], ['Your evenings back', 'The hours spent scrolling go back to family, or to the next order.']],
-    tH1: 'Built for one trade:', tH2: 'yours.', tSub: 'The first tailor who says "Lakshmi ki blouse measurement 36" teaches it tailoring. Nobody ships an update.',
-    trades: [['Pickles, podis and masalas', 'Batches, jar sizes, raw material'], ['Sweets and snacks', 'Festival orders, recipes, box counts'], ['Tailors and boutiques', 'Measurements, trials, advance and balance'], ['Tea stalls and tiffin', 'Daily counts, regulars, monthly dues']],
-    tAlso: 'Also hostels and PGs, tuition classes, parlours, home bakers, traders and repair shops. Tell it about your work once, in a sentence.',
-    trEye: 'It is your livelihood', trH1: 'It asks before it saves.', trH2: 'It never guesses your money.',
-    trSub: 'A helper that sounds sure and is wrong is worse than none. So it never acts on a guess: it checks every name against your own people and adds up every rupee the slow, certain way before anything is written down.',
-    trSai: '"Sai" could mean two people. It asks.',
-    checks: ['Every amount it tells you is checked against your own records.', 'A 250g jar never becomes a 500g jar by guesswork.', 'Only you talk to it. Your customers never meet a bot.', 'Your business is yours alone. No other business can ever see it.', 'Built for India\'s data protection law. Erase one person, or everything, whenever you say.', 'You set a monthly limit in rupees. It never runs up a bill behind your back.'],
+    n2: 'How it works', n3: 'Who it is for', n4: 'Trust', n5: 'Where it works', n6: 'Try it',
+    ctaShort: 'Open the app', joinShort: 'Join', join: 'Ask to join', cta2: 'See how it works',
+    langs: 'Telugu, Hindi and English', watch: 'Watch a demo', sample: 'Sample data', soon: 'Soon',
+    h1a: 'Just say it.', h1b: 'We handle the rest.',
+    sub: 'For every business run by its owner: a shop, a hostel, a tailor, a tiffin kitchen, a tuition class, a trader. Tell it what happened, in your own words and your own language. Orders, money, stock and promises stay remembered, added up and followed up.',
+    heroSub: 'Orders, money, stock and promises for every business run by its owner. Say what happened in your own words; it writes it down, adds it up and reminds you on time.',
+    ft1: 'Orders from a voice note', ft1s: 'Item, price and date, written once', ft2: 'Money that comes home', ft2s: 'Who owes what, and since when',
+    ft3: 'Reminders on time', ft3s: 'Promises, payments, festival weeks',
+    dEye: 'See it with your trade', dRec: 'What Sahachar wrote down', dReplay: 'Play again', dPause: 'Pause', dPlay: 'Play', dNext: 'Next: ',
+    listen: 'Listen to the voice note', yes: 'Yes', edit: 'Change',
+    trustLine: 'Pilot by invitation · Nothing is saved without your yes · Every rupee checked in code',
+    hEye: 'How it works', hH1: 'Say it once.', hH2: 'It remembers for you.',
+    h1t: 'You say what happened', h1s: 'A voice note, a forwarded chat or a photo of a bill. Your language, your words.',
+    h2t: 'It asks once, if it must', h2s: 'Two people called Sai? A new price? It checks with you instead of guessing.',
+    h3t: 'Your day is ready', h3s: 'Before the stove is lit: what to pack, what to make, who to call, how much is due.',
+    hm1: 'Ravi paid 2,000 on GPay', hr1: 'Orders to pack', hr2: 'Money to collect', hr3: 'Call Sai Kumar',
+    fEye: 'Product demos', fH1: 'See it at work,', fH2: 'in 30 seconds.', fSub: 'Three small stories from everyday shops, each showing one thing Sahachar does. Turn the sound on.',
+    f1: 'From khata to conversation', f1s: 'Thirty years of a ledger, now in words.', f2: 'Amma’s avakaya', f2s: 'Hands busy? Just say it.',
+    f3: 'Too awkward to ask', f3s: 'The friendship stays. The money comes.',
+    tEye: 'Who it is for', tH1: 'Any business run by its owner.', tH2: 'Yours too.',
+    tc0: 'Pickles and podis', ts0: 'Batches, jar sizes, raw mango', tc1: 'Sweets and snacks', ts1: 'Festival orders, advances, boxes',
+    tc2: 'Tailors and boutiques', ts2: 'Measurements, trials, balance due', tc3: 'Tiffin and tea stalls', ts3: 'Daily counts, monthly accounts',
+    tc4: 'Hostels and PGs', ts4: 'Rent on the 5th, deposits, dues', tc5: 'Kirana stores', ts5: 'Credit book, suppliers, stock',
+    tc6: 'Home bakers', ts6: 'Custom orders, flavours, pick-ups', tc7: 'Tuition classes', ts7: 'Batches, fees, reminders',
     plH1: 'On your phone.', plH2: 'And wherever your customers are.',
-    plSub: 'Install it like any app and talk to it. What your customers need reaches them as a link they simply open. WhatsApp is next.',
-    w1: 'Your phone', d1: 'Talk, or tap. Your whole business in your pocket, in Telugu, Hindi or English.',
-    w2: 'Your customers', d2: 'A price list that becomes a catalogue, a bill, a payment page, a receipt: links you forward, pages they open without installing anything.',
-    w3: 'WhatsApp', d3: 'The same helper on the number you already use. Built, and waiting for Meta\'s approval.', d4: '',
-    qLabel: 'Why we are building this', q1: 'Over six crore businesses in India are run from one person\'s memory.', q2: 'We are building the one that remembers for them.',
-    st1: '', st2: '', st3: '', st4: '',
-    cH1: 'Say the', cH2: 'first sentence.', cSub: 'The pilot is by invitation. Have one? Open the app.',
-    foot: 'Product views use sample data. Photographs show working people across India and are not our customers.'
+    w1: 'Your phone', d1: 'Install it like any app. Talk, or tap. Orders, money, stock and reminders, each with its own screen to check and correct.',
+    w2: 'Your customers', d2: 'A price list they order from, a bill, a UPI payment page and a receipt. Links you forward; nothing for them to install.',
+    w3: 'WhatsApp', d3: 'The same helper on the number you already use. Built, and waiting for Meta’s approval.',
+    trEye: 'It is your livelihood', trH1: 'It asks before it saves.', trH2: 'It never guesses your money.',
+    trSub: 'A helper that sounds sure and is wrong is worse than none. Every name is checked against your own people; every rupee is added up in code before anything is written.',
+    ck1: 'Only you talk to it. Your customers never meet a bot.', ck2: 'Your business is yours alone. No other business can see it.',
+    ck3: 'Built for India’s data protection law. Erase one person, or everything.', ck4: 'You set a monthly limit in rupees. No bill grows behind your back.',
+    jEye: 'Join the pilot', jH1: 'Tell us about', jH2: 'your business.',
+    jSub: 'We are starting with a few owners at a time. We read every request ourselves.', jFlow: 'Send your details → we set up your business → your invite comes on WhatsApp.',
+    j1t: 'You send your details', j1s: 'Two minutes, in your language.', j2t: 'We set up your business', j2s: 'Your name, your shop, your language.',
+    j3t: 'Your invite comes on WhatsApp', j3s: 'Open it, choose a PIN, start talking.',
+    jName: 'Your name', jBiz: 'Business name', jTrade: 'Your trade', jPhone: 'WhatsApp number', jCity: 'Town or city',
+    jLang: 'Language to talk in', jNote: 'What would you like help with? (optional)',
+    t_pickles: 'Pickles, podis', t_sweets: 'Sweets, snacks', t_tailor: 'Tailor, boutique', t_tiffin: 'Tiffin, tea stall',
+    t_hostel: 'Hostel, PG', t_kirana: 'Kirana store', t_bakery: 'Home baker', t_other: 'Something else',
+    jConsent: 'You may message me on WhatsApp about Sahachar.', jSend: 'Send my details', jSending: 'Sending…',
+    jDone: 'Got it, thank you! We will write to you on WhatsApp soon.', jAgain: 'We already had your details, and have saved the new ones.',
+    jBusy: 'Please try again in a little while.', jFail: 'Could not send. Check the internet and try again.',
+    jBad: 'Please check the fields marked in red.', jPriv: 'Your number is used only to reach you about this.', jHave: 'Already have an invitation?',
+    foot: 'Product views use sample data.'
   }
 };
 
-  document.title = BRAND;
+  // Try it: one voice note per trade, and the records it leaves. Sample data, worked out by hand to add up.
+  // The voice notes are static/site/voice/<trade>-<lang>.mp3, made by scripts/make_demo_voices.py from these `say` lines.
+  const TRADES = ['pickles', 'tailor', 'sweets', 'hostel', 'tiffin'];
+  const DEMO = {
+    te: {
+      label: { pickles: 'పచ్చళ్ళు', tailor: 'టైలర్', sweets: 'స్వీట్ షాపు', hostel: 'హాస్టల్ / PG', tiffin: 'టిఫిన్ సెంటర్' },
+      kind: { order: 'ఆర్డర్', money: 'డబ్బులు', remind: 'గుర్తు', make: 'తయారీ', stock: 'సరుకు', people: 'మనిషి', measure: 'కొలతలు', account: 'ఖాతా' },
+      shop: { pickles: 'సాయి పచ్చళ్ళు', tailor: 'లక్ష్మి టైలర్స్', sweets: 'శ్రీ గణేష్ స్వీట్స్', hostel: 'శ్రీ సాయి PG', tiffin: 'అన్నపూర్ణ టిఫిన్స్' },
+      s: {
+        pickles: { voice: '0:04', say: 'సునీతకి రెండు పెద్ద డబ్బాలు మామిడికాయ, రేపు డెలివరీ',
+          ask: 'సునీత: 2 × మామిడికాయ పచ్చడి 500g = ₹760, రేపు డెలివరీ. రాసి పెట్టనా?',
+          done: 'రాశాను. ఆర్డర్ #12. ఈ వారానికి మామిడికాయ 14 కిలోలు కావాలి; ఇంకా 6 కిలోలు కొనాలి.',
+          cards: [['order', '#12 · సునీత', '₹760', '2 × మామిడికాయ 500g · రేపు'], ['money', 'సునీత నుంచి రావాలి', '₹760', 'డెలివరీ రోజు గుర్తు చేస్తాను'],
+            ['make', 'ఈ వారం తయారీ', '14 డబ్బాలు', 'మామిడికాయ పచ్చడి 500g'], ['stock', 'మామిడికాయ', '8 / 14 kg', 'ఇంకా 6 kg కొనాలి']] },
+        tailor: { voice: '0:07', say: 'లక్ష్మి బ్లౌజ్, ఛాతీ 36, చేతులు 12. శుక్రవారం ట్రయల్. 500 అడ్వాన్స్ ఇచ్చింది',
+          ask: 'లక్ష్మి: బ్లౌజ్ కుట్టడం ₹1,200. ఛాతీ 36, చేతులు 12. శుక్రవారం ట్రయల్. ₹500 అడ్వాన్స్ వచ్చింది, ₹700 బాకీ. రాసి పెట్టనా?',
+          done: 'రాశాను. శుక్రవారం ఉదయం గుర్తు చేస్తాను. పోయినసారి కంటే చేతులు 1 అంగుళం ఎక్కువ.',
+          cards: [['measure', 'లక్ష్మి', '36 · 12', 'ఛాతీ · చేతులు (అంగుళాలు)'], ['order', 'బ్లౌజ్ కుట్టడం', '₹1,200', 'ట్రయల్ శుక్రవారం'],
+            ['money', 'అడ్వాన్స్ వచ్చింది', '₹500', '₹700 బాకీ, డెలివరీ రోజు'], ['remind', 'శుక్రవారం, 10:00', 'ట్రయల్', 'లక్ష్మి బ్లౌజ్']] },
+        sweets: { voice: '0:06', say: 'దీపావళికి శర్మ గారికి 5 కిలోల కాజు కట్లీ, శుక్రవారం లోపు. 2000 అడ్వాన్స్',
+          ask: 'శర్మ గారు: 5 kg కాజు కట్లీ × ₹1,100 = ₹5,500, శుక్రవారం లోపు. ₹2,000 అడ్వాన్స్, ₹3,500 బాకీ. రాసి పెట్టనా?',
+          done: 'రాశాను. ఈ వారం పండగ ఆర్డర్లకి జీడిపప్పు 9 kg కావాలి. మీ దగ్గర 4 kg ఉంది.',
+          cards: [['order', '#31 · శర్మ గారు', '₹5,500', '5 kg కాజు కట్లీ · శుక్రవారం'], ['money', 'అడ్వాన్స్ వచ్చింది', '₹2,000', '₹3,500 బాకీ'],
+            ['make', 'ఈ వారం తయారీ', '18 kg', 'కాజు కట్లీ, 6 ఆర్డర్లు'], ['stock', 'జీడిపప్పు', '4 / 9 kg', 'ఇంకా 5 kg కొనాలి']] },
+        hostel: { voice: '0:07', say: 'రూమ్ 4 లో రవి ఈ రోజు జాయిన్ అయ్యాడు. అద్దె 6500, డిపాజిట్ 10000 ఇచ్చాడు',
+          ask: 'రవి, రూమ్ 4, ఈ రోజు నుంచి. నెలకి ₹6,500, ప్రతి నెల 5న. డిపాజిట్ ₹10,000 వచ్చింది. రాసి పెట్టనా?',
+          done: 'రాశాను. ప్రతి నెల 5న ఎవరు ఇవ్వలేదో చూపిస్తాను. ఈ నెల 22 మందిలో 3 బాకీ.',
+          cards: [['people', 'రవి · రూమ్ 4', 'చేరారు', 'ఈ రోజు నుంచి'], ['money', 'డిపాజిట్ వచ్చింది', '₹10,000', 'తిరిగి ఇవ్వాల్సింది'],
+            ['remind', 'ప్రతి నెల 5న', '₹6,500', 'రవి అద్దె'], ['account', 'ఈ నెల అద్దె బాకీ', '₹19,500', '22 మందిలో 3']] },
+        tiffin: { voice: '0:06', say: 'సురేష్ గారి ఆఫీసుకి రేపు 8 కి 40 ప్లేట్ల ఇడ్లీ. నెల చివర్లో ఇస్తారు',
+          ask: 'సురేష్ గారు: 40 ప్లేట్ల ఇడ్లీ × ₹40 = ₹1,600, రేపు ఉదయం 8. నెల ఖాతాలో. రాసి పెట్టనా?',
+          done: 'రాశాను. సురేష్ గారి ఈ నెల ఖాతా ₹6,400. ఈ రాత్రి 9 కి నానబెట్టమని గుర్తు చేస్తాను.',
+          cards: [['order', 'సురేష్ గారి ఆఫీస్', '₹1,600', '40 ప్లేట్లు · రేపు 8:00'], ['account', 'సురేష్ నెల ఖాతా', '₹6,400', 'నెల చివర్లో'],
+            ['remind', 'ఈ రాత్రి 9:00', 'నానబెట్టాలి', 'ఇడ్లీ రవ్వ 5 kg, మినప్పప్పు 2 kg'], ['make', 'రేపు ఉదయం', '160 ఇడ్లీలు', 'ప్లేట్‌కి 4']] }
+      }
+    },
+    hi: {
+      label: { pickles: 'अचार', tailor: 'दर्ज़ी', sweets: 'मिठाई की दुकान', hostel: 'हॉस्टल / PG', tiffin: 'टिफ़िन सेंटर' },
+      kind: { order: 'ऑर्डर', money: 'पैसे', remind: 'याद', make: 'बनाना है', stock: 'माल', people: 'व्यक्ति', measure: 'नाप', account: 'खाता' },
+      shop: { pickles: 'साई अचार', tailor: 'लक्ष्मी टेलर्स', sweets: 'श्री गणेश स्वीट्स', hostel: 'श्री साई PG', tiffin: 'अन्नपूर्णा टिफ़िन' },
+      s: {
+        pickles: { voice: '0:03', say: 'सुनीता को दो बड़े डिब्बे आम का अचार, कल डिलीवरी',
+          ask: 'सुनीता: 2 × आम का अचार 500g = ₹760, कल डिलीवरी। लिख लूँ?',
+          done: 'लिख लिया। ऑर्डर #12। इस हफ़्ते 14 किलो कच्चा आम चाहिए; 6 किलो और ख़रीदना है।',
+          cards: [['order', '#12 · सुनीता', '₹760', '2 × आम का अचार 500g · कल'], ['money', 'सुनीता से लेने हैं', '₹760', 'डिलीवरी के दिन याद दिलाऊँगा'],
+            ['make', 'इस हफ़्ते बनाना है', '14 डिब्बे', 'आम का अचार 500g'], ['stock', 'कच्चा आम', '8 / 14 kg', '6 kg और ख़रीदें']] },
+        tailor: { voice: '0:07', say: 'लक्ष्मी का ब्लाउज़, छाती 36, बाँह 12। शुक्रवार को ट्रायल। 500 एडवांस दिया',
+          ask: 'लक्ष्मी: ब्लाउज़ सिलाई ₹1,200। छाती 36, बाँह 12। शुक्रवार ट्रायल। ₹500 एडवांस मिला, ₹700 बाकी। लिख लूँ?',
+          done: 'लिख लिया। शुक्रवार सुबह याद दिलाऊँगा। पिछली बार से बाँह 1 इंच ज़्यादा है।',
+          cards: [['measure', 'लक्ष्मी', '36 · 12', 'छाती · बाँह (इंच)'], ['order', 'ब्लाउज़ सिलाई', '₹1,200', 'ट्रायल शुक्रवार'],
+            ['money', 'एडवांस मिला', '₹500', '₹700 बाकी, डिलीवरी पर'], ['remind', 'शुक्रवार, 10:00', 'ट्रायल', 'लक्ष्मी का ब्लाउज़']] },
+        sweets: { voice: '0:06', say: 'दीवाली के लिए शर्मा जी को 5 किलो काजू कतली, शुक्रवार तक। 2000 एडवांस',
+          ask: 'शर्मा जी: 5 kg काजू कतली × ₹1,100 = ₹5,500, शुक्रवार तक। ₹2,000 एडवांस, ₹3,500 बाकी। लिख लूँ?',
+          done: 'लिख लिया। इस हफ़्ते त्योहार के ऑर्डर के लिए 9 kg काजू चाहिए। आपके पास 4 kg है।',
+          cards: [['order', '#31 · शर्मा जी', '₹5,500', '5 kg काजू कतली · शुक्रवार'], ['money', 'एडवांस मिला', '₹2,000', '₹3,500 बाकी'],
+            ['make', 'इस हफ़्ते बनाना है', '18 kg', 'काजू कतली, 6 ऑर्डर'], ['stock', 'काजू', '4 / 9 kg', '5 kg और ख़रीदें']] },
+        hostel: { voice: '0:06', say: 'कमरा 4 में आज रवि आया। किराया 6500, डिपॉज़िट 10000 दिया',
+          ask: 'रवि, कमरा 4, आज से। ₹6,500 महीना, हर महीने की 5 तारीख़। डिपॉज़िट ₹10,000 मिला। लिख लूँ?',
+          done: 'लिख लिया। हर महीने 5 तारीख़ को बताऊँगा किसने नहीं दिया। इस महीने 22 में से 3 बाकी।',
+          cards: [['people', 'रवि · कमरा 4', 'आ गए', 'आज से'], ['money', 'डिपॉज़िट मिला', '₹10,000', 'लौटाना है'],
+            ['remind', 'हर महीने 5 तारीख़', '₹6,500', 'रवि का किराया'], ['account', 'इस महीने का बाकी किराया', '₹19,500', '22 में से 3']] },
+        tiffin: { voice: '0:05', say: 'सुरेश जी के ऑफ़िस के लिए कल 8 बजे 40 प्लेट इडली। महीने के आख़िर में देंगे',
+          ask: 'सुरेश जी: 40 प्लेट इडली × ₹40 = ₹1,600, कल सुबह 8 बजे। महीने के खाते में। लिख लूँ?',
+          done: 'लिख लिया। सुरेश जी का इस महीने का खाता ₹6,400। आज रात 9 बजे भिगोने की याद दिलाऊँगा।',
+          cards: [['order', 'सुरेश जी का ऑफ़िस', '₹1,600', '40 प्लेट · कल 8:00'], ['account', 'सुरेश जी का खाता', '₹6,400', 'महीने के आख़िर में'],
+            ['remind', 'आज रात 9:00', 'भिगोना है', 'इडली रवा 5 kg, उड़द दाल 2 kg'], ['make', 'कल सुबह', '160 इडली', 'एक प्लेट में 4']] }
+      }
+    },
+    en: {
+      label: { pickles: 'Pickles', tailor: 'Tailor', sweets: 'Sweet shop', hostel: 'Hostel / PG', tiffin: 'Tiffin centre' },
+      kind: { order: 'Order', money: 'Money', remind: 'Reminder', make: 'To make', stock: 'Stock', people: 'Person', measure: 'Measurements', account: 'Account' },
+      shop: { pickles: 'Sai Pickles', tailor: 'Lakshmi Tailors', sweets: 'Sri Ganesh Sweets', hostel: 'Sri Sai PG', tiffin: 'Annapurna Tiffins' },
+      s: {
+        pickles: { voice: '0:04', say: 'Two big jars of mango pickle for Sunitha, delivery tomorrow',
+          ask: 'Sunitha: 2 × Mango pickle 500g = ₹760, delivery tomorrow. Save it?',
+          done: 'Saved. Order #12. This week needs 14 kg of raw mango; buy 6 kg more.',
+          cards: [['order', '#12 · Sunitha', '₹760', '2 × Mango pickle 500g · tomorrow'], ['money', 'To collect from Sunitha', '₹760', 'Reminder on delivery day'],
+            ['make', 'To make this week', '14 jars', 'Mango pickle 500g'], ['stock', 'Raw mango', '8 / 14 kg', 'Buy 6 kg more']] },
+        tailor: { voice: '0:07', say: 'Lakshmi blouse, chest 36, sleeve 12. Trial on Friday. She gave 500 advance',
+          ask: 'Lakshmi: blouse stitching ₹1,200. Chest 36, sleeve 12. Trial Friday. ₹500 advance received, ₹700 due. Save it?',
+          done: 'Saved. I will remind you on Friday morning. Her sleeve is 1 inch longer than last time.',
+          cards: [['measure', 'Lakshmi', '36 · 12', 'Chest · sleeve (inches)'], ['order', 'Blouse stitching', '₹1,200', 'Trial on Friday'],
+            ['money', 'Advance received', '₹500', '₹700 due on delivery'], ['remind', 'Friday, 10:00', 'Trial', 'Lakshmi’s blouse']] },
+        sweets: { voice: '0:06', say: 'For Diwali, 5 kilo kaju katli for Sharma ji, by Friday. 2000 advance',
+          ask: 'Sharma ji: 5 kg Kaju katli × ₹1,100 = ₹5,500, by Friday. ₹2,000 advance, ₹3,500 due. Save it?',
+          done: 'Saved. This week’s festival orders need 9 kg of cashew. You have 4 kg.',
+          cards: [['order', '#31 · Sharma ji', '₹5,500', '5 kg Kaju katli · Friday'], ['money', 'Advance received', '₹2,000', '₹3,500 due'],
+            ['make', 'To make this week', '18 kg', 'Kaju katli, 6 orders'], ['stock', 'Cashew', '4 / 9 kg', 'Buy 5 kg more']] },
+        hostel: { voice: '0:05', say: 'Ravi joined room 4 today. Rent 6500, he paid 10000 deposit',
+          ask: 'Ravi, room 4, from today. ₹6,500 a month, due on the 5th. Deposit ₹10,000 received. Save it?',
+          done: 'Saved. On the 5th of every month I will show who has not paid. This month: 3 of 22 pending.',
+          cards: [['people', 'Ravi · room 4', 'Joined', 'From today'], ['money', 'Deposit received', '₹10,000', 'To be returned'],
+            ['remind', '5th of every month', '₹6,500', 'Ravi’s rent'], ['account', 'Rent pending this month', '₹19,500', '3 of 22 residents']] },
+        tiffin: { voice: '0:05', say: '40 plates of idli for Suresh garu’s office, tomorrow at 8. He pays at month end',
+          ask: 'Suresh: 40 plates idli × ₹40 = ₹1,600, tomorrow 8 AM. On his monthly account. Save it?',
+          done: 'Saved. Suresh’s account this month: ₹6,400. I will remind you at 9 tonight to soak the batter.',
+          cards: [['order', 'Suresh’s office', '₹1,600', '40 plates · tomorrow 8:00'], ['account', 'Suresh, monthly account', '₹6,400', 'Pays at month end'],
+            ['remind', 'Tonight, 9:00', 'Soak', 'Idli rava 5 kg, urad dal 2 kg'], ['make', 'Tomorrow morning', '160 idlis', '4 a plate']] }
+      }
+    }
+  };
+
+  // The title is set on the server, per language, for search and link previews.
   document.querySelectorAll('[data-brand]').forEach((e) => { e.textContent = BRAND; });
-  let lang = 'te', step = 6, playing = false, timer = null;
+  // The server picks the language (?lang=) and writes it on <html>; start there.
+  let lang = ['te', 'hi', 'en'].includes(document.documentElement.lang) ? document.documentElement.lang : 'te';
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pick = (obj, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), obj);
+  const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   function setLang(l) {
     lang = l;
     const t = T[l];
     document.documentElement.lang = l;
-    $$('[data-i18n]').forEach((el) => { const v = pick(t, el.dataset.i18n); if (typeof v === 'string') el.textContent = v; });
+    $$('[data-i18n]').forEach((el) => { const v = t[el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
     $$('[data-lang]').forEach((b) => { const on = b.dataset.lang === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    $$('[data-mock]').forEach((el) => { el.lang = l === 'hi' ? 'hi' : 'te'; });
+    afterLang();
   }
 
-  function renderGraph() {
-    $$('[data-g]').forEach((g) => { g.style.opacity = step >= Number(g.dataset.g) ? 1 : 0; });
-    $$('[data-turn]').forEach((b) => { const n = Number(b.dataset.turn); b.classList.toggle('seen', step >= n); b.classList.toggle('cur', step === n); });
-    $('#replay').value = step;
-    $('#steplabel').textContent = step === 6 ? 'Now' : 'Turn ' + step + ' of 6';
-    $('#play').textContent = playing ? 'Pause' : 'Replay';
-  }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } playing = false; renderGraph(); }
-  function start() {
-    if (timer) clearInterval(timer);
-    step = 0; playing = true; renderGraph();
-    timer = setInterval(() => { step += 1; if (step >= 6) { step = 6; stop(); } else { renderGraph(); } }, 1700);
-  }
-  function seek(n) { if (timer) { clearInterval(timer); timer = null; } playing = false; step = n; renderGraph(); }
+  // ---- Try it --------------------------------------------------------------------------------
+  // Steps: 0 the voice note, 1 its words, 2 the question, 3 the yes, 4-5 two records, 6 the answer,
+  // 7-8 two more records. Every element carries the step that shows it. On a phone the question and the
+  // yes are left out, so the voice note, the answer and the records are all there is to read.
+  const LAST = 8, PACE = 1100, PAUSE_BETWEEN = 4200;
+  let trade = 'pickles', dstep = -1, dtimer = null, dplaying = false, picked = false, seen = false, audio = null;
 
-  function setView(v) {
-    $$('[data-view]').forEach((b) => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    $('#panel-talk').hidden = v !== 'talk';
-    $('#panel-graph').hidden = v !== 'graph';
-    if (v === 'graph' && !reduced) start(); else seek(6);
+  function stopVoice() { if (audio) { audio.pause(); audio = null; } $('#vnote').classList.remove('playing'); }
+  function playVoice() {
+    if (audio && !audio.paused) { stopVoice(); return; }
+    stopVoice();
+    audio = new Audio('/static/site/voice/' + trade + '-' + lang + '.mp3');
+    const mine = audio;
+    $('#vnote').classList.add('playing');
+    mine.addEventListener('ended', () => { if (audio === mine) stopVoice(); });
+    mine.play().catch(() => { if (audio === mine) stopVoice(); });
+    // Someone listening has chosen this trade: no turning to the next one under them.
+    picked = true;
+    if (dstep < LAST && !dtimer) { dplaying = true; dtimer = setTimeout(tick, 350); }
+  }
+  function buildDemo() {
+    const d = DEMO[lang], sc = d.s[trade];
+    $('#dshop').textContent = d.shop[trade];
+    $('#dav').textContent = Array.from(d.shop[trade])[0];
+    $$('[data-trade]').forEach((b) => {
+      b.textContent = d.label[b.dataset.trade];
+      const on = b.dataset.trade === trade; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    $('#dvoice').textContent = sc.voice;
+    $('#dsay').textContent = sc.say;
+    $('#dask').textContent = sc.ask;
+    $('#ddone').textContent = sc.done;
+    $('#vplay').setAttribute('aria-label', T[lang].listen);
+    const steps = [4, 5, 7, 8];
+    $('#dcards').replaceChildren(...sc.cards.map((c, i) => {
+      const card = node('div', 'rc dm k-' + c[0]);
+      card.dataset.s = String(steps[i]);
+      card.append(node('small', null, d.kind[c[0]]), node('b', null, c[1]), node('span', 'v num', c[2]), node('span', null, c[3]));
+      return card;
+    }));
+    applyDemo();
+  }
+  function applyDemo() {
+    $$('#try [data-s]').forEach((e) => e.classList.toggle('on', Number(e.dataset.s) <= dstep));
+    $('#dbar').style.width = Math.max(0, (dstep + 1) / (LAST + 1)) * 100 + '%';
+    $('#dplay').textContent = T[lang][dplaying ? 'dPause' : (dstep >= LAST ? 'dReplay' : 'dPlay')];
+  }
+  function stopDemo() { if (dtimer) { clearTimeout(dtimer); dtimer = null; } dplaying = false; $('#dnext').textContent = ''; applyDemo(); }
+  function tick() {
+    dtimer = null;
+    dstep += 1; applyDemo();
+    if (dstep < LAST) { dtimer = setTimeout(tick, PACE); return; }
+    dplaying = false; applyDemo();
+    if (!picked) {
+      // Nobody has chosen a trade yet: show the next one after a breath, round and round.
+      const next = TRADES[(TRADES.indexOf(trade) + 1) % TRADES.length];
+      $('#dnext').textContent = T[lang].dNext + DEMO[lang].label[next];
+      dtimer = setTimeout(() => { trade = next; startDemo(); }, PAUSE_BETWEEN);
+    }
+  }
+  function startDemo() {
+    if (dtimer) clearTimeout(dtimer);
+    stopVoice();
+    $('#dnext').textContent = '';
+    dstep = -1; dplaying = true; buildDemo();
+    dtimer = setTimeout(tick, 350);
+  }
+  $$('[data-trade]').forEach((b) => b.addEventListener('click', () => {
+    picked = true; trade = b.dataset.trade;
+    if (reduced) { stopDemo(); stopVoice(); dstep = LAST; buildDemo(); } else startDemo();
+  }));
+  $('#dplay').addEventListener('click', () => { if (dplaying) stopDemo(); else { picked = true; startDemo(); } });
+  $('#vplay').addEventListener('click', playVoice);
+  if (reduced || !('IntersectionObserver' in window)) { dstep = LAST; }
+  else {
+    new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting && !seen) { seen = true; startDemo(); }
+        else if (!en.isIntersecting && seen && (dplaying || dtimer)) { stopDemo(); stopVoice(); seen = false; }
+      });
+    }, { threshold: 0.3 }).observe($('#try'));
   }
 
-  $$('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
-  $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
-  $$('[data-turn]').forEach((b) => b.addEventListener('click', () => seek(Number(b.dataset.turn))));
-  $('#play').addEventListener('click', () => { if (playing) stop(); else start(); });
-  $('#replay').addEventListener('input', (e) => seek(Number(e.target.value)));
+  // ---- Product demos: in the page's own language; one plays at a time -------------------------
+  function setFilms() {
+    const v = lang;
+    $$('video[data-film]').forEach((el) => {
+      if (!el.paused) return;
+      const want = '/static/site/video/' + el.dataset.film + '-' + v + '.mp4';
+      if (el.getAttribute('src') !== want) { el.setAttribute('poster', '/static/site/video/' + el.dataset.film + '-' + v + '.jpg'); el.setAttribute('src', want); }
+    });
+  }
+  $$('video[data-film]').forEach((el) => el.addEventListener('play', () => {
+    stopVoice();
+    $$('video[data-film]').forEach((o) => { if (o !== el && !o.paused) o.pause(); });
+  }));
 
-  const mail = $('[data-contact]');
-  if (CONTACT) { const a = $('a', mail); a.href = 'mailto:' + CONTACT; a.textContent = CONTACT; mail.hidden = false; }
+  // ---- Join ----------------------------------------------------------------------------------
+  const form = $('#jform'), msg = $('#jmsg'), sendBtn = $('#jbtn');
+  let langTouched = false, sending = false;
+  form.elements.language.addEventListener('change', () => { langTouched = true; });
+  const tenDigits = (p) => {
+    let d = (p || '').replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('91')) d = d.slice(2); else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+    return d.length === 10 && '6789'.includes(d[0]) ? d : null;
+  };
+  function mark(names) {
+    ['name', 'business_name', 'phone'].forEach((n) => form.elements[n].setAttribute('aria-invalid', String(names.includes(n))));
+    $('#jconsent').classList.toggle('bad', names.includes('consent'));
+  }
+  form.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid') === 'true') e.target.setAttribute('aria-invalid', 'false'); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    const f = form.elements;
+    const body = { name: f.name.value.trim(), business_name: f.business_name.value.trim(), trade: f.trade.value, phone: f.phone.value,
+      city: f.city.value.trim() || null, language: f.language.value, note: f.note.value.trim() || null, page_lang: lang,
+      consent: f.consent.checked, website: f.website.value };
+    const bad = [];
+    if (body.name.length < 2) bad.push('name');
+    if (body.business_name.length < 2) bad.push('business_name');
+    if (!tenDigits(body.phone)) bad.push('phone');
+    if (!body.consent) bad.push('consent');
+    mark(bad);
+    if (bad.length) { msg.textContent = T[lang].jBad; return; }
+    sending = true; sendBtn.disabled = true; sendBtn.firstChild.textContent = T[lang].jSending; msg.textContent = '';
+    try {
+      const r = await fetch('/api/interest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = r.ok ? await r.json() : { status: 'fail' };
+      if (data.status === 'done') {
+        form.hidden = true; $('#jdonet').textContent = T[lang][data.again ? 'jAgain' : 'jDone']; $('#jdone').hidden = false;
+      } else if (data.status === 'invalid') { mark(data.fields || []); msg.textContent = T[lang].jBad; }
+      else { msg.textContent = T[lang][data.status === 'busy' ? 'jBusy' : 'jFail']; }
+    } catch (err) { msg.textContent = T[lang].jFail; }
+    sending = false; sendBtn.disabled = false; sendBtn.firstChild.textContent = T[lang].jSend;
+  });
+
+  function afterLang() {
+    stopVoice();
+    buildDemo();
+    setFilms();
+    if (!langTouched) form.elements.language.value = lang;
+    if (!sending) sendBtn.firstChild.textContent = T[lang].jSend;
+  }
+
+  $$('[data-lang]').forEach((b) => b.addEventListener('click', () => {
+    setLang(b.dataset.lang);
+    // A link copied after choosing a language opens in that language.
+    try {
+      const u = new URL(location.href);
+      if (b.dataset.lang === 'te') u.searchParams.delete('lang'); else u.searchParams.set('lang', b.dataset.lang);
+      history.replaceState(null, '', u);
+    } catch (e) { /* the address stays as it was */ }
+  }));
 
   setLang(lang);
-  renderGraph();
 })();
 </script>
 </body>

@@ -9,6 +9,7 @@ turn_trace      - every event of one turn, in order, for "what happened internal
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import time
 from datetime import timedelta
@@ -379,6 +380,9 @@ async def details_note(sc: SellerCtx, entity_id: Any, new: bool = False) -> dict
 # it asks, they talk. What is still unknown is worked out here from the records, so the
 # conversation ends when the basics are in and never asks for something already said.
 
+# Questions that only ask to remember something; an owner who lets one pass twice has answered with silence.
+SOFT_QUESTIONS = {"remember_fact", "remember_entity", "link", "remember_vocabulary"}
+
 STEPS = (
     ("business", "what the business does or makes", "remember_fact, subject business, predicate business_type"),
     ("sells", "what they sell or charge for, with the prices", "set_item for each"),
@@ -412,10 +416,12 @@ def interview_block(steps: list[dict[str, Any]]) -> list[str]:
         "- Still to learn, in this order: " + "; ".join(
             f"{n}) {s['about']} (save with {s['how']})" for n, s in enumerate(left, 1)) + ".",
         "- First save everything they just told you, with the usual tools. Then ask about the first thing still to "
-        "learn: ONE short, warm question in their language, with a small example of how they might answer. Only "
-        "that one question, and nothing after it.",
+        "learn: ONE short question, the way a person would ask it across the counter. No example answers, no "
+        "made-up names or sample prices, no 'now a small question'. Only that one question, and nothing after it.",
         "- Names are enough for people: do not ask for phone numbers or other details yet. Do not explain features.",
         "- If they ask you something or want something done, do that first, then ask your one question.",
+        "- If they put your question off ('later', 'not now', తర్వాత, बाद में), call setup_later with that step and "
+        "do not ask it again; ask the next one only in a later message, or not at all if they seem busy.",
     ]
 
 
@@ -579,6 +585,10 @@ async def build_context(sc: SellerCtx, text: str) -> dict[str, Any]:
         " (select count(*) from pending_by_person) as people_owing")
 
     budget = sc.app.settings.semantic_wait_ms / 1000 - (time.perf_counter() - began)
+    if sc.channel == "live":
+        # A spoken turn's model already has its context from when the conversation began, and every
+        # moment here is silence on the line. Names are still matched above; meaning is not waited for.
+        budget = 0.0
     arrived, _ = await asyncio.wait({embedding}, timeout=max(budget, 0.0))
     vector = embedding.result() if arrived else None
     semantic = await semantic_hits(sc, text, vector=vector) if vector is not None else []
@@ -669,8 +679,13 @@ async def build_context(sc: SellerCtx, text: str) -> dict[str, Any]:
             f"[{sid(v['id'])}] {v['title']}"
             + (f" ({len((v['spec'] or {}).get('lines') or [])} lines of your own)" if v["kind"] == "custom" else "")
             for v in links))
+    # A small thing to remember that the owner has let pass twice is not raised again: they saw the card.
+    owner_turns = [t["created_at"] for t in thread if t["role"] == "owner"]
+    questions = [q for q in questions if not (q["tool_name"] in SOFT_QUESTIONS
+                 and sum(1 for at in owner_turns if at > q["asked_at"]) >= 2)]
     if questions:
-        out.append("QUESTIONS WAITING FOR THE OWNER'S ANSWER (call confirm when they answer):")
+        out.append("QUESTIONS WAITING FOR THE OWNER'S ANSWER (each is already on their screen as a card with Yes and "
+                   "No; never repeat or re-ask it in your reply; call confirm only when their message answers it):")
         for q in questions:
             out.append(f"- [{sid(q['proposal_id'])}] {q['question']} (asked {human(q['asked_at'].astimezone(now.tzinfo), now)})")
     if cards:
@@ -708,6 +723,11 @@ async def build_context(sc: SellerCtx, text: str) -> dict[str, Any]:
     # A new owner: the assistant leads until the basics are in.
     if sc.seller.get("onboarded_at") is None:
         left = await getting_started(sc)
+        # A question the owner put off today ("later", "not now") waits until tomorrow.
+        later = await c.fetchval("select settings->'setup_later' from sellers where id = $1", sc.seller_id)
+        later = json.loads(later) if isinstance(later, str) else (later or {})
+        today = now.date().isoformat()
+        left = [s for s in left if later.get(s["key"]) != today]
         if any(not s["done"] for s in left):
             out += interview_block(left)
 

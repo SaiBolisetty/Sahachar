@@ -1,7 +1,44 @@
-# Local development database: Postgres 16 + pgvector, persisted in a named volume.
-# Start:   docker compose up -d
-# Migrate: .venv/Scripts/python scripts/db_migrate.py
+# Sahachar, started with one command and no keys:
+#
+#   docker compose up
+#
+# then open http://localhost:8630. It opens a made-up business, "Padma Pickles", with products,
+# customers, orders and a payment already in it. Nothing needs a secret key to start. What does
+# need one (the assistant's replies, speech, live voice) says so on screen until a key is set.
+#
+# To switch those on, put the keys in a file called .env beside this one (see .env.example) and
+# start it again. Docker Compose reads .env by itself; the lines marked "optional" below pass
+# the keys in.
+#
+# For development only the database is wanted:   docker compose up -d db
 services:
+  app:
+    build: .
+    command: ["sh", "-c", "python scripts/db_migrate.py && exec python run.py --no-worker"]
+    environment:
+      DATABASE_URL: postgresql://app_login:app_login@db:5432/brain
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@db:5432/brain
+      ONE_PORT: "8630"                       # the owner's app and the customer pages, on one port
+      OWNER_URL: http://localhost:8630
+      PUBLIC_URL: http://localhost:8630
+      DEMO_MODE: "1"                         # the front address opens the made-up business, no sign-in
+      LIVE_VOICE: "1"                        # the live voice page; without a key it says "key not set"
+      # optional: empty unless they are in .env
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      VERTEX_CREDENTIALS: ${VERTEX_CREDENTIALS:-}
+      VERTEX_PROJECT: ${VERTEX_PROJECT:-}
+      VERTEX_LOCATION: ${VERTEX_LOCATION:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      LIVE_LOCATION: ${LIVE_LOCATION:-}
+      LIVE_MODEL: ${LIVE_MODEL:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    ports:
+      - "8630:8630"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Postgres 16 + pgvector, kept in a named volume. Also the development database.
   db:
     image: pgvector/pgvector:pg16
     container_name: aib-db

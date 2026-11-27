@@ -213,8 +213,8 @@ async def _undo_item(sc: SellerCtx, event_id: Any, plan: dict[str, Any]) -> None
             "update items set active = false where entity_id in"
             " (select id from entities where created_by_event_id = $1 and kind = 'item')", event_id)
     elif plan.get("price") != plan.get("old_price") and plan.get("old_price") is not None:
-        await apply_set_item(sc, {**plan, "aliases": [], "active": None,
-                                  "price": plan["old_price"], "old_price": plan["price"]})
+        await apply_set_item(sc, {**plan, "aliases": [], "active": None, "photos": None, "description_changed": False,
+                                  "attributes": {}, "price": plan["old_price"], "old_price": plan["price"]})
     await sc.directory(refresh=True)
 
 

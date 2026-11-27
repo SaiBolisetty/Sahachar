@@ -101,6 +101,21 @@ Fill in the four `WHATSAPP_*` values and restart. In the Meta app dashboard set 
 Meta's terms for AI assistants on the Business Platform first: whether this service is allowed
 there is a decision to take before going live, not after.
 
+## Telegram
+
+Free, with no approval to wait for and no 24-hour rule, so it is the quickest way to put the
+assistant in a chat app. In Telegram, open @BotFather, send `/newbot`, pick a name and a username
+ending in `bot`, and put the token it gives in `TELEGRAM_BOT_TOKEN`. Restart. That is all: when
+`OWNER_URL` is an https address the app registers `https://<your domain>/telegram/webhook` with
+Telegram by itself; on a laptop with no https address it fetches messages by polling instead.
+
+An owner opens the bot and taps **Share my number**. If that is the number their business was
+set up with, the chat is tied to it, and from then on it works like WhatsApp: text, voice notes,
+photos, yes/no buttons, reminders and the morning brief. `/stop` disconnects it.
+
+Use a **second bot for a laptop**. Polling switches the bot's webhook off, so running the server's
+bot on a laptop would stop it answering on the server until the server restarts.
+
 ## The operator console on a server
 
 The console (port 8610) has no login of its own until you give it one, so by default it must stay
@@ -215,6 +230,18 @@ gcloud compute instances start sahachar --zone asia-south1-a
 
 The trial account closes 90 days after sign-up unless it is upgraded, and then the server stops and its data
 can be lost. Take a backup before that date.
+
+### Being found in search
+
+Only your own domain is ever offered to search engines. On a test name (sslip.io, onrender.com, your own
+machine) every page asks not to be listed, and `/robots.txt` turns crawlers away. On the real domain the
+front page carries its title, description, preview picture and Telugu, Hindi and English versions
+(`/?lang=hi`, `/?lang=en`), and `/sitemap.xml` lists them. The owner's app and every customer link always
+ask not to be listed.
+
+Once the domain is live, register it in Google Search Console (free): add the domain, prove you own it
+with the DNS record it shows you, then submit `https://<your domain>/sitemap.xml`. Redraw the preview
+picture with `python scripts/make_share_image.py` if the headline changes.
 
 ### If a step is refused
 

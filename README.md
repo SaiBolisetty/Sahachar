@@ -17,10 +17,42 @@ The design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). This file is how 
 | Speech | `channels/speech.py` | Sarvam speech to text and text to speech. |
 | Web console | `channels/web/` | The conversation with voice and photos, the back office (Today, Orders, Money, Customers, Products, Reminders, Stock, Shared links), the memory graph at `/graph`, and the worker for reminders and the morning brief. |
 | Owner's app | `channels/web/owner.py` | The same app for an owner's phone, in Telugu, Hindi or English: sign-in with a PIN, one business, installable, with push notifications. Runs on port 8630. A new owner's first minutes are a voice stage: one spoken invitation to talk about the business, a big mic, the four things the assistant wants to learn, and the typing box a tap away. |
+| Live voice | `channels/live.py`, `channels/web/live_routes.py` | A spoken conversation in real time on Gemini's live audio, through the same tools and checks. Off unless `LIVE_VOICE=1`. |
 | WhatsApp | `channels/whatsapp/` | The same assistant on the owner's WhatsApp, through the Meta Cloud API. Starts only when its four settings are present. |
 | Customer pages | `channels/public.py` | A shared list (price list, statement, orders, dues, a menu), a bill and a payment page, opened from signed links the owner forwards. |
 | Replay test set | `evals/`, `scripts/replay.py` | 87 owner messages across six kinds of business, replayed against the live model and scored by code. |
 | Database | `supabase/migrations/` | Postgres with pgvector. Runs on Supabase or the local Docker container. |
+
+## Start it with one command
+
+Needs only Docker. No keys, no sign-in.
+
+```bash
+docker compose up
+```
+
+Then open <http://localhost:8630>. It opens a made-up business, "Padma Pickles", with products,
+customers, orders and a payment already in it, so every screen has something on it: the
+conversation, Today, Orders, Money, Customers, Products, Reminders and Stock.
+
+Nothing needs a secret key to start. What does need one says so on screen until it is set:
+
+| Feature | Without a key | Key in `.env` |
+|---|---|---|
+| The assistant's replies | "The chat model is not set up" | `VERTEX_CREDENTIALS` (Google), or the `DEEPSEEK_*` settings |
+| Live voice, at `/live` or **Talk live** | "Live voice needs the Google credentials" | `VERTEX_CREDENTIALS`, and `LIVE_LOCATION=us-central1` |
+| Voice notes and reading replies aloud | The microphone button reports that speech is not set up | `SARVAM_API_KEY` |
+
+Put keys in a file called `.env` beside `docker-compose.yml` (see `.env.example`) and start it
+again. To stop it: `Ctrl+C`, then `docker compose down`.
+
+### Live voice
+
+The owner talks and the assistant talks back in real time, on Gemini's live audio
+([channels/live.py](channels/live.py)). It can be interrupted. A spoken order or payment is read
+back and saved only after a yes; what a helper may not do alone waits on the owner's phone for
+approval; every spoken turn goes through the same tools and checks as a typed one. A line to try:
+"Lakshmi garu ki rendu kilo avakaya, dabbulu repu istaru."
 
 ## Run it
 

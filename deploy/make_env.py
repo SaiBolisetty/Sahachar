@@ -35,12 +35,15 @@ LAYOUT: list[tuple[str, list[str]]] = [
     ("secrets the app decides with. Never change SHARE_SECRET: owners would have to be invited again",
      ["SHARE_SECRET", "MCP_SERVICE_TOKEN"]),
     ("models and speech", ["VERTEX_CREDENTIALS", "VERTEX_PROJECT", "VERTEX_LOCATION", "GEMINI_MODEL", "SARVAM_API_KEY"]),
+    ("who does the talking: google (Gemini) or deepseek. Search memory stays on Vertex either way",
+     ["AI_PROVIDER", "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL", "DEEPSEEK_REASONING_EFFORT"]),
     ("money: per business, per month. The assistant stops at the limit", ["AI_MONTHLY_BUDGET_INR"]),
     ("push notifications to owners' phones. Never change the key: phones are tied to it",
      ["VAPID_PRIVATE_KEY", "VAPID_SUBJECT"]),
     ("being told when something breaks: a Slack or Discord incoming-webhook address. Optional", ["ALERT_WEBHOOK"]),
     ("WhatsApp. Optional: leave empty to run without it",
      ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_TEMPLATE"]),
+    ("Telegram: the token @BotFather gives. Optional: leave empty to run without it", ["TELEGRAM_BOT_TOKEN"]),
 ]
 DEFAULTS = {"APP_DOMAIN": "auto", "VERTEX_LOCATION": "global", "GEMINI_MODEL": "gemini-3.5-flash-lite",
             "AI_MONTHLY_BUDGET_INR": "1000"}
@@ -75,6 +78,8 @@ def main() -> int:
     ap.add_argument("--domain", help="your own domain for the app; without it the server makes a free one")
     ap.add_argument("--sarvam", choices=["ask", "dev", "skip"], default="ask",
                     help="ask for the Sarvam key (default), copy it from this computer's .env, or leave it as it is")
+    ap.add_argument("--deepseek", choices=["dev", "skip"], default="skip",
+                    help="copy AI_PROVIDER and the DEEPSEEK_ settings from this computer's .env, or leave them as they are")
     ap.add_argument("--out", type=Path, default=OUT, help=argparse.SUPPRESS)      # tests write elsewhere
     a = ap.parse_args()
 
@@ -109,6 +114,15 @@ def main() -> int:
         if typed:
             values["SARVAM_API_KEY"] = typed
 
+    if a.deepseek == "dev":
+        dev = read_env(ROOT / ".env")
+        if not dev.get("DEEPSEEK_API_KEY"):
+            raise SystemExit("This computer's .env has no DEEPSEEK_API_KEY to copy.")
+        values["AI_PROVIDER"] = dev.get("AI_PROVIDER") or "deepseek"
+        for key in ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL", "DEEPSEEK_REASONING_EFFORT"):
+            if dev.get(key):
+                values[key] = dev[key]
+
     lines = ["# Settings for the server. Made by deploy/make_env.py; run it again to change a value.",
              "# Every secret the service has is in this file. Keep a copy somewhere safe, and never in git.", ""]
     for note, keys in LAYOUT:
@@ -128,6 +142,12 @@ def main() -> int:
     print(f"  APP_DOMAIN = {values['APP_DOMAIN']}")
     print(f"  Vertex project = {values.get('VERTEX_PROJECT') or 'NOT SET: chat will not work'}")
     print(f"  Sarvam key = {'set' if values.get('SARVAM_API_KEY') else 'NOT SET: voice will not work'}")
+    talker = (values.get("AI_PROVIDER") or "google").lower()
+    if talker == "deepseek":
+        print(f"  Talking = deepseek ({values.get('DEEPSEEK_MODEL') or 'default model'}), "
+              f"key {'set' if values.get('DEEPSEEK_API_KEY') else 'NOT SET: chat will not work'}")
+    else:
+        print("  Talking = google (Gemini)")
     if made:
         print("  new secrets made: " + ", ".join(made))
     return 0

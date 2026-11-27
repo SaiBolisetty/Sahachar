@@ -75,8 +75,8 @@ async def resolve_item(sc: SellerCtx, ref: str) -> dict[str, Any]:
             "ambiguous", f"More than one product matches '{ref}'. Ask which one, then call again with the id.",
             candidates=[{"id": sid(m["id"]), "name": m["name"]} for m in matches])
     row = await sc.conn.fetchrow(
-        "select i.id as item_id, i.entity_id, i.name, i.unit, i.active, app.price_at(i.id) as price_inr"
-        " from items i where i.entity_id = $1", matches[0]["id"])
+        "select i.id as item_id, i.entity_id, i.name, i.unit, i.active, app.price_at(i.id) as price_inr,"
+        " i.photos, i.description from items i where i.entity_id = $1", matches[0]["id"])
     if row is None:
         raise ToolProblem("not_found", f"'{matches[0]['name']}' is not set up as a product. Save it with set_item.")
     item = dict(row)
@@ -92,13 +92,22 @@ async def resolve_item(sc: SellerCtx, ref: str) -> dict[str, Any]:
 class SetItemArgs(BaseModel):
     name: str = Field(description="Full product name including size, e.g. 'Mango pickle 500g'.")
     price_inr: float | None = Field(None, gt=0, description="Selling price for one unit, in rupees.")
-    unit: str = Field("pc", description="What one unit is: pc, kg, g, litre, plate, hour, month.")
+    unit: str | None = Field(None, description="What one unit is: pc, kg, g, litre, plate, hour, month. "
+                                                 "A new product without one is sold by the piece (pc).")
     aliases: list[str] = Field(default_factory=list, description="Other names the owner uses for it.")
+    forget_aliases: list[str] = Field(default_factory=list, description="Other names to stop using for an existing product.")
     ref: str | None = Field(None, description="Id of an existing product to change or rename.")
     active: bool | None = Field(None, description="false to stop selling it, true to sell it again.")
     image: str | None = Field(None, description=(
         "A picture for it on the price list: 'photo' for the photo the owner sent with this message, "
         "or 'none' to take the picture off."))
+    add_images: list[str] = Field(default_factory=list, max_length=6, description=(
+        "More pictures for the product page, kept after the ones it has: 'photo' for the photo sent with this "
+        "message, or stored photo ids. A product keeps up to six; the first is its cover."))
+    remove_images: list[str] = Field(default_factory=list, max_length=6, description="Ids of pictures to take off.")
+    description: str | None = Field(None, max_length=600, description=(
+        "What customers read on the product page, in the owner's words: taste, ingredients, how long it keeps, "
+        "how it is packed. An empty string takes it off."))
     hsn: str | None = Field(None, max_length=8, description="For GST invoices: the product's HSN or SAC code.")
     gst_rate: float | None = Field(None, description="For GST invoices: this product's GST rate in percent "
                                                      "(0, 0.25, 3, 5, 12, 18 or 28). Prices include it.")
@@ -148,6 +157,34 @@ async def plan_set_item(sc: SellerCtx, a: SetItemArgs) -> Plan:
             raise ToolProblem("not_found", "That photo is not stored here.")
         image = str(found)
 
+    async def stored(ref: str) -> str:
+        if ref.strip() == "photo":
+            raise ToolProblem("invalid", "No photo came with this message. Ask the owner to send the product's photo.")
+        found = await sc.conn.fetchval("select id from files where id::text like $1 || '%'", clean_id(ref))
+        if not found:
+            raise ToolProblem("not_found", "That photo is not stored here.")
+        return str(found)
+
+    adding = [await stored(r) for r in a.add_images if r.strip()]
+    removing = [await stored(r) for r in a.remove_images if r.strip()]
+    photos_now = [str(p) for p in (target.get("photos") or [])] if target else []
+    if image == "none":
+        photos = []
+    else:
+        photos = [p for p in photos_now if p not in removing]
+        photos += [p for p in adding if p not in photos]
+        if image:
+            # `image` is the cover: one already kept moves to the front; a new one takes the old cover's place.
+            rest = [p for p in photos if p != image]
+            photos = [image] + (rest if image in photos or not photos_now else rest[1:] if rest and rest[0] == photos_now[0] else rest)
+    if len(photos) > 6:
+        raise ToolProblem("invalid", "A product keeps up to six pictures. Take one off first.")
+    photos_changed = photos != photos_now
+    description = None
+    if a.description is not None:
+        description = " ".join(a.description.split())[:600]
+    description_changed = a.description is not None and description != ((target or {}).get("description") or "")
+
     attributes: dict[str, Any] = {}
     if a.hsn is not None:
         code = "".join(ch for ch in a.hsn if ch.isalnum())
@@ -165,23 +202,39 @@ async def plan_set_item(sc: SellerCtx, a: SetItemArgs) -> Plan:
     if a.lead_days is not None:
         attributes["lead_days"] = a.lead_days if a.lead_days > 0 else None
 
+    unit = norm_key(a.unit) if a.unit else None
+    forget = [x.strip() for x in a.forget_aliases if x.strip()]
     if target:
         parts = []
         if fold(target["name"]) != fold(name):
             parts.append(f"rename to {name}")
+        if unit and unit != target["unit"]:
+            parts.append(f"sold per {unit} instead of per {target['unit']}")
         if price is not None and price != old_price:
             parts.append(f"price {inr(old_price) if old_price else 'not set'} to {inr(price)}")
         if a.active is not None and a.active != target["active"]:
             parts.append("sell again" if a.active else "stop selling")
         if a.aliases:
             parts.append("also called " + ", ".join(a.aliases))
-        if image:
-            parts.append("take the picture off" if image == "none" else "picture for the price list")
+        if forget:
+            parts.append("no longer called " + ", ".join(forget))
+        if image == "none":
+            parts.append("take the pictures off")
+        elif photos_changed:
+            added, taken = len([p for p in photos if p not in photos_now]), len([p for p in photos_now if p not in photos])
+            first = not photos_now and added
+            said = (["picture for the price list" + (f" and {added - 1} more" if added > 1 else "")] if first else
+                    [f"{added} more picture{'s' if added != 1 else ''}"] if added else []) + \
+                   ([f"{taken} picture{'s' if taken != 1 else ''} off"] if taken else []) + \
+                   (["a new cover picture"] if photos and photos_now and photos[0] != photos_now[0] and not added and not taken else [])
+            parts.append(", ".join(said) or "pictures rearranged")
+        if description_changed:
+            parts.append("description taken off" if not description else "new description for customers")
         if attributes:
             said = []
             for k, v in attributes.items():
                 if k == "daily_capacity":
-                    said.append(f"up to {qty_str(v)} {target['unit'] if target else a.unit} a day" if v else "no daily limit")
+                    said.append(f"up to {qty_str(v)} {unit or target['unit']} a day" if v else "no daily limit")
                 elif k == "lead_days":
                     said.append(f"{v} day{'s' if v != 1 else ''}' notice" if v else "no notice needed")
                 else:
@@ -189,18 +242,24 @@ async def plan_set_item(sc: SellerCtx, a: SetItemArgs) -> Plan:
             parts.append(", ".join(said))
         summary = f"Update product {target['name']}: " + ("; ".join(parts) if parts else "no change")
     else:
-        summary = f"Add product {name} at {inr(price)} per {a.unit}"
+        summary = f"Add product {name} at {inr(price)} per {unit or 'pc'}"
         if a.aliases:
             summary += f" (also called {', '.join(a.aliases)})"
-        if image and image != "none":
-            summary += ", with its picture"
+        if photos:
+            summary += ", with its picture" if len(photos) == 1 else f", with {len(photos)} pictures"
+        if description:
+            summary += ", with a description"
     return Plan("set_item", "low", summary, {
         "entity_id": str(target["entity_id"]) if target else None,
         "item_id": str(target["item_id"]) if target else None,
-        "name": name, "unit": norm_key(a.unit) or "pc", "aliases": [x.strip() for x in a.aliases if x.strip()],
+        "name": name, "unit": unit or (target["unit"] if target else "pc"),
+        "unit_changed": bool(target and unit and unit != target["unit"]),
+        "aliases": [x.strip() for x in a.aliases if x.strip()], "forget_aliases": forget,
         "price": str(price) if price is not None else None,
         "old_price": str(old_price) if old_price is not None else None, "active": a.active,
         "image": image, "attributes": attributes,
+        "photos": photos if photos_changed else None, "photos_before": photos_now,
+        "description": description if description_changed else None, "description_changed": description_changed,
     }, reasons, on_record=[old_price] if old_price is not None else [])
 
 
@@ -235,9 +294,13 @@ async def apply_set_item(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]:
         for alias in ([row["name"]] if fold(row["name"]) != fold(d["name"]) else []) + d["aliases"]:
             if fold(alias) not in {fold(x) for x in aliases} and fold(alias) != fold(d["name"]):
                 aliases.append(alias)
+        dropped = {fold(x) for x in d.get("forget_aliases") or []}
+        aliases = [x for x in aliases if fold(x) not in dropped]
         await sc.conn.execute("update entities set name = $2, aliases = $3 where id = $1", entity_id, d["name"], aliases)
         await sc.conn.execute(
-            "update items set name = $2, active = coalesce($3, active) where id = $1", item_id, d["name"], d["active"])
+            "update items set name = $2, active = coalesce($3, active),"
+            " unit = case when $4 then $5 else unit end where id = $1",
+            item_id, d["name"], d["active"], bool(d.get("unit_changed")), d["unit"])
         sc.touch(entity_id)
         await sc.directory(refresh=True)
     if d.get("attributes"):
@@ -253,14 +316,16 @@ async def apply_set_item(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]:
             sc.seller_id, item_id, D(d["price"]), sc.call_event_id)
         price_changed = True
     has_image = None
-    if d.get("image"):
-        new_file = None if d["image"] == "none" else d["image"]
-        old_file = await sc.conn.fetchval(
-            "update items set image_file_id = $2 where id = $1 returning (select image_file_id from items where id = $1)",
-            item_id, new_file)
-        if old_file and str(old_file) != str(new_file):
-            await forget_if_unused(sc, old_file)
-        has_image = new_file is not None
+    if d.get("photos") is not None:
+        # The ordered list of pictures; the first is the cover, kept in image_file_id too.
+        photos = list(d["photos"])
+        await sc.conn.execute("update items set photos = $2::uuid[], image_file_id = $3 where id = $1",
+                              item_id, photos, photos[0] if photos else None)
+        for gone in [p for p in d.get("photos_before") or [] if p not in photos]:
+            await forget_if_unused(sc, gone)
+        has_image = bool(photos)
+    if d.get("description_changed"):
+        await sc.conn.execute("update items set description = $2 where id = $1", item_id, d.get("description") or None)
     queue_embed(sc, [entity_id])
     return {"product": {"id": sid(entity_id), "name": d["name"], "unit": d["unit"],
                         "price_inr": d["price"] or d["old_price"],

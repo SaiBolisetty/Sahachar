@@ -34,3 +34,9 @@ sahachar-vertex*.json
 .idea/
 .coverage
 htmlcov/
+
+# working papers for competitions and launch posts: kept beside the code, not part of it
+docs/build-with-gemini/
+docs/india-runs-on-voice/
+docs/launch-content/
+docs/linkedin-memory/

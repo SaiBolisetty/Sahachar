@@ -1,0 +1,20 @@
+{
+  "name": "sahachar-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Sahachar owner app for Android: a Capacitor shell around the owner app the server already serves.",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/push-notifications": "8.1.3",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/filesystem": "8.1.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

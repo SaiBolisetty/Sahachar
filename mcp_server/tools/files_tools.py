@@ -53,7 +53,7 @@ async def file_put(sc: SellerCtx, a: FilePutArgs) -> dict[str, Any]:
     # sweeps those away, so nothing of theirs lingers that they did not ask to keep.
     await sc.conn.execute(
         "delete from files f where kind = 'product' and created_at < now() - interval '1 hour'"
-        " and not exists (select 1 from items i where i.image_file_id = f.id)")
+        " and not exists (select 1 from items i where i.image_file_id = f.id or f.id = any(i.photos))")
     file_id = await sc.conn.fetchval(
         "insert into files (seller_id, kind, mime, bytes, size) values ($1, $2, $3, $4, $5) returning id",
         sc.seller_id, a.kind, a.mime, data, len(data))
@@ -78,4 +78,4 @@ async def forget_if_unused(sc: SellerCtx, file_id: Any) -> None:
     """Remove a stored photo once nothing points at it (a product's older picture)."""
     if file_id:
         await sc.conn.execute(
-            "delete from files f where id = $1 and not exists (select 1 from items i where i.image_file_id = f.id)", file_id)
+            "delete from files f where id = $1 and not exists (select 1 from items i where i.image_file_id = f.id or f.id = any(i.photos))", file_id)

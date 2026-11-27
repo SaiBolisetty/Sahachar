@@ -131,6 +131,24 @@ async def onboarding_state(sc: SellerCtx, a: Nothing) -> dict[str, Any]:
             "next": next((s["key"] for s in steps if not s["done"]), None)}
 
 
+class LaterArgs(BaseModel):
+    step: str = Field(description="The getting-to-know question the owner put off: business, sells, people or today.")
+
+
+@tool("setup_later", model=LaterArgs, kind="control", log=False,
+      description="While getting to know a new business: the owner said 'later' or 'not now' (తర్వాత, बाद में) to "
+                  "one of your setup questions. That question is not asked again today.")
+async def setup_later(sc: SellerCtx, a: LaterArgs) -> dict[str, Any]:
+    step = a.step.strip().lower()
+    if step not in {"business", "sells", "people", "today"}:
+        return {"status": "invalid", "problems": ["step is one of business, sells, people, today."]}
+    await sc.conn.execute(
+        "update sellers set settings = jsonb_set(settings, '{setup_later}',"
+        " coalesce(settings->'setup_later', '{}'::jsonb) || jsonb_build_object($2::text, $3::text)) where id = $1",
+        sc.seller_id, step, sc.now.date().isoformat())
+    return {"status": "done", "summary": f"Not asking about {step} again today"}
+
+
 @tool("onboarding_skip", model=Nothing, scope="ops", kind="control", log=False,
       description="Channel use: the owner would rather just start. The assistant stops leading.")
 async def onboarding_skip(sc: SellerCtx, a: Nothing) -> dict[str, Any]:

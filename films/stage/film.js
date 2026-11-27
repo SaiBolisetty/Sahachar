@@ -5,6 +5,7 @@
   const UI = {
     en: { work: 'The work', gate: 'Gate to move on', ai: 'AI proposes', code: 'Code decides', name: 'Sahachar', online: 'listening' },
     te: { work: 'చేయాల్సిన పని', gate: 'ముందుకు వెళ్ళే గేట్', ai: 'AI సూచిస్తుంది', code: 'కోడ్ నిర్ణయిస్తుంది', name: 'సహచర', online: 'వింటోంది' },
+    hi: { work: 'करने का काम', gate: 'आगे बढ़ने की शर्त', ai: 'AI सुझाता है', code: 'कोड तय करता है', name: 'सहचर', online: 'सुन रहा है' },
   };
   const EASE = 'cubic-bezier(.2,.8,.2,1)';
   const KF = {
@@ -63,7 +64,7 @@
     });
     return w;
   }
-  const lockup = () => { const i = h('img', 'lockup'); i.src = S.brand + (S.lang === 'te' ? 'sahachar-horizontal-te.svg' : 'sahachar-horizontal-en.svg'); i.alt = ''; return i; };
+  const lockup = () => { const i = h('img', 'lockup'); i.src = S.brand + ({ te: 'sahachar-horizontal-te.svg', hi: 'sahachar-horizontal-hi.svg' }[S.lang] || 'sahachar-horizontal-en.svg'); i.alt = ''; return i; };
   function head(c, sc, withTitle = true) {
     if (sc.kicker) { const k = h('div', 'kicker', (sc.num ? `<b>${String(sc.num).padStart(2, '0')}</b>` : '') + esc(sc.kicker)); c.append(k); anim(k, 'fadeUp', sc.start + 0.1, 0.6); }
     if (withTitle && sc.title) { const t = h('h1', 'title', esc(sc.title)); c.append(t); anim(t, 'fadeUp', sc.start + 0.22, 0.8); }

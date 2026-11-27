@@ -141,6 +141,11 @@ class Settings:
     whatsapp_port: int
     whatsapp_template: str | None
     whatsapp_template_language: str
+    # Telegram channel (Bot API). Free, no approval, no 24-hour window
+    telegram_bot_token: str | None
+    telegram_webhook_secret: str | None   # what Telegram sends back in a header; made from the token when unset
+    telegram_api_base: str
+    telegram_mode: str                    # auto (webhook on an https OWNER_URL, else polling), webhook, polling
     # things the assistant does on its own
     morning_brief: bool
     morning_brief_hour: int
@@ -184,6 +189,10 @@ class Settings:
     def whatsapp_ready(self) -> bool:
         return bool(self.whatsapp_token and self.whatsapp_phone_number_id and self.whatsapp_app_secret
                     and self.whatsapp_verify_token)
+
+    @property
+    def telegram_ready(self) -> bool:
+        return bool(self.telegram_bot_token)
 
     @property
     def vertex_ready(self) -> bool:
@@ -293,6 +302,10 @@ def get_settings() -> Settings:
         whatsapp_port=int(get("WHATSAPP_PORT", "8620")),
         whatsapp_template=get("WHATSAPP_TEMPLATE"),
         whatsapp_template_language=get("WHATSAPP_TEMPLATE_LANGUAGE", "en"),
+        telegram_bot_token=get("TELEGRAM_BOT_TOKEN"),
+        telegram_webhook_secret=get("TELEGRAM_WEBHOOK_SECRET"),
+        telegram_api_base=(get("TELEGRAM_API_BASE", "https://api.telegram.org") or "").rstrip("/"),
+        telegram_mode=(get("TELEGRAM_MODE", "auto") or "auto").lower(),
         morning_brief=on("MORNING_BRIEF", True),
         morning_brief_hour=int(get("MORNING_BRIEF_HOUR", "8")),
         memory_pass=on("MEMORY_PASS", True),

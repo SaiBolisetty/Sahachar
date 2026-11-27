@@ -284,6 +284,7 @@ html, body { margin: 0; background: var(--paper); }
 .portrait .close-scene .lockup { height: auto; width: 880px; }
 .portrait .tagline { font-size: 60px; margin-top: 60px; white-space: nowrap; }
 .te.portrait .tagline { font-size: 62px; }
+.hi.portrait .tagline { white-space: normal; max-width: 900px; text-align: center; line-height: 1.35; }
 .portrait .companion.big { width: 520px; height: 520px; margin-top: 80px; }
 
 /* ---------- added for the explainers and ads ---------- */

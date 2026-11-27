@@ -8,12 +8,17 @@ Names and figures in the example conversations are samples, and are labelled so 
 """
 
 
-def T(en: str, te: str) -> dict:
-    return {"en": en, "te": te}
+def T(en, te, hi=None) -> dict:
+    """One thing in each language. Hindi is optional: a film rendered in Hindi needs it on every line."""
+    return {"en": en, "te": te} if hi is None else {"en": en, "te": te, "hi": hi}
 
 
-def OWNER(text: str, who: str = "man") -> dict:
-    return {"voice": "owner", "who": who, "lang": "te", "text": text}
+def OWNER(text: str, who: str = "man", hi: str | None = None) -> dict:
+    """The owner's voice note: Telugu, or Hindi in a Hindi film when `hi` is given."""
+    seg = {"voice": "owner", "who": who, "lang": "te", "text": text}
+    if hi:
+        seg["hi"] = hi
+    return seg
 
 
 # chosen by ear on 2026-11-11 from audition samples (films/audition.py); 0.8 is more expressive than the default
@@ -503,7 +508,9 @@ FILMS.update(MORE)
 def pick(value, lang):
     """Resolve every T(...) inside a scene to one language."""
     if isinstance(value, dict):
-        if set(value) == {"en", "te"}:
+        if set(value) in ({"en", "te"}, {"en", "te", "hi"}):
+            if lang not in value:
+                raise KeyError(f"no {lang} words for: {value['en']!r}")
             return value[lang]
         return {k: pick(v, lang) for k, v in value.items()}
     if isinstance(value, list):

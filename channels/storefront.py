@@ -138,10 +138,52 @@ STYLE += """
 .againlink{display:block;text-align:center;margin-top:12px;padding:12px;border-radius:12px;background:var(--haldi);color:var(--ink);text-decoration:none;font-family:var(--disp);font-weight:700;font-size:16px}
 """
 
+STYLE += """
+.more{display:block;margin-top:4px;padding:0;border:0;background:none;color:var(--neelam);font-family:var(--body);font-weight:600;font-size:12.5px;cursor:pointer;text-align:left}
+.item[data-pid] .pic,.item[data-pid] .name{cursor:pointer}
+.noscroll{overflow:hidden}
+.pbackdrop{position:fixed;inset:0;background:rgba(26,22,17,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.pbackdrop.show{opacity:1;pointer-events:auto}
+.psheet{position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:92vh;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility .25s}
+.psheet.open{transform:none;visibility:visible}
+@media (min-width:720px){.psheet{left:50%;right:auto;bottom:auto;top:50%;width:560px;max-height:88vh;border-radius:22px;transform:translate(-50%,-46%);opacity:0;transition:transform .2s ease,opacity .2s,visibility .2s}
+.psheet.open{transform:translate(-50%,-50%);opacity:1}.psheet .ptrack{max-height:none;aspect-ratio:16/11}}
+.pgal{position:relative;flex:none;background:var(--soft)}
+.ptrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/3;max-height:46vh}
+.ptrack::-webkit-scrollbar{display:none}
+.ptrack img,.ptrack .nopic{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.ptrack .nopic{display:grid;place-items:center;font-family:var(--disp);font-weight:800;font-size:56px;color:#fff;background:linear-gradient(135deg,#2a4aa6,#1D3A8A)}
+.pgal>button{position:absolute;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.pclose{top:10px;right:10px}.pprev{left:10px;top:50%;margin-top:-20px}.pnext{right:10px;top:50%;margin-top:-20px}
+.psheet.one .pprev,.psheet.one .pnext,.psheet.one .pdots,.psheet.one .pthumbs{display:none}
+.pdots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.pdots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:rgba(255,255,255,.7);cursor:pointer}
+.pdots button.on{width:20px;background:#fff}
+.pbody{flex:1;min-height:0;overflow:auto;padding:14px 18px 8px;display:flex;flex-direction:column;gap:10px}.pbody>*{flex-shrink:0}
+.pthumbs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.pthumbs .th{flex:none;width:54px;height:54px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none;cursor:pointer}
+.pthumbs .th.on{border-color:var(--ink)}.pthumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.pbody h2{margin:0;font-family:var(--disp);font-weight:700;font-size:22px;line-height:1.25;color:var(--ink)}
+.pprice .price{font-size:21px;margin:0}
+.plimit:empty{display:none}.plimit .left{display:inline-block;margin:0;padding:3px 10px;border-radius:999px;background:var(--haldi-soft)}
+.pdesc{margin:0;font-size:15.5px;line-height:1.6;color:var(--ink2);white-space:pre-line}
+.pshare{align-self:flex-start;border:0;background:none;padding:4px 0;color:var(--neelam);font-family:var(--body);font-weight:600;font-size:14px;cursor:pointer}
+.pcopied{font-size:13px;color:var(--ink3);word-break:break-all}.pcopied:empty{display:none}
+.pfoot{display:flex;gap:10px;align-items:center;padding:12px 18px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.psheet:not(.canbuy) .pbuy{display:none}
+.pstep{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;flex:none}
+.pstep button{width:44px;height:48px;border:0;background:none;color:var(--neelam);font-family:var(--disp);font-weight:800;font-size:22px;cursor:pointer}
+.pstep span{min-width:3.4em;text-align:center;font-family:var(--disp);font-weight:700;font-size:15px}
+.pput{flex:1;min-height:50px;border:0;border-radius:12px;background:var(--haldi);color:var(--ink);font-family:var(--disp);font-weight:700;font-size:16px;cursor:pointer}
+.pwa{flex:1;padding:14px 8px}.pwa[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.psheet,.pbackdrop{transition:none}}
+"""
+
 SCRIPT = r"""
 (function(){
 var d=document;d.documentElement.classList.add('js');
-var form=d.getElementById('orderform');if(!form)return;
+var form=d.getElementById('orderform');
+var cart=form?(function(){
 var W=form.dataset;
 var items=[].slice.call(form.querySelectorAll('.item[data-id]'));
 var bar=d.getElementById('cartbar'),count=d.getElementById('cart-count'),total=d.getElementById('cart-total');
@@ -176,6 +218,59 @@ var x=sheet.querySelector('.close');if(x)x.addEventListener('click',close);back.
 form.addEventListener('submit',function(e){if(!items.some(function(it){return qtyOf(it)>0;})){e.preventDefault();if(empty)empty.style.display='block';return;}
 var b=form.querySelector('.send');if(b){b.disabled=true;b.textContent=W.sending;}});
 update();if(sheet.dataset.open==='1')open();
+return {qtyOf:qtyOf,setQty:setQty};
+})():null;
+// A product's own sheet: its pictures, price, description, and the same quantity as its card.
+var ps=d.getElementById('psheet');if(!ps)return;
+var P=ps.dataset,pb=d.getElementById('pback'),track=d.getElementById('ptrack'),dots=d.getElementById('pdots'),thumbs=d.getElementById('pthumbs');
+var put=d.getElementById('pput'),pqty=d.getElementById('pqty'),pwa=d.getElementById('pwa'),copied=d.getElementById('pcopied');
+var cur=null,pq=1;
+function money(n){return '₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});}
+function tpl(it){return it.querySelector('template.pd');}
+function pics(it){var t=tpl(it),out=[];if(t)[].forEach.call(t.content.querySelectorAll('img'),function(i){out.push(i.getAttribute('src'));});
+if(!out.length){var c=it.querySelector('.pic img');if(c)out.push(c.getAttribute('src'));}return out;}
+function about(it){var t=tpl(it),p=t&&t.content.querySelector('.desc');return p?p.textContent:'';}
+function at(){return Math.round(track.scrollLeft/Math.max(1,track.clientWidth));}
+function go(i){var n=track.children.length;i=(i+n)%n;track.scrollTo({left:i*track.clientWidth,behavior:'smooth'});}
+function mark(){var i=at();[].forEach.call(dots.children,function(b,n){b.classList.toggle('on',n===i);});
+[].forEach.call(thumbs.children,function(b,n){b.classList.toggle('on',n===i);});}
+track.addEventListener('scroll',function(){window.requestAnimationFrame(mark);});
+function label(n,m){return P.photo.replace('{n}',n).replace('{m}',m);}
+function foot(){if(!cur||!cart)return;var price=parseFloat(cur.dataset.price||'0');pqty.textContent=pq+' '+(cur.dataset.unit||'');
+put.textContent=(cart.qtyOf(cur)>0?P.putMore:P.put)+' · '+money(pq*price);}
+function openP(it,quiet){cur=it;var srcs=pics(it);track.innerHTML='';dots.innerHTML='';thumbs.innerHTML='';
+srcs.forEach(function(s,n){var im=d.createElement('img');im.src=s;im.alt=label(n+1,srcs.length);track.appendChild(im);
+if(srcs.length>1){var b=d.createElement('button');b.type='button';b.setAttribute('aria-label',im.alt);b.addEventListener('click',function(){go(n);});dots.appendChild(b);
+var t=d.createElement('button');t.type='button';t.className='th';t.setAttribute('aria-label',im.alt);var ti=d.createElement('img');ti.src=s;ti.alt='';t.appendChild(ti);
+t.addEventListener('click',function(){go(n);});thumbs.appendChild(t);}});
+if(!srcs.length){var np=d.createElement('div');np.className='nopic';np.textContent=(it.querySelector('.name').textContent||'').charAt(0);track.appendChild(np);}
+ps.classList.toggle('one',srcs.length<2);
+d.getElementById('pname').textContent=it.querySelector('.name').textContent;
+var pp=d.getElementById('pprice'),pl=d.getElementById('plimit'),pr=it.querySelector('.price'),lf=it.querySelector('.left');
+pp.innerHTML='';if(pr)pp.appendChild(pr.cloneNode(true));pl.innerHTML='';if(lf)pl.appendChild(lf.cloneNode(true));
+var tx=about(it),pd=d.getElementById('pdesc');pd.textContent=tx;pd.hidden=!tx;copied.textContent='';
+var can=!!(cart&&it.dataset.id&&!it.classList.contains('off'));ps.classList.toggle('canbuy',can);
+var wa=it.querySelector('.wabtn');if(pwa){pwa.hidden=can||!wa;if(wa)pwa.href=wa.href;}
+pq=can?Math.max(1,cart.qtyOf(it)):1;foot();
+ps.classList.add('open');pb.classList.add('show');d.body.classList.add('noscroll');track.scrollLeft=0;mark();
+if(!quiet){try{history.replaceState(null,'','#p-'+it.dataset.pid);}catch(e){}}
+ps.querySelector('.pclose').focus();}
+function closeP(){if(!cur)return;ps.classList.remove('open');pb.classList.remove('show');d.body.classList.remove('noscroll');
+try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}var m=cur.querySelector('.more');cur=null;if(m)m.focus();}
+[].forEach.call(d.querySelectorAll('.item[data-pid]'),function(it){
+[it.querySelector('.more'),it.querySelector('.pic'),it.querySelector('.name')].forEach(function(el){if(el)el.addEventListener('click',function(){openP(it);});});});
+ps.querySelector('.pclose').addEventListener('click',closeP);pb.addEventListener('click',closeP);
+ps.querySelector('.pprev').addEventListener('click',function(){go(at()-1);});ps.querySelector('.pnext').addEventListener('click',function(){go(at()+1);});
+d.addEventListener('keydown',function(e){if(!cur)return;if(e.key==='Escape')closeP();else if(e.key==='ArrowLeft')go(at()-1);else if(e.key==='ArrowRight')go(at()+1);});
+ps.querySelector('.pminus').addEventListener('click',function(){pq=Math.max(1,pq-1);foot();});
+ps.querySelector('.pplus').addEventListener('click',function(){pq=Math.min(999,pq+1);foot();});
+put.addEventListener('click',function(){if(cur&&cart){cart.setQty(cur,pq);closeP();}});
+d.getElementById('pshare').addEventListener('click',function(){if(!cur)return;
+var url=location.origin+location.pathname+location.search+'#p-'+cur.dataset.pid,name=cur.querySelector('.name').textContent;
+if(navigator.share){navigator.share({title:name,url:url}).catch(function(){});return;}
+var done=function(){copied.textContent=P.copied;};var show=function(){copied.textContent=url;};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,show);}else{show();}});
+var h=location.hash.match(/^#p-([\w-]+)$/);if(h){var it=d.querySelector('.item[data-pid="'+h[1]+'"]');if(it)openP(it,true);}
 })();
 """
 SCRIPT_HASH = "'sha256-" + base64.b64encode(hashlib.sha256(SCRIPT.encode("utf-8")).digest()).decode() + "'"
@@ -295,10 +390,20 @@ def _card(item: dict[str, Any] | None, row: list[Any], picture: str | None, orde
                 price_html += f'<div class="left">{escape(w(lang, "c.left", qty=qty_str(lim["left_today"]), unit=lim["unit"]))}</div>'
     else:
         price_html = f'<div class="price">{escape(price_text)}</div>'
+    # A product the owner gave more pictures or a description opens its own sheet on this page; what the sheet
+    # shows waits in an inert <template> (nothing loads until it opens) and the link to it is #p-<id>.
+    photos = (item or {}).get("photos") or []
+    about = (item or {}).get("description") or ""
+    detail, more, pid = "", "", ""
+    if item and (len(photos) > 1 or about):
+        pid = f' data-pid="{escape(item["id"], quote=True)}"'
+        more = f'<button class="more" type="button">{escape(w(lang, "c.details"))} ›</button>'
+        detail = ('<template class="pd">' + "".join(f'<img src="{escape(p, quote=True)}" alt="">' for p in photos)
+                  + (f'<p class="desc">{escape(about)}</p>' if about else "") + "</template>")
     if item and item.get("available") is False:
-        return (f'<article class="item off"><div class="pic">{shown}</div>'
-                f'<div class="info"><div class="name">{escape(name)}</div>{price_html}</div>'
-                f'<div class="buy"><span class="soldout">{escape(w(lang, "c.out"))}</span></div></article>')
+        return (f'<article class="item off"{pid}><div class="pic">{shown}</div>'
+                f'<div class="info"><div class="name">{escape(name)}</div>{price_html}{more}</div>'
+                f'<div class="buy"><span class="soldout">{escape(w(lang, "c.out"))}</span></div>{detail}</article>')
     if orderable and item:
         buy = (f'<input class="qty" type="number" name="q:{escape(item["id"], quote=True)}" min="0" max="999" step="any" '
                f'inputmode="decimal" placeholder="0" value="{escape(qty, quote=True)}" aria-label="{escape(w(lang, "c.qty_of", name=name), quote=True)}">'
@@ -312,9 +417,31 @@ def _card(item: dict[str, Any] | None, row: list[Any], picture: str | None, orde
         buy, data = f'<a class="wabtn" href="{escape(link, quote=True)}" rel="noopener">{escape(w(lang, "c.wa"))}</a>', ""
     else:
         buy, data = "", ""
-    return (f'<article class="item"{data}><div class="pic">{shown}</div>'
-            f'<div class="info"><div class="name">{escape(name)}</div>{price_html}</div>'
-            + (f'<div class="buy">{buy}</div>' if buy else "") + "</article>")
+    return (f'<article class="item"{data}{pid}><div class="pic">{shown}</div>'
+            f'<div class="info"><div class="name">{escape(name)}</div>{price_html}{more}</div>'
+            + (f'<div class="buy">{buy}</div>' if buy else "") + detail + "</article>")
+
+
+def product_sheet(lang: str, phone: str | None) -> str:
+    """One sheet for every product's own page: its pictures to swipe, the price, the description, and the
+    same quantity buttons as its card, so what is chosen here lands in the one cart."""
+    x = lambda key: escape(w(lang, key), quote=True)
+    return (
+        '<div class="pbackdrop" id="pback"></div>'
+        f'<section class="psheet" id="psheet" role="dialog" aria-modal="true" aria-labelledby="pname" '
+        f'data-photo="{x("c.photo")}" data-copied="{x("c.copied")}" data-put="{x("c.put")}" data-put-more="{x("c.put_more")}">'
+        '<div class="pgal"><div class="ptrack" id="ptrack"></div>'
+        f'<button class="pclose" type="button" aria-label="{x("k.close")}">×</button>'
+        f'<button class="pprev" type="button" aria-label="{x("c.prev")}">‹</button>'
+        f'<button class="pnext" type="button" aria-label="{x("c.next")}">›</button><div class="pdots" id="pdots"></div></div>'
+        '<div class="pbody"><div class="pthumbs" id="pthumbs"></div><h2 id="pname"></h2><div class="pprice" id="pprice"></div>'
+        '<div class="plimit" id="plimit"></div><p class="pdesc" id="pdesc"></p>'
+        f'<button class="pshare" type="button" id="pshare">{x("c.share")}</button><span class="pcopied" id="pcopied" role="status"></span></div>'
+        '<div class="pfoot"><div class="pbuy pstep"><button type="button" class="pminus" aria-label="' + x("c.less") + '">−</button>'
+        '<span id="pqty"></span><button type="button" class="pplus" aria-label="' + x("c.more") + '">+</button></div>'
+        '<button class="pbuy pput" type="button" id="pput"></button>'
+        + (f'<a class="wabtn pwa" id="pwa" rel="noopener" href="#" hidden>{x("c.wa")}</a>' if phone else "")
+        + "</div></section>")
 
 
 def last_order(view: dict[str, Any], last: dict[str, Any] | None) -> tuple[list[tuple[dict[str, Any], float]], float]:
@@ -431,6 +558,8 @@ def storefront_html(view: dict[str, Any], token: str, error: str | None = None, 
             f'<p class="fine">{escape(w(lang, "k.fine", shop=shop["name"]))}{escape(pay_line)}{wa}</p>'
             "</section></form>")
     body.append("</div>")
+    if any(len(it.get("photos") or []) > 1 or it.get("description") for s in view["sections"] for it in s.get("items") or []):
+        body.append(product_sheet(lang, phone))
     return (f'<div class="shop">{"".join(body)}</div>'
             f'<p class="foot">{escape(w(lang, "foot.shared", shop=shop["name"]))}</p>'
             f"<script>{SCRIPT}</script>")

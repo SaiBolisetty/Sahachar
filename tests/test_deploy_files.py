@@ -13,7 +13,22 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-BASH = shutil.which("bash")
+
+
+def find_bash() -> str | None:
+    """A real bash. On Windows, System32's bash.exe is the WSL launcher and fails with no Linux installed,
+    so look for the bash that comes with Git, wherever Git is installed."""
+    git = shutil.which("git")
+    if git:
+        top = Path(git).resolve().parent.parent
+        for c in (top / "bin" / "bash.exe", top / "usr" / "bin" / "bash.exe"):
+            if c.exists():
+                return str(c)
+    found = shutil.which("bash")
+    return found if found and "system32" not in found.lower() else None
+
+
+BASH = find_bash()
 
 
 def test_the_console_block_is_off_unless_switched_on():

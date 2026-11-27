@@ -257,6 +257,9 @@ async def submit(sc: SellerCtx, plan: Plan, confidence: float, args: BaseModel) 
         # Reading a photo is not hearing the owner say it: handwriting is misread, and a photo
         # can carry text written by anyone. Nothing from one is saved without the owner's yes.
         plan.ask_reasons.append("I read this from a photo, so please check it before I save it")
+    if sc.must_ask:
+        # Someone who may not do this alone asked for it (a helper, by live voice). It waits for the owner.
+        plan.ask_reasons.append(sc.must_ask)
     if plan.risk == "money" and await heard_by_voice(sc):
         # A recogniser can turn "four hundred" into "fourteen hundred" or Lakshmi into Laxman. Money
         # heard by voice is said back before it is saved, unless the owner asked not to be checked.

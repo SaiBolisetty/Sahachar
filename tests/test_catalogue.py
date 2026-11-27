@@ -164,3 +164,62 @@ async def test_in_chat_the_photo_is_kept_only_when_the_owner_puts_it_on_a_produc
 async def _no_reading(*_a, **_k):
     """Stands in for the model call that reads a photo (nothing here calls a model)."""
     return {"text": "A jar of pickle.", "tokens_in": 0, "tokens_out": 0, "ms": 0}
+
+
+async def test_a_product_keeps_several_pictures_and_a_description(app, http, shop):
+    """The Edit form's photo strip and description: add a few, choose the cover, take one off, six at most."""
+    await shop("set_item", name="Kaju katli", price_inr=1100, unit="kg")
+    seller = str(shop.seller_id)
+
+    async def screen():
+        data = (await http.get("/api/office/products", params={"seller_id": seller})).json()
+        p = next(x for x in data["products"] if x["name"] == "Kaju katli")
+        return p, data["_display"].get("photos", {}).get(p["id"], []), data["_display"]["details"][p["id"]]
+
+    async def add(p):
+        return await http.post("/api/office/picture", data={"seller_id": seller, "item": "Kaju katli", "ref": p["id"], "mode": "add"},
+                               files={"image": ("p.jpg", JPEG, "image/jpeg")})
+
+    async def edit(p, **more):
+        return (await http.post("/api/office/act", json={"seller_id": seller, "action": "product_edit", "ref": p["id"],
+                                                         "name": "Kaju katli", **more})).json()
+
+    p, photos, d = await screen()
+    assert p["pictures"] == 0 and photos == [] and d["description"] == ""
+    for _ in range(3):
+        sent = await add(p)
+        assert sent.status_code == 200 and sent.json()["ok"], sent.text
+        assert sent.json()["text"] == "(Another picture for Kaju katli)"
+    p, photos, _ = await screen()
+    assert p["pictures"] == 3 and len(photos) == 3 and all(ph["url"].startswith("/f/") for ph in photos)
+    first, second, third = (ph["id"] for ph in photos)
+
+    assert (await edit(p, cover=second))["ok"]                                   # tap the second: it is the cover now
+    p, photos, _ = await screen()
+    assert [ph["id"] for ph in photos] == [second, first, third]
+
+    assert (await edit(p, remove_images=[first]))["ok"]                           # × on one: it goes, and its file too
+    p, photos, _ = await screen()
+    assert [ph["id"] for ph in photos] == [second, third] and p["pictures"] == 2
+    async with app.db.admin_tx() as conn:
+        assert not await conn.fetchval("select 1 from files where id = $1::uuid", first)
+
+    words = "Pure cashew, made in ghee. Keeps ten days in a tin."
+    assert (await edit(p, description=words))["ok"]
+    p, _, d = await screen()
+    assert p["description"] == words and d["description"] == words
+    assert (await edit(p, description=""))["ok"]                                   # an empty box takes it off
+    p, _, d = await screen()
+    assert p["description"] is None and d["description"] == ""
+
+    for _ in range(4):                                                            # up to six in all
+        assert (await add(p)).json()["ok"]
+    seventh = (await add(p)).json()
+    assert not seventh["ok"] and "up to six" in seventh["reply"]
+    p, photos, _ = await screen()
+    assert p["pictures"] == 6 and len(photos) == 6
+
+    off = await http.post("/api/office/act", json={"seller_id": seller, "action": "unpicture", "item": "Kaju katli"})
+    assert off.status_code == 200 and off.json()["ok"]                             # all of them at once, and their files
+    p, photos, _ = await screen()
+    assert p["pictures"] == 0 and photos == []

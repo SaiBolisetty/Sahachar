@@ -6,7 +6,8 @@
     python films/render.py video <film> <lang>       # the MP4, in films/out/
 
 films: briefing, roadmap, ad30, day, how, oneconvo, ad-adagaleka, ad-amma, ad-shutter, ad-remembers,
-ad-pandaga, ad-khata, ad-nextlevel (or "all"); langs: en, te (or "all").
+ad-pandaga, ad-khata, ad-nextlevel (or "all"); langs: en, te (or "all"), and hi for the films that have Hindi
+words on every line (ad-amma, ad-adagaleka, ad-khata).
 --estimate times scenes from text length instead of real clips, so layouts can be checked before paying.
 """
 from __future__ import annotations
@@ -37,7 +38,10 @@ SIZES = {"landscape": (1920, 1080), "portrait": (1080, 1920)}
 def segments(scene: dict, lang: str):
     for s in scene["say"]:
         if "voice" in s:
-            yield s["text"], s["lang"], OWNER_VOICES[s.get("who", "man")], "owner"
+            if lang == "hi" and s.get("hi"):
+                yield s["hi"], "hi", OWNER_VOICES[s.get("who", "man")], "owner"
+            else:
+                yield s["text"], s["lang"], OWNER_VOICES[s.get("who", "man")], "owner"
         else:
             yield s[lang], lang, NARRATOR, "narrator"
 

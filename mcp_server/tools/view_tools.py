@@ -56,14 +56,18 @@ async def build(sc: SellerCtx, kind: str, spec: dict[str, Any]) -> dict[str, Any
     subtitle = None
     if kind == "price_list":
         rows = await c.fetch(
-            "select i.name, i.unit, app.price_at(i.id) as price, i.image_file_id as picture, i.entity_id from items i"
+            "select i.name, i.unit, app.price_at(i.id) as price, i.image_file_id as picture, i.entity_id,"
+            " i.photos, i.description from items i"
             " join entities e on e.id = i.entity_id"
             " where i.active and e.status = 'active' and app.price_at(i.id) is not null order by i.name")
         # With pictures, the page is a catalogue: the same rows, each with its photo.
         section = _section([[r["name"], f"{inr(r['price'])} / {r['unit']}"] for r in rows], ["Item", "Price"], align="lr",
                            images=[file_path(sc, r["picture"]) if r["picture"] else None for r in rows])
         # The page can take an order: each row carries the product's id, so a quantity can be sent back.
-        section["items"] = [{"id": str(r["entity_id"]), "name": r["name"], "unit": r["unit"], "price_inr": str(r["price"])}
+        # And what the product's own page shows, when the owner gave it: every picture and a description.
+        section["items"] = [{"id": str(r["entity_id"]), "name": r["name"], "unit": r["unit"], "price_inr": str(r["price"]),
+                             **({"photos": [file_path(sc, p) for p in r["photos"]]} if len(r["photos"] or []) > 1 else {}),
+                             **({"description": r["description"]} if r["description"] else {})}
                             for r in rows]
         sections.append(section)
     elif kind == "orders":
