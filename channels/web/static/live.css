@@ -66,3 +66,4 @@ body { font-family: "Hind", "Hind Guntur", system-ui, sans-serif; font-size: 17p
 .lv-steps .what small { display: block; color: var(--mut); font-size: 14px; }
 .lv-steps .ms { color: var(--mut); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lv-steps li.turn { grid-template-columns: 1fr auto; color: var(--mut); font-size: 14px; border-bottom: 0; padding-top: 4px; }
+.lv-privacy { margin: 6px auto 0; max-width: 34ch; font-size: 13px; line-height: 1.4; color: var(--mut); text-align: center; }

@@ -73,9 +73,12 @@ PY
 sudo chmod 600 "$APP/deploy/.env"
 DOMAIN="$(sudo grep '^APP_DOMAIN=' "$APP/deploy/.env" | cut -d= -f2)"
 
-# 4. Build and start. The first build takes several minutes.
+# 4. Build and start. The first build takes several minutes. The public demo starts too when
+#    deploy/.env has DEMO_SITE=1 (its own database; see the `demo` service in the compose file).
 cd "$APP"
-sudo docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+PROFILE=""
+if sudo grep -q '^DEMO_SITE=1' deploy/.env; then PROFILE="--profile demo"; fi
+sudo docker compose -f deploy/docker-compose.yml --env-file deploy/.env $PROFILE up -d --build
 rm -f "$ARCHIVE" ~/on_server.sh
 
 # 5. Wait until the app answers through HTTPS. The certificate is fetched on the first start.
@@ -84,6 +87,14 @@ for _ in $(seq 1 60); do
   if curl -skf --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health" >/dev/null 2>&1; then
     echo
     echo "Sahachar is up: https://$DOMAIN"
+    if [ -n "$PROFILE" ]; then
+      for _ in $(seq 1 36); do
+        if curl -skf --resolve "demo.$DOMAIN:443:127.0.0.1" "https://demo.$DOMAIN/health" >/dev/null 2>&1; then
+          echo "The demo is up: https://demo.$DOMAIN"; break
+        fi
+        sleep 5
+      done
+    fi
     echo "The console stays private. See docs/DEPLOY.md, \"On Google Cloud\", for how to open it."
     exit 0
   fi

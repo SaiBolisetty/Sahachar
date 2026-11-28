@@ -45,6 +45,9 @@ async def test_the_front_address_opens_the_demo_business(app, brain, monkeypatch
             # A second visitor, later: the same business, not a second one.
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=web), base_url="http://demo") as again:
                 assert (await again.get("/demo")).status_code == 303
+                # Live voice is off in tests: asking for it lands on the main screen, and nothing else is a target.
+                for to in ("live", "https://elsewhere.example", "/admin"):
+                    assert (await again.get("/demo", params={"to": to})).headers["location"] == "/"
                 assert (await again.get("/api/me")).json()["seller"]["id"] == seller
         async with app.db.seller_tx(seller) as conn:
             assert await conn.fetchval("select count(*) from orders") == 2

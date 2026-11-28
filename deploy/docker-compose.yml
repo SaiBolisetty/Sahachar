@@ -11,6 +11,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
+    image: sahachar-app:latest     # named, so the demo below runs the same image without a second build
     restart: unless-stopped
     env_file: .env
     environment:
@@ -26,6 +27,44 @@ services:
       - "127.0.0.1:8610:8610"      # reach the console with: ssh -L 8610:127.0.0.1:8610 you@server
     volumes:
       - app_local:/app/.local
+    depends_on:
+      db:
+        condition: service_healthy
+
+  demo:
+    # The public demo at https://demo.<APP_DOMAIN>: a made-up business ("Padma Pickles") that anyone with
+    # the address can try, with live voice. Off unless deploy/.env has DEMO_SITE=1 (on_server.sh then
+    # starts it with --profile demo). It has its own database, `demo`, in the same Postgres, so it never
+    # sees the real owners' data, and its own spend limit: AI_MONTHLY_BUDGET_INR below is shared by
+    # everyone who tries it, and live voice stops when it is used up. No WhatsApp, no Telegram, no worker.
+    profiles: ["demo"]
+    image: sahachar-app:latest
+    pull_policy: never
+    restart: unless-stopped
+    command: ["sh", "-c", "python scripts/db_migrate.py --create-database && exec python run.py --no-worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://app_login:${APP_DB_PASSWORD}@db:5432/demo
+      DATABASE_ADMIN_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/demo
+      SHARE_SECRET: ${SHARE_SECRET}-demo     # links made by the demo are never valid on the real app
+      MCP_HOST: 127.0.0.1
+      WEB_HOST: 127.0.0.1                    # no console from outside the container
+      OWNER_HOST: 0.0.0.0
+      OWNER_URL: https://demo.${APP_DOMAIN}
+      PUBLIC_URL: https://demo.${APP_DOMAIN}
+      DEMO_MODE: "1"
+      LIVE_VOICE: "1"
+      LIVE_LOCATION: us-central1             # the live model is not served at "global"
+      LIVE_PRICE_IN_USD_PER_MTOK: ${DEMO_LIVE_PRICE_IN_USD_PER_MTOK:-0.75}
+      LIVE_PRICE_OUT_USD_PER_MTOK: ${DEMO_LIVE_PRICE_OUT_USD_PER_MTOK:-12}
+      AI_MONTHLY_BUDGET_INR: ${DEMO_MONTHLY_BUDGET_INR:-300}
+      WHATSAPP_TOKEN: ""
+      WHATSAPP_PHONE_NUMBER_ID: ""
+      WHATSAPP_APP_SECRET: ""
+      WHATSAPP_VERIFY_TOKEN: ""
+      TELEGRAM_BOT_TOKEN: ""
+    volumes:
+      - demo_local:/app/.local
     depends_on:
       db:
         condition: service_healthy
@@ -81,3 +120,4 @@ volumes:
   caddy_data: {}
   caddy_config: {}
   app_local: {}
+  demo_local: {}

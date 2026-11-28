@@ -85,8 +85,10 @@ def install(app: FastAPI, svc: Any, settings: Settings) -> None:
         return joined["session"]
 
     @app.get("/demo", include_in_schema=False)
-    async def demo() -> RedirectResponse:
-        response = RedirectResponse("/", status_code=303)
+    async def demo(to: str = "") -> RedirectResponse:
+        # /demo?to=live opens the live voice page straight away. Only that one place: never a free address.
+        response = RedirectResponse("/live" if to == "live" and getattr(app.state, "live", False) else "/",
+                                    status_code=303)
         response.set_cookie(COOKIE, await session(), max_age=7 * 86400, httponly=True, secure=secure,
                             samesite="lax", path="/")
         return response

@@ -4,7 +4,7 @@ Tracks what has run in public.schema_migrations, so it is safe to run repeatedly
 Also makes sure the application login role exists: it is a member of app_worker and
 does NOT bypass row-level security, which is what the API connects as.
 
-Usage:  .venv/Scripts/python scripts/db_migrate.py
+Usage:  .venv/Scripts/python scripts/db_migrate.py [--create-database]
 """
 from __future__ import annotations
 
@@ -31,8 +31,26 @@ def login_role(app_user: str, admin_user: str) -> str:
     return app_user
 
 
+async def create_database(admin_url: str) -> None:
+    """Make the database named in the admin URL if it is not there yet (a second app on the same
+    Postgres, such as the public demo). Connects to the server's own `postgres` database to do it."""
+    url = urlparse(admin_url)
+    name = unquote(url.path.lstrip("/"))
+    if not name or not name.replace("_", "").isalnum():
+        raise SystemExit(f"refusing to create a database called {name!r}")
+    conn = await asyncpg.connect(url._replace(path="/postgres").geturl())
+    try:
+        if not await conn.fetchval("select 1 from pg_database where datname = $1", name):
+            await conn.execute(f'create database "{name}"')
+            print(f"  + database {name}")
+    finally:
+        await conn.close()
+
+
 async def main() -> int:
     settings = get_settings()
+    if "--create-database" in sys.argv[1:]:
+        await create_database(settings.database_admin_url)
     conn = await asyncpg.connect(settings.database_admin_url)
     try:
         await conn.execute(

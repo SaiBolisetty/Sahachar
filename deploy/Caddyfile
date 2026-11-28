@@ -18,6 +18,19 @@
 	}
 }
 
+# The public demo (the `demo` service, on when deploy/.env has DEMO_SITE=1): a made-up business with
+# its own database. While the demo is off this address answers with an error and nothing else changes.
+demo.{$APP_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	@static path /static/*
+	encode @static gzip
+
+	reverse_proxy demo:8630 {
+		flush_interval -1
+	}
+}
+
 # The operator console on its own address: off unless you take the # off the six lines below.
 # Left in while OPS_DOMAIN is empty, the block has no address and Caddy refuses to start, taking
 # the owner's app down with it. Its own sign-in (ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET) stands in

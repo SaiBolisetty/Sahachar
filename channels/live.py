@@ -140,6 +140,8 @@ class LiveSession:
         self._hurry = asyncio.Event()
         self._cancelled: set[str] = set()
         self.turns = 0
+        # Set when this month's budget runs out partway through a conversation: the socket then ends it.
+        self.over_budget = asyncio.Event()
         self._reset()
 
     def _reset(self, carry: str = "") -> None:
@@ -417,7 +419,9 @@ class LiveSession:
                          **({"heard_after": late} if late and not self.interrupted else {}),
                          **({"guard": guard} if guard else {})}}, **self.bind)
             if self.usage["tokens_in"] or self.usage["tokens_out"]:
-                await self.brain.call("live_usage", {**self.usage, "cost_inr": spent["cost_inr"]}, **self.bind)
+                used = await self.brain.call("live_usage", {**self.usage, "cost_inr": spent["cost_inr"]}, **self.bind)
+                if isinstance(used, dict) and (used.get("budget") or {}).get("exceeded"):
+                    self.over_budget.set()
         except Exception:  # noqa: BLE001
             logger.exception("a live turn could not be closed")
         self.turns += 1

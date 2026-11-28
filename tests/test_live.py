@@ -458,3 +458,23 @@ async def test_a_spoken_turn_is_priced_at_the_live_rates_and_counted_in_the_mont
     assert found["questions_asked"] == 1 and found["priced"] and found["cost_inr"] == 11.93
     assert found["cost_per_entry_inr"] == 11.93 and found["first_word_ms"]["measured_turns"] == 2
     assert "100% without a touch" in show(found)
+
+
+async def test_a_conversation_that_uses_up_the_months_budget_ends_there(app, brain, shop):
+    priced = LiveSettings(enabled=True, model="stand-in-live", location=None, voice=None,
+                          usd_in_per_mtok=3.0, usd_out_per_mtok=12.0)
+    page, model = Page(), StandIn([
+        heard("Ravi ki enta baaki?"),
+        {"type": "usage", "tokens_in": 20_000, "tokens_out": 500},
+        AUDIO, said("Ravi garu emi baaki levu."), DONE])
+    session = LiveSession(brain=brain, seller_id=shop, send=page, live=priced, usd_inr=90.0)
+    await session.open()                         # the month's row exists from here
+    async with app.db.admin_tx() as conn:
+        await conn.execute("update usage_monthly set budget_inr = 5 where seller_id = $1", shop)
+    assert not session.over_budget.is_set()
+    await session.run(model)
+    # One turn at ₹5.94 passes a ₹5 budget: the socket is told to end the conversation.
+    assert page.of("turn")[0]["usage"]["cost_inr"] == 5.94
+    assert session.over_budget.is_set()
+    with pytest.raises(Exception, match="budget"):
+        await LiveSession(brain=brain, seller_id=shop, send=Page(), live=priced).open()

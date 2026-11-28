@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse
 
 from mcp_server.config import Settings
 
+from ..agent import BUDGET_MESSAGES
 from ..live import LiveProblem, LiveSession, LiveSettings, gemini_connect
 from .owner import COOKIE, HELPER, SIGNED_IN
 
@@ -131,13 +132,18 @@ def install(app: FastAPI, settings: Settings, mode: str, *, live: LiveSettings |
                             "model": live.model})
                 talk = asyncio.ensure_future(session.run(model))
                 hear = asyncio.ensure_future(listen(model))
-                done, pending = await asyncio.wait({talk, hear}, return_when=asyncio.FIRST_COMPLETED)
+                # The monthly budget is checked after every reply, not only at the start: a conversation
+                # that uses up the last of it ends there.
+                spent = asyncio.ensure_future(session.over_budget.wait())
+                done, pending = await asyncio.wait({talk, hear, spent}, return_when=asyncio.FIRST_COMPLETED)
                 for task in pending:
                     task.cancel()
                 await asyncio.gather(*pending, return_exceptions=True)
                 for task in done:
                     if task.exception() is not None:
                         raise task.exception()
+                if session.over_budget.is_set():
+                    raise LiveProblem("budget", BUDGET_MESSAGES.get(session.language, BUDGET_MESSAGES["en"]))
         except LiveProblem as problem:
             await _say(send, {"type": "error", "code": problem.code, "text": str(problem)})
         except Exception as e:  # noqa: BLE001
