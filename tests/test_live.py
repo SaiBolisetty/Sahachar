@@ -218,6 +218,18 @@ async def test_the_response_time_of_speech_is_the_one_the_owners_device_measured
     assert kept == "1840"
 
 
+async def test_an_order_from_someone_who_already_owes_says_so(brain, shop):
+    call = Caller(brain, shop)
+    first = await call("record_order", customer="Sunitha", lines=[{"item": "Avakaya", "qty": 3}], confidence=1.0)
+    assert first["status"] == "done" and "customer_owes" not in first          # nothing owed before the first order
+    await call("record_money", direction="in", amount_inr=500, counterparty="Sunitha", confidence=1.0)
+    second = await call("record_order", customer="Sunitha", lines=[{"item": "Avakaya", "qty": 1}], confidence=1.0)
+    # 3 kg at ₹400 less ₹500 paid: ₹700 owed before; the new ₹400 makes ₹1,100. Code's sum, not the model's.
+    assert float(second["customer_owes"]["before_this_order_inr"]) == 700
+    assert float(second["customer_owes"]["now_inr"]) == 1100
+    assert any("already owed ₹700" in n and "₹1,100" in n for n in second["notes"])
+
+
 async def test_a_tap_on_the_screen_is_told_to_the_model(brain, shop):
     page, model = Page(), StandIn([])
     session = LiveSession(brain=brain, seller_id=shop, send=page, live=LIVE)

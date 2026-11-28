@@ -75,15 +75,17 @@ async def test_wrong_tries_fail_alike_then_lock_and_a_right_one_signs_in(rig):
     assert wrong_user.json()["detail"] == wrong_pass.json()["detail"] == wrong_code.json()["detail"]
     assert "sa_admin" not in http.cookies
 
-    ok = await http.post("/api/admin/login", json={"user": user, "password": PASSWORD, "code": code(rig)})
+    used = code(rig)
+    ok = await http.post("/api/admin/login", json={"user": user, "password": PASSWORD, "code": used})
     assert ok.status_code == 200 and ok.json()["user"] == user
     cookie = ok.headers["set-cookie"]
     assert "sa_admin=" in cookie and "httponly" in cookie.lower() and "samesite=strict" in cookie.lower()
     assert (await http.get("/api/sellers")).status_code == 200
     assert (await http.get("/api/admin/me")).json()["user"] == user
 
-    # the same code is not taken twice
-    again = await http.post("/api/admin/login", json={"user": user, "password": PASSWORD, "code": code(rig)})
+    # the same code is not taken twice (the very same one: asking for "the code now" a second time
+    # gives a new, valid code whenever the half-minute happens to turn over in between)
+    again = await http.post("/api/admin/login", json={"user": user, "password": PASSWORD, "code": used})
     assert again.status_code == 401
 
     # an action while signed in leaves an audit line, with the sign-in itself before it

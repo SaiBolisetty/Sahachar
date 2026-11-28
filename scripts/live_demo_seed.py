@@ -40,6 +40,10 @@ async def main(remove: bool) -> int:
 
         made = await seed(brain, phone=PHONE, helper_phone=HELPER_PHONE, records=False)
         seller, helper = made["seller_id"], {"link": made["helper_link"]}
+        # Ravi already owes: an earlier order, part paid. So a new order from him has something to say.
+        for tool, args in (("record_order", {"customer": "Ravi", "lines": [{"item": "Avakaya", "qty": 3}], "confidence": 1.0}),
+                           ("record_money", {"direction": "in", "amount_inr": 500, "counterparty": "Ravi", "confidence": 1.0})):
+            await brain.call(tool, args, seller_id=seller)
         owner = (await brain.call("owner_invite", {"seller_id": seller}))["invite"]
         base = (app.settings.owner_url or f"http://{app.settings.owner_host}:{app.settings.owner_port}").rstrip("/")
         print("Padma Pickles is ready.")

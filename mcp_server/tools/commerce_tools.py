@@ -573,6 +573,16 @@ async def apply_record_order(sc: SellerCtx, d: dict[str, Any]) -> dict[str, Any]
         out["order"]["advance_used_inr"], out["order"]["balance_inr"] = used, total - used
         out["notes"] = [f"{inr(used)} that {d['customer_name']} had paid in advance is set against this order, "
                         f"so {inr(total - used)} is left to collect."]
+    # One step ahead, worked out here and not by the model: did this customer already owe money?
+    # An owner taking the order at the counter wants to hear that now, while the customer is there.
+    owes_now = await sc.conn.fetchval(
+        "select pending_inr from pending_by_person where entity_id = $1", customer_id) or D(0)
+    owed_before = owes_now - (total - used)
+    if owed_before > 0:
+        out["customer_owes"] = {"before_this_order_inr": owed_before, "now_inr": owes_now}
+        out.setdefault("notes", []).append(
+            f"{d['customer_name']} already owed {inr(owed_before)} before this order. With it, "
+            f"{inr(owes_now)} is to come from them. Tell the owner, and offer a reminder to collect it.")
     # The order will eat into stock. Reminders that rest on that stock move now, not when the
     # owner remembers to record the stock going out.
     moved = await commit_materials(sc, order["id"], order["order_no"])
