@@ -12,7 +12,6 @@ const WORDS = {
     lost: "The connection dropped. Tap to talk again.", saved: "Saved", notSaved: "Not saved",
     flag: "I said an amount that is not in your records. Check it before you rely on it:",
     said_yes: "The owner tapped Yes on the screen", said_no: "The owner tapped No on the screen",
-    privacy: "Your voice goes to Google's Gemini service, in the United States, to be understood.",
   },
   te: {
     tap: "నొక్కి మాట్లాడండి", connecting: "కలుపుతున్నాను…", listening: "వింటున్నాను", speaking: "చెబుతున్నాను",
@@ -22,7 +21,6 @@ const WORDS = {
     lost: "కనెక్షన్ తెగింది. మళ్ళీ నొక్కండి.", saved: "సేవ్ అయింది", notSaved: "సేవ్ కాలేదు",
     flag: "మీ లెక్కల్లో లేని మొత్తం చెప్పాను. నమ్మే ముందు సరిచూడండి:",
     said_yes: "The owner tapped Yes on the screen", said_no: "The owner tapped No on the screen",
-    privacy: "అర్థం చేసుకోవడానికి మీ గొంతు అమెరికాలోని Google Gemini సేవకు వెళ్తుంది.",
   },
   hi: {
     tap: "दबाकर बोलिए", connecting: "जोड़ रहा हूँ…", listening: "सुन रहा हूँ", speaking: "बोल रहा हूँ",
@@ -32,14 +30,13 @@ const WORDS = {
     lost: "कनेक्शन टूट गया। फिर दबाएँ।", saved: "सेव हो गया", notSaved: "सेव नहीं हुआ",
     flag: "मैंने ऐसी रकम बोली जो आपके हिसाब में नहीं है। भरोसा करने से पहले देख लें:",
     said_yes: "The owner tapped Yes on the screen", said_no: "The owner tapped No on the screen",
-    privacy: "समझने के लिए आपकी आवाज़ अमेरिका में Google की Gemini सेवा को जाती है।",
   },
 };
 const IDLE_MS = 45000;      // nothing heard or said for this long: stop, because an open line costs money
 const $ = (id) => document.getElementById(id);
 const el = { mic: $("mic"), state: $("state"), hint: $("hint"), heard: $("heard"), said: $("said"), ask: $("ask"),
   askQ: $("ask-q"), askRows: $("ask-rows"), yes: $("ask-yes"), no: $("ask-no"), flag: $("flag"),
-  trailBox: $("trail-box"), trail: $("trail"), trailTitle: $("trail-title"), latency: $("latency"), privacy: $("privacy") };
+  trailBox: $("trail-box"), trail: $("trail"), trailTitle: $("trail-title"), latency: $("latency") };
 
 let words = WORDS.en;
 let sellerId = new URLSearchParams(location.search).get("seller_id") || "";
@@ -59,7 +56,6 @@ function setLanguage(code) {
   el.yes.textContent = words.yes;
   el.no.textContent = words.no;
   el.trailTitle.textContent = words.trail;
-  el.privacy.textContent = words.privacy;
   if (!on) { speak("tap"); el.hint.textContent = words.hintIdle; }
 }
 
