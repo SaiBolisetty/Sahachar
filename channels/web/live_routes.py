@@ -49,7 +49,7 @@ def install(app: FastAPI, settings: Settings, mode: str, *, live: LiveSettings |
             where = dataclasses.replace(settings, vertex_location=live.location) if live.location else settings
             holder["client"] = make_genai_client(where)
         if holder["client"] is None:
-            raise LiveProblem("unavailable", "Live voice needs the Google credentials (VERTEX_CREDENTIALS) to be set.")
+            raise LiveProblem("unavailable", "Live voice needs the model credentials (VERTEX_CREDENTIALS) to be set.")
         return gemini_connect(holder["client"], opened, live)
 
     open_model = connect or gemini

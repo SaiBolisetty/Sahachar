@@ -13,11 +13,11 @@ The design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). This file is how 
 | Piece | Where | What it does |
 |---|---|---|
 | MCP core | `mcp_server/` | The business brain. 29 business tools plus operations tools. Validation, act-or-ask, arithmetic, memory and audit all live inside the tools. |
-| Assistant | `channels/agent.py` | Gemini on Vertex AI, or a model behind the OpenAI-style API such as DeepSeek (`AI_PROVIDER` in `.env`; see `mcp_server/openai_style.py`). An MCP client of the core, nothing more. Replies stream line by line through the amount check. |
+| Assistant | `channels/agent.py` | A cloud chat model. Two providers are built and tested and one setting switches between them (`AI_PROVIDER` in `.env`; see `mcp_server/openai_style.py`). An MCP client of the core, nothing more. Replies stream line by line through the amount check. |
 | Speech | `channels/speech.py` | Sarvam speech to text and text to speech. |
 | Web console | `channels/web/` | The conversation with voice and photos, the back office (Today, Orders, Money, Customers, Products, Reminders, Stock, Shared links), the memory graph at `/graph`, and the worker for reminders and the morning brief. |
 | Owner's app | `channels/web/owner.py` | The same app for an owner's phone, in Telugu, Hindi or English: sign-in with a PIN, one business, installable, with push notifications. Runs on port 8630. A new owner's first minutes are a voice stage: one spoken invitation to talk about the business, a big mic, the four things the assistant wants to learn, and the typing box a tap away. |
-| Live voice | `channels/live.py`, `channels/web/live_routes.py` | A spoken conversation in real time on Gemini's live audio, through the same tools and checks. Off unless `LIVE_VOICE=1`. |
+| Live voice | `channels/live.py`, `channels/web/live_routes.py` | A spoken conversation in real time with a live voice model, through the same tools and checks. Off unless `LIVE_VOICE=1`. |
 | WhatsApp | `channels/whatsapp/` | The same assistant on the owner's WhatsApp, through the Meta Cloud API. Starts only when its four settings are present. |
 | Customer pages | `channels/public.py` | A shared list (price list, statement, orders, dues, a menu), a bill and a payment page, opened from signed links the owner forwards. |
 | Replay test set | `evals/`, `scripts/replay.py` | 87 owner messages across six kinds of business, replayed against the live model and scored by code. |
@@ -39,8 +39,8 @@ Nothing needs a secret key to start. What does need one says so on screen until 
 
 | Feature | Without a key | Key in `.env` |
 |---|---|---|
-| The assistant's replies | "The chat model is not set up" | `VERTEX_CREDENTIALS` (Google), or the `DEEPSEEK_*` settings |
-| Live voice, at `/live` or **Talk live** | "Live voice needs the Google credentials" | `VERTEX_CREDENTIALS`, and `LIVE_LOCATION=us-central1` |
+| The assistant's replies | "The chat model is not set up" | `VERTEX_CREDENTIALS`, or the `DEEPSEEK_*` settings |
+| Live voice, at `/live` or **Talk live** | "Live voice needs the model credentials" | `VERTEX_CREDENTIALS`, and `LIVE_LOCATION=us-central1` |
 | Voice notes and reading replies aloud | The microphone button reports that speech is not set up | `SARVAM_API_KEY` |
 
 Put keys in a file called `.env` beside `docker-compose.yml` (see `.env.example`) and start it
@@ -48,7 +48,7 @@ again. To stop it: `Ctrl+C`, then `docker compose down`.
 
 ### Live voice
 
-The owner talks and the assistant talks back in real time, on Gemini's live audio
+The owner talks and the assistant talks back in real time, through a live voice model
 ([channels/live.py](channels/live.py)). It can be interrupted. A spoken order or payment is read
 back and saved only after a yes; what a helper may not do alone waits on the owner's phone for
 approval; every spoken turn goes through the same tools and checks as a typed one. A line to try:
@@ -98,7 +98,7 @@ BRAIN_SELLER=<seller id or phone> .venv/Scripts/python -m mcp_server
 .venv/Scripts/python -m pytest          # 163 tests against the dev database, through the MCP layer. No model calls.
 .venv/Scripts/python scripts/replay.py  # the replay test set on the live model. Costs about twenty rupees a run.
 bash scripts/db-test.sh                 # all migrations on a throwaway database, plus the SQL smoke test
-.venv/Scripts/python scripts/live_check.py --voice    # a real Telugu conversation on Vertex AI and Sarvam. Costs a few paise.
+.venv/Scripts/python scripts/live_check.py --voice    # a real Telugu conversation on the live models. Costs a few paise.
 ```
 
 ## Change something safely
@@ -192,5 +192,5 @@ with is answered. Text, voice notes, photos and button taps work. Voice replies 
 - The cost meter uses estimated rates set in the environment (`PRICE_*`, `USD_INR`, `SARVAM_*`).
   Set them to your real rates before trusting the rupee figure.
 - Port 8000 was already in use on the development machine, so the console defaults to 8610.
-- Semantic recall uses `gemini-embedding-2`. On short romanised Telugu sentences its similarity
+- Semantic recall uses a cloud embedding model. On short romanised Telugu sentences its similarity
   scores sit close together, so name matching leads and meaning adds at most three nodes of context.
